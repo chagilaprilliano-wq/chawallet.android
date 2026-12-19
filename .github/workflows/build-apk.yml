@@ -98,6 +98,22 @@ jobs:
       - name: Sync Capacitor
         run: npx cap sync android
 
+      - name: Salin gambar besar notifikasi cw_large_*.png (jika ada)
+        run: |
+          mkdir -p android/app/src/main/res/drawable-nodpi
+          if compgen -G "cw_large_*.png" > /dev/null; then
+            cp cw_large_*.png android/app/src/main/res/drawable-nodpi/
+            echo "Gambar notifikasi terpasang:"; ls cw_large_*.png
+          else
+            echo "::warning::File cw_large_*.png tidak ada di root repo. Notifikasi tampil tanpa gambar Bunglon."
+          fi
+          if [ -f ic_stat_chawallet.png ]; then
+            cp ic_stat_chawallet.png android/app/src/main/res/drawable-nodpi/ic_stat_chawallet.png
+            echo "Ikon kecil notifikasi (logo ChaWallet) terpasang."
+          else
+            echo "::warning::ic_stat_chawallet.png tidak ada di root repo. Ikon kecil notifikasi pakai ikon dompet bawaan."
+          fi
+
       - name: Patch proyek Android (izin, tema gelap, Firebase kondisional, versi)
         run: |
           python3 - <<'PY'
@@ -124,7 +140,7 @@ jobs:
           '</resources>\n')
 
           # 2) Ikon kecil notifikasi (putih transparan, wajib untuk status bar Android)
-          write(RES / "drawable/ic_stat_chawallet.xml",
+          if not (RES / "drawable-nodpi/ic_stat_chawallet.png").exists(): write(RES / "drawable/ic_stat_chawallet.xml",
           '<?xml version="1.0" encoding="utf-8"?>\n'
           '<vector xmlns:android="http://schemas.android.com/apk/res/android"\n'
           '    android:width="24dp" android:height="24dp"\n'

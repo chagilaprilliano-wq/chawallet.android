@@ -1,0 +1,306 @@
+name: Build ChaWallet (APK + AAB)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "**.md"
+      - "privacy-policy.html"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Naikkan VERSION_NAME tiap rilis. versionCode = VERSION_CODE_BASE + nomor run (selalu naik).
+  VERSION_NAME: "1.2.0"
+  VERSION_CODE_BASE: "100"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      HAS_KEYSTORE: ${{ secrets.KEYSTORE_BASE64 != '' && secrets.KEYSTORE_PASSWORD != '' && secrets.KEY_ALIAS != '' && secrets.KEY_PASSWORD != '' }}
+      HAS_GOOGLE_SERVICES: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 != '' }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Cek file proyek
+        run: |
+          test -f package.json || { echo "::error::package.json tidak ada di root repo"; exit 1; }
+          test -f capacitor.config.json || { echo "::error::capacitor.config.json tidak ada di root repo"; exit 1; }
+          test -f www/index.html || { echo "::error::www/index.html tidak ada. Taruh file aplikasi di folder www/"; exit 1; }
+
+      - name: Setup Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Setup Java 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Tambah platform Android (hanya jika belum ada)
+        run: |
+          if [ -d android ]; then
+            echo "Folder android/ sudah ada, lewati cap add."
+          else
+            npx cap add android
+          fi
+
+      - name: Ikon & splash dari folder resources/ (jika ada)
+        run: |
+          if compgen -G "resources/*.png" > /dev/null; then
+            npx --yes @capacitor/assets@3 generate --android \
+              --assetPath resources \
+              --iconBackgroundColor '#0d0d0d' --iconBackgroundColorDark '#0d0d0d' \
+              --splashBackgroundColor '#0d0d0d' --splashBackgroundColorDark '#0d0d0d' \
+              || echo "::warning::Generate ikon/splash gagal, ikon default Capacitor akan dipakai."
+          else
+            echo "::warning::Folder resources/ kosong. Ikon default Capacitor dipakai (JANGAN upload ke toko aplikasi seperti ini)."
+          fi
+          if compgen -G "resources/splash*.png" > /dev/null; then
+            echo "HAS_CUSTOM_SPLASH=true" >> "$GITHUB_ENV"
+          fi
+
+      - name: Pasang google-services.json (jika secret tersedia)
+        if: env.HAS_GOOGLE_SERVICES == 'true'
+        env:
+          GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
+        run: |
+          echo "$GOOGLE_SERVICES_JSON_BASE64" | base64 -d > android/app/google-services.json
+          python3 -c "import json;json.load(open('android/app/google-services.json'))" \
+            || { echo "::error::GOOGLE_SERVICES_JSON_BASE64 bukan JSON valid"; exit 1; }
+          grep -q '"com.chagil.chawallet"' android/app/google-services.json \
+            || echo "::warning::package_name di google-services.json bukan com.chagil.chawallet, FCM tidak akan jalan."
+
+      - name: Info FCM belum dikonfigurasi
+        if: env.HAS_GOOGLE_SERVICES != 'true'
+        run: echo "::notice::GOOGLE_SERVICES_JSON_BASE64 belum diisi. Build tetap jalan, push notification online belum aktif."
+
+      - name: Tulis flag build untuk aplikasi (cw-build.js)
+        run: |
+          echo "window.CW_BUILD={fcm:${HAS_GOOGLE_SERVICES},version:\"${VERSION_NAME}\"};" > www/cw-build.js
+          cat www/cw-build.js
+
+      - name: Sync Capacitor
+        run: npx cap sync android
+
+      - name: Patch proyek Android (izin, tema gelap, Firebase kondisional, versi)
+        run: |
+          python3 - <<'PY'
+          import os, re, pathlib
+
+          ROOT = pathlib.Path("android")
+          APP = ROOT / "app"
+          RES = APP / "src/main/res"
+          BG = "#0d0d0d"
+          ACCENT = "#c6f432"
+
+          def read(p):
+              return p.read_text(encoding="utf-8")
+
+          def write(p, t):
+              p.parent.mkdir(parents=True, exist_ok=True)
+              p.write_text(t, encoding="utf-8")
+
+          # 1) Warna
+          write(RES / "values/chawallet_colors.xml",
+          '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n'
+          '    <color name="chawallet_bg">' + BG + '</color>\n'
+          '    <color name="chawallet_notif_color">' + ACCENT + '</color>\n'
+          '</resources>\n')
+
+          # 2) Ikon kecil notifikasi (putih transparan, wajib untuk status bar Android)
+          write(RES / "drawable/ic_stat_chawallet.xml",
+          '<?xml version="1.0" encoding="utf-8"?>\n'
+          '<vector xmlns:android="http://schemas.android.com/apk/res/android"\n'
+          '    android:width="24dp" android:height="24dp"\n'
+          '    android:viewportWidth="24" android:viewportHeight="24">\n'
+          '    <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd"\n'
+          '        android:pathData="M21,7H5C4.45,7 4,6.55 4,6s0.45,-1 1,-1h14V3H5C3.34,3 2,4.34 2,6v12c0,1.66 1.34,3 3,3h16c0.55,0 1,-0.45 1,-1V8C22,7.45 21.55,7 21,7zM17,15.5c-0.83,0 -1.5,-0.67 -1.5,-1.5s0.67,-1.5 1.5,-1.5s1.5,0.67 1.5,1.5S17.83,15.5 17,15.5z"/>\n'
+          '</vector>\n')
+
+          # 3) AndroidManifest: izin + metadata FCM (idempotent)
+          mf = APP / "src/main/AndroidManifest.xml"
+          t = read(mf)
+          if "xmlns:tools=" not in t:
+              t = t.replace("<manifest ", '<manifest xmlns:tools="http://schemas.android.com/tools" ', 1)
+          add = ""
+          for p in ["INTERNET", "ACCESS_NETWORK_STATE", "POST_NOTIFICATIONS", "VIBRATE", "RECEIVE_BOOT_COMPLETED"]:
+              if ('android.permission.%s"' % p) not in t:
+                  add += '    <uses-permission android:name="android.permission.%s" />\n' % p
+          # Jangan paksa izin alarm presisi (rawan ditolak review Play Store untuk app keuangan)
+          for p in ["SCHEDULE_EXACT_ALARM", "USE_EXACT_ALARM"]:
+              if ('android.permission.%s"' % p) not in t:
+                  add += '    <uses-permission android:name="android.permission.%s" tools:node="remove" />\n' % p
+          if add:
+              t = t.replace("</manifest>", add + "</manifest>", 1)
+          meta = [
+              ("com.google.firebase.messaging.default_notification_channel_id", "android:value", "chawallet_updates"),
+              ("com.google.firebase.messaging.default_notification_icon", "android:resource", "@drawable/ic_stat_chawallet"),
+              ("com.google.firebase.messaging.default_notification_color", "android:resource", "@color/chawallet_notif_color"),
+          ]
+          for name, attr, val in meta:
+              if name not in t:
+                  t = t.replace("</application>",
+                      '        <meta-data android:name="%s" %s="%s" />\n    </application>' % (name, attr, val), 1)
+          write(mf, t)
+
+          # 4) Tema gelap (hilangkan flash putih saat startup)
+          st = RES / "values/styles.xml"
+          s = read(st)
+
+          def add_items(s, style_name, items):
+              m = re.search(r'(<style\s+name="%s"[^>]*>)(.*?)(</style>)' % re.escape(style_name), s, re.S)
+              if not m:
+                  print("WARN: style %s tidak ditemukan" % style_name)
+                  return s
+              body = m.group(2)
+              new = ""
+              for k, v in items:
+                  if ('name="%s"' % k) not in body:
+                      new += '        <item name="%s">%s</item>\n' % (k, v)
+              return s[:m.end(2)] + new + s[m.end(2):] if new else s
+
+          dark = [
+              ("android:windowBackground", "@color/chawallet_bg"),
+              ("android:statusBarColor", "@color/chawallet_bg"),
+              ("android:navigationBarColor", "@color/chawallet_bg"),
+          ]
+          s = add_items(s, "AppTheme", dark)
+          s = add_items(s, "AppTheme.NoActionBar", dark)
+          if "Theme.SplashScreen" in s:
+              s = add_items(s, "AppTheme.NoActionBarLaunch", [
+                  ("windowSplashScreenBackground", "@color/chawallet_bg"),
+                  ("android:windowBackground", "@color/chawallet_bg"),
+              ])
+          write(st, s)
+
+          # 5) Splash polos gelap bila belum ada splash resmi (buang logo default Capacitor)
+          if os.environ.get("HAS_CUSTOM_SPLASH") != "true":
+              for p in RES.glob("drawable*/splash.png"):
+                  p.unlink()
+              write(RES / "drawable/splash.xml",
+              '<?xml version="1.0" encoding="utf-8"?>\n'
+              '<layer-list xmlns:android="http://schemas.android.com/apk/res/android">\n'
+              '    <item><shape android:shape="rectangle"><solid android:color="@color/chawallet_bg"/></shape></item>\n'
+              '</layer-list>\n')
+
+          # 6) Gradle: classpath Firebase + plugin KONDISIONAL (hanya jika google-services.json ada)
+          pb = ROOT / "build.gradle"
+          s = read(pb)
+          if "com.google.gms:google-services" not in s:
+              s = re.sub(r"(classpath\s+['\"]com\.android\.tools\.build:gradle:[^'\"]+['\"])",
+                         r"\1\n        classpath 'com.google.gms:google-services:4.4.2'", s, count=1)
+              write(pb, s)
+          if (APP / "google-services.json").exists() and "com.google.gms:google-services" not in read(pb):
+              raise SystemExit("Gagal menambah classpath google-services ke android/build.gradle")
+
+          ab = APP / "build.gradle"
+          s = read(ab)
+          if "com.google.gms.google-services" not in s:
+              s += ("\n\ntry {\n"
+                    "    def servicesJSON = file('google-services.json')\n"
+                    "    if (servicesJSON.exists() && servicesJSON.length() > 0) {\n"
+                    "        apply plugin: 'com.google.gms.google-services'\n"
+                    "    }\n"
+                    "} catch (Exception e) {\n"
+                    "    logger.info('google-services.json tidak ditemukan, plugin tidak diterapkan')\n"
+                    "}\n")
+
+          # 7) Versi
+          vn = os.environ["VERSION_NAME"]
+          vc = int(os.environ["VERSION_CODE_BASE"]) + int(os.environ["GITHUB_RUN_NUMBER"])
+          s = re.sub(r"versionCode\s+\d+", "versionCode %d" % vc, s, count=1)
+          s = re.sub(r'versionName\s+"[^"]*"', 'versionName "%s"' % vn, s, count=1)
+          write(ab, s)
+          print("OK: versionName=%s versionCode=%d" % (vn, vc))
+          PY
+
+      # ---------- RELEASE (signed) ----------
+      - name: Build RELEASE (APK + AAB)
+        if: env.HAS_KEYSTORE == 'true'
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleRelease bundleRelease
+
+      - name: Tanda tangani APK & AAB
+        if: env.HAS_KEYSTORE == 'true'
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          KS="$RUNNER_TEMP/chawallet.jks"
+          echo "$KEYSTORE_BASE64" | base64 -d > "$KS"
+          BT="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          mkdir -p dist
+
+          UNSIGNED="android/app/build/outputs/apk/release/app-release-unsigned.apk"
+          test -f "$UNSIGNED" || { echo "::error::APK release tidak ditemukan"; exit 1; }
+          "$BT/zipalign" -p -f 4 "$UNSIGNED" "$RUNNER_TEMP/aligned.apk"
+          "$BT/apksigner" sign --ks "$KS" --ks-key-alias "$KEY_ALIAS" \
+            --ks-pass env:KS_PASS --key-pass env:KEY_PASS \
+            --out "dist/ChaWallet-v${VERSION_NAME}.apk" "$RUNNER_TEMP/aligned.apk"
+          "$BT/apksigner" verify --verbose "dist/ChaWallet-v${VERSION_NAME}.apk"
+
+          AAB="android/app/build/outputs/bundle/release/app-release.aab"
+          test -f "$AAB" || { echo "::error::AAB release tidak ditemukan"; exit 1; }
+          cp "$AAB" "dist/ChaWallet-v${VERSION_NAME}.aab"
+          jarsigner -keystore "$KS" -storepass:env KS_PASS -keypass:env KEY_PASS \
+            -sigalg SHA256withRSA -digestalg SHA-256 \
+            "dist/ChaWallet-v${VERSION_NAME}.aab" "$KEY_ALIAS"
+          jarsigner -verify "dist/ChaWallet-v${VERSION_NAME}.aab" | head -n 3
+
+          rm -f "$KS" "$RUNNER_TEMP/aligned.apk"
+
+      # ---------- DEBUG (fallback tanpa keystore) ----------
+      - name: Build DEBUG (belum signed rilis)
+        if: env.HAS_KEYSTORE != 'true'
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleDebug
+
+      - name: Siapkan file DEBUG
+        if: env.HAS_KEYSTORE != 'true'
+        run: |
+          mkdir -p dist
+          cp android/app/build/outputs/apk/debug/app-debug.apk "dist/ChaWallet-DEBUG-BELUM-SIGNED.apk"
+          echo "::warning::Secrets keystore belum lengkap. Hasil hanya APK DEBUG, JANGAN diupload ke Uptodown/APKPure/Play Store."
+
+      - name: Ringkasan
+        run: |
+          {
+            echo "## ChaWallet build #${{ github.run_number }}"
+            echo "- Versi: ${VERSION_NAME}"
+            echo "- Signing rilis: ${HAS_KEYSTORE}"
+            echo "- Firebase (google-services.json): ${HAS_GOOGLE_SERVICES}"
+            echo ""
+            echo "File hasil:"
+            ls -1 dist | sed 's/^/- /'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload hasil build
+        uses: actions/upload-artifact@v4
+        with:
+          name: ChaWallet-build-${{ github.run_number }}
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 30

@@ -1,0 +1,1167 @@
+name: Build ChaWallet (APK + AAB)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "**.md"
+      - "privacy-policy.html"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Naikkan VERSION_NAME tiap rilis. versionCode = VERSION_CODE_BASE + nomor run (selalu naik).
+  VERSION_NAME: "1.3.0"
+  VERSION_CODE_BASE: "100"
+  # "true" = tambahkan READ_MEDIA_IMAGES / READ_MEDIA_VISUAL_USER_SELECTED / READ_EXTERNAL_STORAGE / WRITE_EXTERNAL_STORAGE.
+  # Catatan: Untuk Google Play izin media luas bisa memicu formulir deklarasi; set "false" bila submit ke Play Store.
+  EXTRA_STORAGE_PERMS: "true"
+  # "true" = pasang plugin izin awal native (Kamera, Mikrofon, Foto Terbatas/Semua) + plugin suara pria native.
+  CW_PERMISSION_PLUGIN: "true"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      HAS_KEYSTORE: ${{ secrets.KEYSTORE_BASE64 != '' && secrets.KEYSTORE_PASSWORD != '' && secrets.KEY_ALIAS != '' && secrets.KEY_PASSWORD != '' }}
+      HAS_GOOGLE_SERVICES: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 != '' }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Cek file proyek
+        run: |
+          test -f package.json || { echo "::error::package.json tidak ada di root repo"; exit 1; }
+          test -f capacitor.config.json || { echo "::error::capacitor.config.json tidak ada di root repo"; exit 1; }
+          test -f www/index.html || { echo "::error::www/index.html tidak ada. Taruh file aplikasi di folder www/"; exit 1; }
+
+      - name: Setup Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Setup Java 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Pasang plugin input suara native (versi mengikuti Capacitor)
+        run: |
+          CAPMAJOR="$(node -p "require('@capacitor/core/package.json').version.split('.')[0]")"
+          echo "Capacitor major: $CAPMAJOR"
+          if node -e "require.resolve('@capacitor-community/speech-recognition/package.json')" 2>/dev/null; then
+            echo "speech-recognition sudah terpasang."
+          else
+            npm install "@capacitor-community/speech-recognition@^${CAPMAJOR}" --save --no-audit --no-fund \
+              || { echo "::error::Plugin speech-recognition untuk Capacitor ${CAPMAJOR} gagal dipasang"; exit 1; }
+          fi
+
+      - name: Pasang plugin suara Text-to-Speech fallback (versi mengikuti Capacitor)
+        run: |
+          CAPMAJOR="$(node -p "require('@capacitor/core/package.json').version.split('.')[0]")"
+          case "$CAPMAJOR" in
+            6) TTSV="6.0.0" ;;
+            7) TTSV="6.1.0" ;;
+            *) TTSV="^${CAPMAJOR}" ;;
+          esac
+          if node -e "require.resolve('@capacitor-community/text-to-speech/package.json')" 2>/dev/null; then
+            echo "text-to-speech sudah terpasang."
+          else
+            npm install "@capacitor-community/text-to-speech@${TTSV}" --save --no-audit --no-fund \
+              || { echo "::error::Plugin text-to-speech untuk Capacitor ${CAPMAJOR} gagal dipasang"; exit 1; }
+          fi
+
+      - name: Suntik shim suara pria AI, toggle ngomong/diam, & dialog izin ke www/index.html
+        run: |
+          cat > www/cw-speech-shim.js <<'JS'
+          /* Android WebView tidak punya SpeechRecognition. Shim ini memakai plugin native
+             (@capacitor-community/speech-recognition) lewat window.Capacitor.Plugins. */
+          (function () {
+            'use strict';
+            var W = window;
+            function native() { try { return !!(W.Capacitor && W.Capacitor.isNativePlatform && W.Capacitor.isNativePlatform()); } catch (e) { return false; } }
+            if (!native()) return;
+            var SR = null;
+            try { SR = W.Capacitor.Plugins && W.Capacitor.Plugins.SpeechRecognition; } catch (e) {}
+            if (!SR) return;
+            function Rec() { this.lang = 'id-ID'; this.interimResults = false; this.continuous = false; this.maxAlternatives = 1; this._on = false; }
+            Rec.prototype.start = function () {
+              var self = this, fired = false;
+              if (self._on) return; self._on = true;
+              function fail(c) { if (fired) return; fired = true; try { self.onerror && self.onerror({ error: c }); } catch (e) {} }
+              SR.available().then(function (a) {
+                if (!a || !a.available) throw { code: 'service-not-allowed' };
+                return SR.checkPermissions();
+              }).then(function (p) {
+                if (p && p.speechRecognition === 'granted') return p;
+                return SR.requestPermissions();
+              }).then(function (p) {
+                if (!p || p.speechRecognition !== 'granted') throw { code: 'not-allowed' };
+                try { self.onstart && self.onstart(); } catch (e) {}
+                return SR.start({ language: self.lang || 'id-ID', maxResults: 1, partialResults: false, popup: false });
+              }).then(function (r) {
+                var m = (r && r.matches) || [];
+                if (!m.length || !String(m[0]).trim()) return fail('no-speech');
+                fired = true;
+                try { self.onresult && self.onresult({ resultIndex: 0, results: [[{ transcript: String(m[0]), confidence: 1 }]] }); } catch (e) {}
+              }).catch(function (e) {
+                var msg = String((e && (e.message || e.code)) || '');
+                if (e && e.code) fail(e.code);
+                else if (/permission/i.test(msg)) fail('not-allowed');
+                else if (/no match|no speech|timeout|error 7|error 6/i.test(msg)) fail('no-speech');
+                else fail('aborted');
+              }).then(function () { self._on = false; try { self.onend && self.onend(); } catch (e) {} });
+            };
+            Rec.prototype.stop = function () { try { SR.stop().catch(function () {}); } catch (e) {} };
+            Rec.prototype.abort = Rec.prototype.stop;
+            try { Object.defineProperty(W, 'SpeechRecognition', { value: Rec, configurable: true, writable: true }); } catch (e) { W.SpeechRecognition = Rec; }
+            try { Object.defineProperty(W, 'webkitSpeechRecognition', { value: Rec, configurable: true, writable: true }); } catch (e) { W.webkitSpeechRecognition = Rec; }
+          })();
+          JS
+
+          cat > www/cw-tts-shim.js <<'JS'
+          /* Bunglon AI Voice Engine v2 (ChaWallet):
+             - Toggle Ngomong (ON) vs Diam / Teks saja (OFF) tersimpan di localStorage.
+             - 5 pilihan suara cowo AI: Charon, Orus, Puck, Fenrir, Enceladus.
+             - Jika user mengisi Gemini API Key sendiri (gratis dari Google AI Studio) di panel suara,
+               otomatis memakai Gemini 3.1 Flash TTS (neural AI cowo super natural).
+             - Jika key kosong / offline, otomatis memakai plugin native CwVoice yang memilih
+               suara cowo Indonesia terbaik di perangkat + pitch/rate natural (bukan suara cewe cempreng). */
+          (function () {
+            'use strict';
+            var W = window;
+            var K_ENABLED = 'cw_tts_enabled_v2';
+            var K_VOICE = 'cw_tts_voice_v2';
+            var K_GEMINI_KEY = 'cw_gemini_tts_key_v1';
+            var K_PITCH_MODE = 'cw_tts_native_male_v2';
+
+            var VOICES = [
+              { id: 'Charon', label: 'Charon', desc: 'Cowo baritone tenang & dewasa', pitch: 0.84, rate: 0.96 },
+              { id: 'Orus', label: 'Orus', desc: 'Cowo tegas & profesional', pitch: 0.88, rate: 1.00 },
+              { id: 'Puck', label: 'Puck', desc: 'Cowo santai & akrab', pitch: 0.94, rate: 1.02 },
+              { id: 'Fenrir', label: 'Fenrir', desc: 'Cowo energik & hidup', pitch: 0.90, rate: 1.05 },
+              { id: 'Enceladus', label: 'Enceladus', desc: 'Cowo halus & kalem', pitch: 0.82, rate: 0.92 }
+            ];
+
+            var state = {
+              enabled: true,
+              voiceId: 'Charon',
+              geminiKey: '',
+              nativeMalePref: true
+            };
+
+            try {
+              var e = localStorage.getItem(K_ENABLED);
+              if (e === '0' || e === 'false') state.enabled = false;
+              var v = localStorage.getItem(K_VOICE);
+              if (v && VOICES.some(function (x) { return x.id === v; })) state.voiceId = v;
+              state.geminiKey = (localStorage.getItem(K_GEMINI_KEY) || '').trim();
+              var nm = localStorage.getItem(K_PITCH_MODE);
+              if (nm === '0') state.nativeMalePref = false;
+            } catch (err) {}
+
+            function getVoiceMeta(id) {
+              return VOICES.find(function (x) { return x.id === id; }) || VOICES[0];
+            }
+
+            function saveState() {
+              try {
+                localStorage.setItem(K_ENABLED, state.enabled ? '1' : '0');
+                localStorage.setItem(K_VOICE, state.voiceId);
+                localStorage.setItem(K_GEMINI_KEY, state.geminiKey);
+                localStorage.setItem(K_PITCH_MODE, state.nativeMalePref ? '1' : '0');
+              } catch (err) {}
+            }
+
+            function cleanText(t) {
+              return String(t || '')
+                .replace(/[*#_`~]+/g, '')
+                .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+                .replace(/\s+/g, ' ')
+                .trim()
+                .slice(0, 650);
+            }
+
+            function b64ToBytes(b64) {
+              var bin = atob(b64);
+              var len = bin.length;
+              var bytes = new Uint8Array(len);
+              for (var i = 0; i < len; i++) bytes[i] = bin.charCodeAt(i);
+              return bytes;
+            }
+
+            function wrapPcmWav(pcmBytes, sampleRate) {
+              if (pcmBytes.length >= 12 &&
+                  pcmBytes[0] === 82 && pcmBytes[1] === 73 && pcmBytes[2] === 70 && pcmBytes[3] === 70) {
+                return pcmBytes;
+              }
+              var rate = sampleRate || 24000;
+              var ch = 1, bits = 16;
+              var byteRate = rate * ch * bits / 8;
+              var blockAlign = ch * bits / 8;
+              var dataSize = pcmBytes.length;
+              var buf = new ArrayBuffer(44 + dataSize);
+              var dv = new DataView(buf);
+              function ws(off, s) { for (var i = 0; i < s.length; i++) dv.setUint8(off + i, s.charCodeAt(i)); }
+              ws(0, 'RIFF');
+              dv.setUint32(4, 36 + dataSize, true);
+              ws(8, 'WAVE');
+              ws(12, 'fmt ');
+              dv.setUint32(16, 16, true);
+              dv.setUint16(20, 1, true);
+              dv.setUint16(22, ch, true);
+              dv.setUint32(24, rate, true);
+              dv.setUint32(28, byteRate, true);
+              dv.setUint16(32, blockAlign, true);
+              dv.setUint16(34, bits, true);
+              ws(36, 'data');
+              dv.setUint32(40, dataSize, true);
+              new Uint8Array(buf, 44).set(pcmBytes);
+              return new Uint8Array(buf);
+            }
+
+            var audioEl = null;
+            var audioUrl = null;
+            var audioCache = {};
+            var token = 0;
+            var isNative = false;
+            var CwVoice = null;
+            var CapTTS = null;
+            try {
+              isNative = !!(W.Capacitor && W.Capacitor.isNativePlatform && W.Capacitor.isNativePlatform());
+              if (isNative && W.Capacitor.Plugins) {
+                CwVoice = W.Capacitor.Plugins.CwVoice || null;
+                CapTTS = W.Capacitor.Plugins.TextToSpeech || null;
+              }
+            } catch (e) {}
+
+            function stopAudio() {
+              token++;
+              synth.speaking = false;
+              try {
+                if (audioEl) { audioEl.pause(); audioEl.currentTime = 0; audioEl = null; }
+                if (audioUrl) { URL.revokeObjectURL(audioUrl); audioUrl = null; }
+              } catch (e) {}
+              try { if (CwVoice) CwVoice.stop().catch(function () {}); } catch (e) {}
+              try { if (CapTTS) CapTTS.stop().catch(function () {}); } catch (e) {}
+              updatePillUI();
+            }
+
+            function synthesizeGemini(text, voiceId, apiKey) {
+              var key = voiceId + '::' + text;
+              if (audioCache[key]) return Promise.resolve(audioCache[key]);
+              var url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-tts-preview:generateContent?key=' + encodeURIComponent(apiKey);
+              var body = {
+                contents: [{ parts: [{ text: text }] }],
+                generationConfig: {
+                  responseModalities: ['AUDIO'],
+                  speechConfig: {
+                    voiceConfig: {
+                      prebuiltVoiceConfig: { voiceName: voiceId }
+                    }
+                  }
+                }
+              };
+              return fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(body)
+              }).then(function (res) {
+                if (!res.ok) throw new Error('Gemini TTS HTTP ' + res.status);
+                return res.json();
+              }).then(function (json) {
+                var parts = (json && json.candidates && json.candidates[0] && json.candidates[0].content && json.candidates[0].content.parts) || [];
+                var audioPart = parts.find(function (p) { return p && p.inlineData && p.inlineData.data; });
+                if (!audioPart) throw new Error('Respons Gemini TTS tanpa audio.');
+                var mime = String(audioPart.inlineData.mimeType || '');
+                var rateMatch = mime.match(/rate=(\d+)/);
+                var sampleRate = rateMatch ? parseInt(rateMatch[1], 10) : 24000;
+                var wav = wrapPcmWav(b64ToBytes(audioPart.inlineData.data), sampleRate);
+                audioCache[key] = wav;
+                return wav;
+              });
+            }
+
+            function playWavBytes(wavBytes, myToken, onStart, onEnd, onError) {
+              if (myToken !== token) return;
+              try {
+                var blob = new Blob([wavBytes], { type: 'audio/wav' });
+                audioUrl = URL.createObjectURL(blob);
+                audioEl = new Audio(audioUrl);
+                audioEl.onplay = function () {
+                  if (myToken === token) { synth.speaking = true; updatePillUI(); onStart && onStart(); }
+                };
+                audioEl.onended = function () {
+                  if (myToken === token) {
+                    synth.speaking = false;
+                    if (audioUrl) { URL.revokeObjectURL(audioUrl); audioUrl = null; }
+                    audioEl = null;
+                    updatePillUI();
+                    onEnd && onEnd();
+                  }
+                };
+                audioEl.onerror = function () {
+                  if (myToken === token) {
+                    synth.speaking = false;
+                    updatePillUI();
+                    onError && onError({ error: 'audio-play-failed' });
+                  }
+                };
+                audioEl.play().catch(function () {
+                  if (myToken === token) onError && onError({ error: 'audio-play-blocked' });
+                });
+              } catch (e) {
+                onError && onError({ error: 'audio-blob-error' });
+              }
+            }
+
+            function speakNativeFallback(text, meta, myToken, onStart, onEnd, onError) {
+              if (myToken !== token) return;
+              var pitch = state.nativeMalePref ? meta.pitch : 1.0;
+              var rate = meta.rate;
+              synth.speaking = true;
+              updatePillUI();
+              onStart && onStart();
+              if (CwVoice) {
+                CwVoice.speak({ text: text, lang: 'id-ID', pitch: pitch, rate: rate, preferMale: state.nativeMalePref })
+                  .then(function () { if (myToken === token) { synth.speaking = false; updatePillUI(); onEnd && onEnd(); } },
+                        function () { if (myToken === token) { synth.speaking = false; updatePillUI(); onError && onError({ error: 'synthesis-failed' }); } });
+              } else if (CapTTS) {
+                CapTTS.speak({ text: text, lang: 'id-ID', pitch: pitch, rate: rate, volume: 1, category: 'ambient', queueStrategy: 0 })
+                  .then(function () { if (myToken === token) { synth.speaking = false; updatePillUI(); onEnd && onEnd(); } },
+                        function () { if (myToken === token) { synth.speaking = false; updatePillUI(); onError && onError({ error: 'synthesis-failed' }); } });
+              } else {
+                synth.speaking = false;
+                updatePillUI();
+                onEnd && onEnd();
+              }
+            }
+
+            function Utter(text) {
+              this.text = text == null ? '' : String(text);
+              this.lang = 'id-ID'; this.rate = 1; this.pitch = 1; this.volume = 1; this.voice = null;
+              this.onstart = null; this.onend = null; this.onerror = null;
+            }
+
+            var synth = {
+              speaking: false, pending: false, paused: false, onvoiceschanged: null,
+              getVoices: function () {
+                return VOICES.map(function (v) {
+                  return { name: v.label + ' (ChaWallet Male)', lang: 'id-ID', default: v.id === state.voiceId, localService: !state.geminiKey, voiceURI: v.id };
+                });
+              },
+              speak: function (u) {
+                var my = ++token;
+                var text = cleanText(u && u.text);
+                function call(h, ev) { if (my === token || h === 'onerror') { try { u && u[h] && u[h](ev || {}); } catch (e) {} } }
+
+                // Mode Diam / Teks saja: langsung selesai tanpa suara.
+                if (!state.enabled || !text) {
+                  setTimeout(function () { call('onstart'); call('onend'); }, 0);
+                  return;
+                }
+
+                var meta = getVoiceMeta(state.voiceId);
+                if (state.geminiKey) {
+                  synth.speaking = true;
+                  updatePillUI();
+                  synthesizeGemini(text, meta.id, state.geminiKey).then(function (wav) {
+                    if (my !== token) return;
+                    playWavBytes(wav, my, function () { call('onstart'); }, function () { call('onend'); }, function () {
+                      speakNativeFallback(text, meta, my, function () { call('onstart'); }, function () { call('onend'); }, function (er) { call('onerror', er); });
+                    });
+                  }).catch(function () {
+                    if (my !== token) return;
+                    speakNativeFallback(text, meta, my, function () { call('onstart'); }, function () { call('onend'); }, function (er) { call('onerror', er); });
+                  });
+                } else {
+                  speakNativeFallback(text, meta, my, function () { call('onstart'); }, function () { call('onend'); }, function (er) { call('onerror', er); });
+                }
+              },
+              cancel: stopAudio,
+              pause: function () {}, resume: function () {},
+              addEventListener: function () {}, removeEventListener: function () {}
+            };
+
+            try { Object.defineProperty(W, 'speechSynthesis', { value: synth, configurable: true, writable: true }); } catch (e) { W.speechSynthesis = synth; }
+            try { Object.defineProperty(W, 'SpeechSynthesisUtterance', { value: Utter, configurable: true, writable: true }); } catch (e) { W.SpeechSynthesisUtterance = Utter; }
+
+            // Public API buat UI ChaWallet kalau mau panggil langsung
+            W.CW_VOICE = {
+              isEnabled: function () { return state.enabled; },
+              setEnabled: function (b) { state.enabled = !!b; if (!state.enabled) stopAudio(); saveState(); updatePillUI(); },
+              setVoice: function (id) { state.voiceId = getVoiceMeta(id).id; saveState(); updatePillUI(); },
+              setGeminiKey: function (k) { state.geminiKey = String(k || '').trim(); saveState(); updatePillUI(); },
+              openPanel: function () { showPanel(true); },
+              testVoice: function () {
+                var wasEnabled = state.enabled;
+                state.enabled = true;
+                var u = new Utter('Halo bro, gua Bunglon dari ChaWallet. Suara cowo gua udah aktif dan siap bantu ngatur duit lo!');
+                synth.speak(u);
+                state.enabled = wasEnabled;
+              }
+            };
+
+            var pillBtn = null, modalEl = null;
+            function updatePillUI() {
+              if (!pillBtn) return;
+              var meta = getVoiceMeta(state.voiceId);
+              var label = pillBtn.querySelector('.cw-vp-label');
+              var dot = pillBtn.querySelector('.cw-vp-dot');
+              if (label) {
+                if (synth.speaking) label.textContent = 'Bicara…';
+                else if (state.enabled) label.textContent = meta.label;
+                else label.textContent = 'Diam';
+              }
+              if (dot) {
+                dot.style.background = state.enabled ? '#c6f432' : '#737373';
+              }
+              pillBtn.style.borderColor = state.enabled ? '#c6f432' : '#3a3a3a';
+            }
+
+            function showPanel(open) {
+              if (!modalEl) return;
+              modalEl.style.display = open ? 'flex' : 'none';
+              if (open) renderPanel();
+            }
+
+            function renderPanel() {
+              if (!modalEl) return;
+              var voiceHtml = VOICES.map(function (v) {
+                var active = v.id === state.voiceId;
+                return '<button data-cw-voice="' + v.id + '" style="width:100%;text-align:left;padding:10px 12px;border-radius:12px;border:1px solid ' + (active ? '#c6f432' : '#2e2e2e') + ';background:' + (active ? '#222a0b' : '#1b1b1b') + ';color:#f5f5f5;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;font-size:13px;">' +
+                  '<span><b style="color:' + (active ? '#c6f432' : '#fff') + ';">' + v.label + '</b><br><span style="color:#a3a3a3;font-size:11px;">' + v.desc + '</span></span>' +
+                  '<span style="font-size:11px;color:' + (active ? '#c6f432' : '#737373') + ';">' + (active ? 'AKTIF' : 'PILIH') + '</span>' +
+                '</button>';
+              }).join('');
+
+              modalEl.innerHTML =
+                '<div style="width:100%;max-width:360px;background:#121212;border:1px solid #2e2e2e;border-radius:20px;padding:16px;color:#f5f5f5;font-family:system-ui,-apple-system,sans-serif;max-height:85vh;overflow-y:auto;">' +
+                  '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">' +
+                    '<b style="font-size:16px;color:#c6f432;">Suara AI Bunglon</b>' +
+                    '<button id="cw-v-close" style="background:#242424;color:#fff;border:none;border-radius:10px;padding:6px 10px;font-size:12px;">Tutup</button>' +
+                  '</div>' +
+                  '<div style="display:flex;gap:8px;margin-bottom:12px;">' +
+                    '<button id="cw-v-on" style="flex:1;padding:10px;border-radius:12px;border:none;font-weight:700;font-size:13px;background:' + (state.enabled ? '#c6f432' : '#242424') + ';color:' + (state.enabled ? '#0d0d0d' : '#a3a3a3') + ';">🔊 Ngomong</button>' +
+                    '<button id="cw-v-off" style="flex:1;padding:10px;border-radius:12px;border:none;font-weight:700;font-size:13px;background:' + (!state.enabled ? '#c6f432' : '#242424') + ';color:' + (!state.enabled ? '#0d0d0d' : '#a3a3a3') + ';">🔇 Teks Saja</button>' +
+                  '</div>' +
+                  '<div style="font-size:12px;color:#a3a3a3;margin-bottom:6px;">Pilih karakter suara cowo:</div>' +
+                  voiceHtml +
+                  '<div style="margin-top:8px;padding:10px;border-radius:12px;background:#1a1a1a;border:1px solid #2e2e2e;">' +
+                    '<div style="font-size:12px;font-weight:600;margin-bottom:4px;">Suara Neural Gemini (Opsional · Gratis)</div>' +
+                    '<div style="font-size:11px;color:#a3a3a3;margin-bottom:6px;">Tempel API key gratis dari Google AI Studio biar suaranya 100% mirip Gemini. Kosongkan untuk pakai suara cowo HP.</div>' +
+                    '<input id="cw-v-key" type="password" placeholder="AIza... (opsional)" value="' + (state.geminiKey || '').replace(/"/g, '&quot;') + '" style="width:100%;box-sizing:border-box;padding:8px 10px;border-radius:10px;border:1px solid #333;background:#0d0d0d;color:#fff;font-size:12px;" />' +
+                  '</div>' +
+                  '<div style="display:flex;gap:8px;margin-top:12px;">' +
+                    '<button id="cw-v-test" style="flex:1;padding:10px;border-radius:12px;border:1px solid #c6f432;background:transparent;color:#c6f432;font-weight:700;font-size:13px;">▶ Coba Suara</button>' +
+                    '<button id="cw-v-perm" style="flex:1;padding:10px;border-radius:12px;border:1px solid #3a3a3a;background:#1f1f1f;color:#fff;font-weight:600;font-size:12px;">🛡 Atur Izin</button>' +
+                  '</div>' +
+                '</div>';
+
+              modalEl.querySelector('#cw-v-close').onclick = function () { showPanel(false); };
+              modalEl.querySelector('#cw-v-on').onclick = function () { state.enabled = true; saveState(); updatePillUI(); renderPanel(); };
+              modalEl.querySelector('#cw-v-off').onclick = function () { state.enabled = false; stopAudio(); saveState(); updatePillUI(); renderPanel(); };
+              modalEl.querySelector('#cw-v-key').onchange = function (ev) { state.geminiKey = (ev.target.value || '').trim(); saveState(); };
+              modalEl.querySelector('#cw-v-key').oninput = function (ev) { state.geminiKey = (ev.target.value || '').trim(); saveState(); };
+              modalEl.querySelector('#cw-v-test').onclick = function () { W.CW_VOICE.testVoice(); };
+              modalEl.querySelector('#cw-v-perm').onclick = function () { showPanel(false); if (W.CW_OPEN_PERMS) W.CW_OPEN_PERMS(); };
+              modalEl.querySelectorAll('[data-cw-voice]').forEach(function (btn) {
+                btn.onclick = function () { state.voiceId = btn.getAttribute('data-cw-voice'); saveState(); updatePillUI(); renderPanel(); };
+              });
+            }
+
+            function mountUI() {
+              if (!document.body || document.getElementById('cw-voice-pill')) return;
+              var wrap = document.createElement('div');
+              wrap.id = 'cw-voice-pill';
+              wrap.style.cssText = 'position:fixed;right:12px;bottom:86px;z-index:2147483000;display:flex;align-items:center;gap:4px;font-family:system-ui,-apple-system,sans-serif;';
+
+              pillBtn = document.createElement('div');
+              pillBtn.style.cssText = 'display:flex;align-items:center;gap:6px;background:rgba(13,13,13,0.92);border:1.5px solid #c6f432;color:#f5f5f5;border-radius:999px;padding:7px 10px;font-size:12px;font-weight:700;box-shadow:0 4px 16px rgba(0,0,0,0.45);backdrop-filter:blur(8px);';
+              pillBtn.innerHTML =
+                '<span class="cw-vp-dot" style="width:8px;height:8px;border-radius:50%;background:#c6f432;display:inline-block;"></span>' +
+                '<button class="cw-vp-toggle" style="background:none;border:none;color:#f5f5f5;font-weight:700;font-size:12px;padding:0 2px;display:flex;align-items:center;gap:4px;"><span class="cw-vp-label">Charon</span></button>' +
+                '<button class="cw-vp-gear" aria-label="Pengaturan suara" style="background:#242424;border:none;color:#c6f432;border-radius:50%;width:24px;height:24px;font-size:12px;line-height:24px;padding:0;text-align:center;">⚙</button>';
+
+              pillBtn.querySelector('.cw-vp-toggle').onclick = function () {
+                if (synth.speaking) { stopAudio(); return; }
+                state.enabled = !state.enabled;
+                saveState();
+                updatePillUI();
+              };
+              pillBtn.querySelector('.cw-vp-gear').onclick = function (e) {
+                e.stopPropagation();
+                showPanel(true);
+              };
+
+              wrap.appendChild(pillBtn);
+              document.body.appendChild(wrap);
+
+              modalEl = document.createElement('div');
+              modalEl.style.cssText = 'position:fixed;inset:0;z-index:2147483001;background:rgba(0,0,0,0.72);display:none;align-items:center;justify-content:center;padding:16px;';
+              modalEl.onclick = function (e) { if (e.target === modalEl) showPanel(false); };
+              document.body.appendChild(modalEl);
+
+              updatePillUI();
+            }
+
+            if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mountUI);
+            else mountUI();
+          })();
+          JS
+
+          cat > www/cw-permissions.js <<'JS'
+          /* Saat pertama kali APK dibuka: tampilkan dialog pilihan izin ChaWallet
+             (Mikrofon, Kamera, dan Foto Terbatas/Semua) dengan status live. */
+          (function () {
+            'use strict';
+            var W = window;
+            var isNative = false;
+            var P = null;
+            try {
+              isNative = !!(W.Capacitor && W.Capacitor.isNativePlatform && W.Capacitor.isNativePlatform());
+              P = isNative && W.Capacitor.Plugins && W.Capacitor.Plugins.CwPermissions;
+            } catch (e) {}
+            if (!P) return;
+
+            var K_DONE = 'cw_perm_modal_done_v2';
+            var overlay = null;
+
+            function statusBadge(st) {
+              if (st === 'granted') return { text: 'DIIZINKAN', bg: '#0b2a20', fg: '#34d399' };
+              if (st === 'limited') return { text: 'TERBATAS', bg: '#2e2208', fg: '#fbbf24' };
+              return { text: 'BELUM', bg: '#242424', fg: '#a3a3a3' };
+            }
+
+            function rowHtml(alias, icon, title, desc, st) {
+              var b = statusBadge(st);
+              return '<div style="display:flex;align-items:center;gap:10px;background:#1a1a1a;border:1px solid #2e2e2e;border-radius:14px;padding:10px 12px;margin-bottom:8px;">' +
+                '<div style="font-size:20px;width:28px;text-align:center;">' + icon + '</div>' +
+                '<div style="flex:1;min-width:0;">' +
+                  '<div style="display:flex;align-items:center;gap:6px;">' +
+                    '<b style="font-size:13px;color:#fff;">' + title + '</b>' +
+                    '<span style="font-size:9px;font-weight:700;padding:2px 6px;border-radius:999px;background:' + b.bg + ';color:' + b.fg + ';">' + b.text + '</span>' +
+                  '</div>' +
+                  '<div style="font-size:11px;color:#a3a3a3;margin-top:2px;">' + desc + '</div>' +
+                '</div>' +
+                '<button data-cw-perm="' + alias + '" style="background:#262626;color:#f5f5f5;border:1px solid #3a3a3a;border-radius:10px;padding:8px 10px;font-size:11px;font-weight:700;">Atur</button>' +
+              '</div>';
+            }
+
+            function render(st) {
+              st = st || {};
+              overlay.innerHTML =
+                '<div style="width:100%;max-width:360px;background:#101010;border:1px solid #2e2e2e;border-radius:22px;padding:18px;color:#f5f5f5;font-family:system-ui,-apple-system,sans-serif;box-shadow:0 12px 36px rgba(0,0,0,0.6);">' +
+                  '<div style="font-size:10px;letter-spacing:0.8px;font-weight:700;color:#c6f432;margin-bottom:4px;">LANGKAH AWAL</div>' +
+                  '<div style="font-size:20px;font-weight:800;margin-bottom:6px;">Atur Izin ChaWallet</div>' +
+                  '<div style="font-size:12px;color:#a3a3a3;line-height:1.45;margin-bottom:14px;">Biar mic, kamera struk, dan pilihan akses foto (terbatas atau semua) langsung aktif.</div>' +
+                  rowHtml('mic', '🎤', 'Mikrofon', 'Ngomong langsung ke Bunglon pakai suara.', st.mic) +
+                  rowHtml('camera', '📷', 'Kamera', 'Foto struk atau nota belanja langsung.', st.camera) +
+                  rowHtml('photos', '🖼️', 'Foto & Galeri', 'Android 14+: bisa pilih foto tertentu (terbatas) atau izinkan semua.', st.photos) +
+                  '<button id="cw-p-all" style="width:100%;margin-top:8px;padding:13px;border-radius:14px;border:none;background:#c6f432;color:#0d0d0d;font-weight:800;font-size:14px;">Izinkan Semua</button>' +
+                  '<div style="display:flex;gap:8px;margin-top:8px;">' +
+                    '<button id="cw-p-settings" style="flex:1;padding:10px;border-radius:12px;border:1px solid #2e2e2e;background:#1a1a1a;color:#d4d4d4;font-size:12px;font-weight:600;">Pengaturan HP</button>' +
+                    '<button id="cw-p-done" style="flex:1;padding:10px;border-radius:12px;border:1px solid #c6f432;background:transparent;color:#c6f432;font-size:12px;font-weight:700;">Lanjut</button>' +
+                  '</div>' +
+                '</div>';
+
+              overlay.querySelector('#cw-p-all').onclick = function () {
+                P.requestAll().then(render, function () {});
+              };
+              overlay.querySelector('#cw-p-settings').onclick = function () {
+                if (P.openSettings) P.openSettings().catch(function () {});
+              };
+              overlay.querySelector('#cw-p-done').onclick = function () {
+                try { localStorage.setItem(K_DONE, String(Date.now())); } catch (e) {}
+                overlay.style.display = 'none';
+              };
+              overlay.querySelectorAll('[data-cw-perm]').forEach(function (btn) {
+                btn.onclick = function () {
+                  var alias = btn.getAttribute('data-cw-perm');
+                  if (P.requestOne) P.requestOne({ type: alias }).then(render, function () {});
+                  else P.requestAll().then(render, function () {});
+                };
+              });
+            }
+
+            function openModal() {
+              if (!document.body) return;
+              if (!overlay) {
+                overlay = document.createElement('div');
+                overlay.style.cssText = 'position:fixed;inset:0;z-index:2147483002;background:rgba(0,0,0,0.78);display:flex;align-items:center;justify-content:center;padding:16px;';
+                document.body.appendChild(overlay);
+              }
+              overlay.style.display = 'flex';
+              P.check().then(render, function () { render({}); });
+            }
+
+            W.CW_OPEN_PERMS = openModal;
+
+            function maybeShowFirstLaunch() {
+              try { if (localStorage.getItem(K_DONE)) return; } catch (e) {}
+              P.check().then(function (st) {
+                if (st && st.mic === 'granted' && st.camera === 'granted' && (st.photos === 'granted' || st.photos === 'limited')) {
+                  try { localStorage.setItem(K_DONE, 'ok'); } catch (e) {}
+                  return;
+                }
+                openModal();
+              }, function () {
+                openModal();
+              });
+            }
+
+            setTimeout(maybeShowFirstLaunch, 900);
+          })();
+          JS
+
+          python3 - <<'PY'
+          import pathlib
+          p = pathlib.Path("www/index.html")
+          t = p.read_text(encoding="utf-8")
+          for f in ["cw-speech-shim.js", "cw-tts-shim.js", "cw-permissions.js"]:
+              tag = '<script src="%s"></script>\n' % f
+              if f in t:
+                  print(f, "sudah ada di index.html")
+              else:
+                  i = t.rfind("</body>")
+                  assert i >= 0, "tag </body> tidak ditemukan di www/index.html"
+                  t = t[:i] + tag + t[i:]
+                  print(f, "disuntik ke index.html")
+          p.write_text(t, encoding="utf-8")
+          PY
+
+      - name: Tambah platform Android (hanya jika belum ada)
+        run: |
+          if [ -d android ]; then
+            echo "Folder android/ sudah ada, lewati cap add."
+          else
+            npx cap add android
+          fi
+
+      - name: Pasang plugin native izin awal + plugin suara cowo Indonesia + daftarkan di MainActivity
+        if: env.CW_PERMISSION_PLUGIN == 'true'
+        run: |
+          python3 - <<'PY'
+          import json, pathlib, re
+          appid = json.load(open("capacitor.config.json"))["appId"]
+          pkg_dir = pathlib.Path("android/app/src/main/java").joinpath(*appid.split("."))
+          pkg_dir.mkdir(parents=True, exist_ok=True)
+
+          perm_plugin = """package %s;
+
+          import android.Manifest;
+          import android.content.Intent;
+          import android.content.pm.PackageManager;
+          import android.net.Uri;
+          import android.os.Build;
+          import android.provider.Settings;
+          import androidx.core.content.ContextCompat;
+          import com.getcapacitor.JSObject;
+          import com.getcapacitor.Plugin;
+          import com.getcapacitor.PluginCall;
+          import com.getcapacitor.PluginMethod;
+          import com.getcapacitor.annotation.CapacitorPlugin;
+          import com.getcapacitor.annotation.Permission;
+          import com.getcapacitor.annotation.PermissionCallback;
+
+          @CapacitorPlugin(
+              name = "CwPermissions",
+              permissions = {
+                  @Permission(alias = "camera", strings = { Manifest.permission.CAMERA }),
+                  @Permission(alias = "mic", strings = { Manifest.permission.RECORD_AUDIO }),
+                  @Permission(alias = "photos", strings = { Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED }),
+                  @Permission(alias = "photosLegacy", strings = { Manifest.permission.READ_EXTERNAL_STORAGE })
+              }
+          )
+          public class CwPermissionsPlugin extends Plugin {
+
+              private String photoAlias() {
+                  return Build.VERSION.SDK_INT >= 33 ? "photos" : "photosLegacy";
+              }
+
+              private String photoState() {
+                  if (Build.VERSION.SDK_INT >= 34) {
+                      boolean all = ContextCompat.checkSelfPermission(getContext(), Manifest.permission.READ_MEDIA_IMAGES) == PackageManager.PERMISSION_GRANTED;
+                      boolean limited = ContextCompat.checkSelfPermission(getContext(), Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED) == PackageManager.PERMISSION_GRANTED;
+                      if (all) return "granted";
+                      if (limited) return "limited";
+                      return "denied";
+                  }
+                  if (Build.VERSION.SDK_INT >= 33) {
+                      boolean ok = ContextCompat.checkSelfPermission(getContext(), Manifest.permission.READ_MEDIA_IMAGES) == PackageManager.PERMISSION_GRANTED;
+                      return ok ? "granted" : "denied";
+                  }
+                  boolean legacy = ContextCompat.checkSelfPermission(getContext(), Manifest.permission.READ_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED;
+                  return legacy ? "granted" : "denied";
+              }
+
+              @PluginMethod
+              public void requestAll(PluginCall call) {
+                  requestPermissionForAliases(new String[] { "camera", "mic", photoAlias() }, call, "onResult");
+              }
+
+              @PluginMethod
+              public void requestOne(PluginCall call) {
+                  String type = call.getString("type", "mic");
+                  String alias = "photos".equals(type) ? photoAlias() : ("camera".equals(type) ? "camera" : "mic");
+                  requestPermissionForAlias(alias, call, "onResult");
+              }
+
+              @PluginMethod
+              public void check(PluginCall call) {
+                  onResult(call);
+              }
+
+              @PluginMethod
+              public void openSettings(PluginCall call) {
+                  Intent intent = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
+                  intent.setData(Uri.fromParts("package", getContext().getPackageName(), null));
+                  intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                  getContext().startActivity(intent);
+                  call.resolve();
+              }
+
+              @PermissionCallback
+              private void onResult(PluginCall call) {
+                  JSObject r = new JSObject();
+                  r.put("camera", getPermissionState("camera").toString().toLowerCase());
+                  r.put("mic", getPermissionState("mic").toString().toLowerCase());
+                  r.put("photos", photoState());
+                  call.resolve(r);
+              }
+          }
+          """ % appid
+
+          voice_plugin = """package %s;
+
+          import android.os.Bundle;
+          import android.speech.tts.TextToSpeech;
+          import android.speech.tts.UtteranceProgressListener;
+          import android.speech.tts.Voice;
+          import com.getcapacitor.Plugin;
+          import com.getcapacitor.PluginCall;
+          import com.getcapacitor.PluginMethod;
+          import com.getcapacitor.annotation.CapacitorPlugin;
+          import java.util.Locale;
+          import java.util.Set;
+          import java.util.UUID;
+
+          @CapacitorPlugin(name = "CwVoice")
+          public class CwVoicePlugin extends Plugin {
+              private TextToSpeech tts;
+              private boolean ready = false;
+              private PluginCall activeCall = null;
+
+              private void ensureInit(Runnable onReady) {
+                  if (tts != null && ready) {
+                      onReady.run();
+                      return;
+                  }
+                  tts = new TextToSpeech(getContext().getApplicationContext(), status -> {
+                      if (status == TextToSpeech.SUCCESS) {
+                          ready = true;
+                          tts.setLanguage(new Locale("id", "ID"));
+                          tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
+                              @Override public void onStart(String utteranceId) {}
+                              @Override public void onDone(String utteranceId) {
+                                  if (activeCall != null) {
+                                      PluginCall c = activeCall;
+                                      activeCall = null;
+                                      c.resolve();
+                                  }
+                              }
+                              @Override public void onError(String utteranceId) {
+                                  if (activeCall != null) {
+                                      PluginCall c = activeCall;
+                                      activeCall = null;
+                                      c.reject("tts-error");
+                                  }
+                              }
+                          });
+                          onReady.run();
+                      }
+                  });
+              }
+
+              private void pickBestMaleIndonesianVoice(boolean preferMale) {
+                  try {
+                      Set<Voice> voices = tts.getVoices();
+                      if (voices == null || voices.isEmpty()) return;
+                      Voice best = null;
+                      int bestScore = -100;
+                      for (Voice v : voices) {
+                          if (v.getLocale() == null) continue;
+                          String lang = v.getLocale().getLanguage();
+                          if (!"id".equalsIgnoreCase(lang) && !"in".equalsIgnoreCase(lang)) continue;
+                          String name = v.getName() == null ? "" : v.getName().toLowerCase();
+                          int score = 0;
+                          if (v.isNetworkConnectionRequired()) score += 15;
+                          if (name.contains("network")) score += 12;
+                          if (v.getQuality() >= Voice.QUALITY_HIGH) score += 20;
+                          if (preferMale) {
+                              if (name.contains("ide") || name.contains("dfz") || name.contains("male") || name.contains("man")) score += 50;
+                              if (name.contains("idc") || name.contains("dfc") || name.contains("female") || name.contains("woman")) score -= 40;
+                          }
+                          if (score > bestScore) {
+                              bestScore = score;
+                              best = v;
+                          }
+                      }
+                      if (best != null) tts.setVoice(best);
+                  } catch (Exception ignored) {}
+              }
+
+              @PluginMethod
+              public void speak(PluginCall call) {
+                  String text = call.getString("text", "");
+                  float pitch = call.getFloat("pitch", 0.85f);
+                  float rate = call.getFloat("rate", 0.98f);
+                  boolean preferMale = call.getBoolean("preferMale", true);
+                  if (text == null || text.trim().isEmpty()) {
+                      call.resolve();
+                      return;
+                  }
+                  ensureInit(() -> {
+                      if (activeCall != null) {
+                          activeCall.resolve();
+                          activeCall = null;
+                      }
+                      activeCall = call;
+                      pickBestMaleIndonesianVoice(preferMale);
+                      tts.setPitch(Math.max(0.6f, Math.min(1.5f, pitch)));
+                      tts.setSpeechRate(Math.max(0.6f, Math.min(1.6f, rate)));
+                      String id = UUID.randomUUID().toString();
+                      Bundle params = new Bundle();
+                      params.putString(TextToSpeech.Engine.KEY_PARAM_UTTERANCE_ID, id);
+                      int res = tts.speak(text, TextToSpeech.QUEUE_FLUSH, params, id);
+                      if (res != TextToSpeech.SUCCESS) {
+                          activeCall = null;
+                          call.reject("speak-failed");
+                      }
+                  });
+              }
+
+              @PluginMethod
+              public void stop(PluginCall call) {
+                  if (tts != null) tts.stop();
+                  if (activeCall != null) {
+                      activeCall.resolve();
+                      activeCall = null;
+                  }
+                  call.resolve();
+              }
+
+              @Override
+              protected void handleOnDestroy() {
+                  if (tts != null) {
+                      tts.stop();
+                      tts.shutdown();
+                  }
+                  super.handleOnDestroy();
+              }
+          }
+          """ % appid
+
+          (pkg_dir / "CwPermissionsPlugin.java").write_text(re.sub(r"(?m)^ {10}", "", perm_plugin), encoding="utf-8")
+          (pkg_dir / "CwVoicePlugin.java").write_text(re.sub(r"(?m)^ {10}", "", voice_plugin), encoding="utf-8")
+
+          main = pkg_dir / "MainActivity.java"
+          t = main.read_text(encoding="utf-8")
+          if "CwVoicePlugin" in t and "CwPermissionsPlugin" in t:
+              print("MainActivity sudah mendaftarkan kedua plugin.")
+          elif re.search(r"extends\s+BridgeActivity\s*\{\s*\}", t) or "registerPlugin(CwPermissionsPlugin.class)" in t:
+              main.write_text("""package %s;
+
+          import android.os.Bundle;
+          import com.getcapacitor.BridgeActivity;
+
+          public class MainActivity extends BridgeActivity {
+              @Override
+              public void onCreate(Bundle savedInstanceState) {
+                  registerPlugin(CwPermissionsPlugin.class);
+                  registerPlugin(CwVoicePlugin.class);
+                  super.onCreate(savedInstanceState);
+              }
+          }
+          """.replace("\n          ", "\n") % appid, encoding="utf-8")
+              print("MainActivity ditulis ulang + CwPermissionsPlugin & CwVoicePlugin terdaftar.")
+          else:
+              print("::warning::MainActivity.java sudah dimodifikasi, daftarkan CwPermissionsPlugin & CwVoicePlugin secara manual.")
+          PY
+
+      - name: Ikon & splash dari folder resources/ (jika ada)
+        run: |
+          if compgen -G "resources/*.png" > /dev/null; then
+            npx --yes @capacitor/assets@3 generate --android \
+              --assetPath resources \
+              --iconBackgroundColor '#0d0d0d' --iconBackgroundColorDark '#0d0d0d' \
+              --splashBackgroundColor '#0d0d0d' --splashBackgroundColorDark '#0d0d0d' \
+              || echo "::warning::Generate ikon/splash gagal, ikon default Capacitor akan dipakai."
+          else
+            echo "::warning::Folder resources/ kosong. Ikon default Capacitor dipakai."
+          fi
+          if compgen -G "resources/splash*.png" > /dev/null; then
+            echo "HAS_CUSTOM_SPLASH=true" >> "$GITHUB_ENV"
+          fi
+
+      - name: Pasang google-services.json (jika secret tersedia)
+        if: env.HAS_GOOGLE_SERVICES == 'true'
+        env:
+          GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
+        run: |
+          echo "$GOOGLE_SERVICES_JSON_BASE64" | base64 -d > android/app/google-services.json
+          python3 -c "import json;json.load(open('android/app/google-services.json'))" \
+            || { echo "::error::GOOGLE_SERVICES_JSON_BASE64 bukan JSON valid"; exit 1; }
+          grep -q '"com.chagil.chawallet"' android/app/google-services.json \
+            || echo "::warning::package_name di google-services.json bukan com.chagil.chawallet, FCM tidak akan jalan."
+
+      - name: Info FCM belum dikonfigurasi
+        if: env.HAS_GOOGLE_SERVICES != 'true'
+        run: echo "::notice::GOOGLE_SERVICES_JSON_BASE64 belum diisi. Build tetap jalan, push notification online belum aktif."
+
+      - name: Tulis flag build untuk aplikasi (cw-build.js)
+        run: |
+          echo "window.CW_BUILD={fcm:${HAS_GOOGLE_SERVICES},version:\"${VERSION_NAME}\"};" > www/cw-build.js
+          cat www/cw-build.js
+
+      - name: Sync Capacitor
+        run: npx cap sync android
+
+      - name: Salin gambar besar notifikasi cw_large_*.png (jika ada)
+        run: |
+          mkdir -p android/app/src/main/res/drawable-nodpi
+          if compgen -G "cw_large_*.png" > /dev/null; then
+            cp cw_large_*.png android/app/src/main/res/drawable-nodpi/
+            echo "Gambar notifikasi terpasang:"; ls cw_large_*.png
+          else
+            echo "::warning::File cw_large_*.png tidak ada di root repo."
+          fi
+          if [ -f ic_stat_chawallet.png ]; then
+            cp ic_stat_chawallet.png android/app/src/main/res/drawable-nodpi/ic_stat_chawallet.png
+            echo "Ikon kecil notifikasi terpasang."
+          fi
+
+      - name: Patch proyek Android (izin, tema gelap, Firebase kondisional, versi)
+        run: |
+          python3 - <<'PY'
+          import os, re, pathlib
+
+          ROOT = pathlib.Path("android")
+          APP = ROOT / "app"
+          RES = APP / "src/main/res"
+          BG = "#0d0d0d"
+          ACCENT = "#c6f432"
+
+          def read(p):
+              return p.read_text(encoding="utf-8")
+
+          def write(p, t):
+              p.parent.mkdir(parents=True, exist_ok=True)
+              p.write_text(t, encoding="utf-8")
+
+          write(RES / "values/chawallet_colors.xml",
+          '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n'
+          '    <color name="chawallet_bg">' + BG + '</color>\n'
+          '    <color name="chawallet_notif_color">' + ACCENT + '</color>\n'
+          '</resources>\n')
+
+          if not (RES / "drawable-nodpi/ic_stat_chawallet.png").exists(): write(RES / "drawable/ic_stat_chawallet.xml",
+          '<?xml version="1.0" encoding="utf-8"?>\n'
+          '<vector xmlns:android="http://schemas.android.com/apk/res/android"\n'
+          '    android:width="24dp" android:height="24dp"\n'
+          '    android:viewportWidth="24" android:viewportHeight="24">\n'
+          '    <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd"\n'
+          '        android:pathData="M21,7H5C4.45,7 4,6.55 4,6s0.45,-1 1,-1h14V3H5C3.34,3 2,4.34 2,6v12c0,1.66 1.34,3 3,3h16c0.55,0 1,-0.45 1,-1V8C22,7.45 21.55,7 21,7zM17,15.5c-0.83,0 -1.5,-0.67 -1.5,-1.5s0.67,-1.5 1.5,-1.5s1.5,0.67 1.5,1.5S17.83,15.5 17,15.5z"/>\n'
+          '</vector>\n')
+
+          mf = APP / "src/main/AndroidManifest.xml"
+          t = read(mf)
+          if "xmlns:tools=" not in t:
+              t = t.replace("<manifest ", '<manifest xmlns:tools="http://schemas.android.com/tools" ', 1)
+          add = ""
+          for p in ["INTERNET", "ACCESS_NETWORK_STATE", "POST_NOTIFICATIONS", "VIBRATE", "RECEIVE_BOOT_COMPLETED",
+                    "RECORD_AUDIO", "MODIFY_AUDIO_SETTINGS", "CAMERA"]:
+              if ('android.permission.%s"' % p) not in t:
+                  add += '    <uses-permission android:name="android.permission.%s" />\n' % p
+          if os.environ.get("EXTRA_STORAGE_PERMS", "true") == "true":
+              if 'android.permission.READ_MEDIA_IMAGES"' not in t:
+                  add += '    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />\n'
+              if 'android.permission.READ_MEDIA_VISUAL_USER_SELECTED"' not in t:
+                  add += '    <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />\n'
+              if 'android.permission.READ_EXTERNAL_STORAGE"' not in t:
+                  add += '    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" tools:replace="android:maxSdkVersion" />\n'
+              if 'android.permission.WRITE_EXTERNAL_STORAGE"' not in t:
+                  add += '    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" tools:replace="android:maxSdkVersion" />\n'
+          for feat in ["android.hardware.camera", "android.hardware.camera.autofocus", "android.hardware.microphone"]:
+              if ('"%s"' % feat) not in t:
+                  add += '    <uses-feature android:name="%s" android:required="false" />\n' % feat
+          if "android.intent.action.TTS_SERVICE" not in t:
+              add += '    <queries>\n        <intent>\n            <action android:name="android.intent.action.TTS_SERVICE" />\n        </intent>\n    </queries>\n'
+          if "android.speech.RecognitionService" not in t:
+              add += '    <queries>\n        <intent>\n            <action android:name="android.speech.RecognitionService" />\n        </intent>\n    </queries>\n'
+          for p in ["SCHEDULE_EXACT_ALARM", "USE_EXACT_ALARM"]:
+              if ('android.permission.%s"' % p) not in t:
+                  add += '    <uses-permission android:name="android.permission.%s" tools:node="remove" />\n' % p
+          if add:
+              t = t.replace("</manifest>", add + "</manifest>", 1)
+          meta = [
+              ("com.google.firebase.messaging.default_notification_channel_id", "android:value", "chawallet_updates"),
+              ("com.google.firebase.messaging.default_notification_icon", "android:resource", "@drawable/ic_stat_chawallet"),
+              ("com.google.firebase.messaging.default_notification_color", "android:resource", "@color/chawallet_notif_color"),
+          ]
+          for name, attr, val in meta:
+              if name not in t:
+                  t = t.replace("</application>",
+                      '        <meta-data android:name="%s" %s="%s" />\n    </application>' % (name, attr, val), 1)
+          write(mf, t)
+
+          st = RES / "values/styles.xml"
+          s = read(st)
+          def add_items(s, style_name, items):
+              m = re.search(r'(<style\s+name="%s"[^>]*>)(.*?)(</style>)' % re.escape(style_name), s, re.S)
+              if not m:
+                  return s
+              body = m.group(2)
+              new = ""
+              for k, v in items:
+                  if ('name="%s"' % k) not in body:
+                      new += '        <item name="%s">%s</item>\n' % (k, v)
+              return s[:m.end(2)] + new + s[m.end(2):] if new else s
+
+          dark = [
+              ("android:windowBackground", "@color/chawallet_bg"),
+              ("android:statusBarColor", "@color/chawallet_bg"),
+              ("android:navigationBarColor", "@color/chawallet_bg"),
+          ]
+          s = add_items(s, "AppTheme", dark)
+          s = add_items(s, "AppTheme.NoActionBar", dark)
+          if "Theme.SplashScreen" in s:
+              s = add_items(s, "AppTheme.NoActionBarLaunch", [
+                  ("windowSplashScreenBackground", "@color/chawallet_bg"),
+                  ("android:windowBackground", "@color/chawallet_bg"),
+              ])
+          write(st, s)
+
+          if os.environ.get("HAS_CUSTOM_SPLASH") != "true":
+              for p in RES.glob("drawable*/splash.png"):
+                  p.unlink()
+              write(RES / "drawable/splash.xml",
+              '<?xml version="1.0" encoding="utf-8"?>\n'
+              '<layer-list xmlns:android="http://schemas.android.com/apk/res/android">\n'
+              '    <item><shape android:shape="rectangle"><solid android:color="@color/chawallet_bg"/></shape></item>\n'
+              '</layer-list>\n')
+
+          pb = ROOT / "build.gradle"
+          s = read(pb)
+          if "com.google.gms:google-services" not in s:
+              s = re.sub(r"(classpath\s+['\"]com\.android\.tools\.build:gradle:[^'\"]+['\"])",
+                         r"\1\n        classpath 'com.google.gms:google-services:4.4.2'", s, count=1)
+              write(pb, s)
+          if (APP / "google-services.json").exists() and "com.google.gms:google-services" not in read(pb):
+              raise SystemExit("Gagal menambah classpath google-services ke android/build.gradle")
+
+          ab = APP / "build.gradle"
+          s = read(ab)
+          if "com.google.gms.google-services" not in s:
+              s += ("\n\ntry {\n"
+                    "    def servicesJSON = file('google-services.json')\n"
+                    "    if (servicesJSON.exists() && servicesJSON.length() > 0) {\n"
+                    "        apply plugin: 'com.google.gms.google-services'\n"
+                    "    }\n"
+                    "} catch (Exception e) {\n"
+                    "    logger.info('google-services.json tidak ditemukan, plugin tidak diterapkan')\n"
+                    "}\n")
+
+          vn = os.environ["VERSION_NAME"]
+          vc = int(os.environ["VERSION_CODE_BASE"]) + int(os.environ["GITHUB_RUN_NUMBER"])
+          s = re.sub(r"versionCode\s+\d+", "versionCode %d" % vc, s, count=1)
+          s = re.sub(r'versionName\s+"[^"]*"', 'versionName "%s"' % vn, s, count=1)
+          write(ab, s)
+          print("OK: versionName=%s versionCode=%d" % (vn, vc))
+          PY
+
+      - name: Build RELEASE (APK + AAB)
+        if: env.HAS_KEYSTORE == 'true'
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleRelease bundleRelease
+
+      - name: Tanda tangani APK & AAB
+        if: env.HAS_KEYSTORE == 'true'
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          KS="$RUNNER_TEMP/chawallet.jks"
+          echo "$KEYSTORE_BASE64" | base64 -d > "$KS"
+          BT="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          mkdir -p dist
+
+          UNSIGNED="android/app/build/outputs/apk/release/app-release-unsigned.apk"
+          test -f "$UNSIGNED" || { echo "::error::APK release tidak ditemukan"; exit 1; }
+          "$BT/zipalign" -p -f 4 "$UNSIGNED" "$RUNNER_TEMP/aligned.apk"
+          "$BT/apksigner" sign --ks "$KS" --ks-key-alias "$KEY_ALIAS" \
+            --ks-pass env:KS_PASS --key-pass env:KEY_PASS \
+            --out "dist/ChaWallet-v${VERSION_NAME}.apk" "$RUNNER_TEMP/aligned.apk"
+          "$BT/apksigner" verify --verbose "dist/ChaWallet-v${VERSION_NAME}.apk"
+
+          AAB="android/app/build/outputs/bundle/release/app-release.aab"
+          test -f "$AAB" || { echo "::error::AAB release tidak ditemukan"; exit 1; }
+          cp "$AAB" "dist/ChaWallet-v${VERSION_NAME}.aab"
+          jarsigner -keystore "$KS" -storepass:env KS_PASS -keypass:env KEY_PASS \
+            -sigalg SHA256withRSA -digestalg SHA-256 \
+            "dist/ChaWallet-v${VERSION_NAME}.aab" "$KEY_ALIAS"
+          jarsigner -verify "dist/ChaWallet-v${VERSION_NAME}.aab" | head -n 3
+
+          rm -f "$KS" "$RUNNER_TEMP/aligned.apk"
+
+      - name: Build DEBUG (belum signed rilis)
+        if: env.HAS_KEYSTORE != 'true'
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleDebug
+
+      - name: Siapkan file DEBUG
+        if: env.HAS_KEYSTORE != 'true'
+        run: |
+          mkdir -p dist
+          cp android/app/build/outputs/apk/debug/app-debug.apk "dist/ChaWallet-DEBUG-BELUM-SIGNED.apk"
+          echo "::warning::Secrets keystore belum lengkap. Hasil hanya APK DEBUG."
+
+      - name: Ringkasan
+        run: |
+          {
+            echo "## ChaWallet build #${{ github.run_number }}"
+            echo "- Versi: ${VERSION_NAME}"
+            echo "- Signing rilis: ${HAS_KEYSTORE}"
+            echo "- Firebase (google-services.json): ${HAS_GOOGLE_SERVICES}"
+            echo "- Fitur baru: Dialog izin awal (mic/kamera/foto terbatas atau semua), toggle Ngomong vs Teks Saja, 5 suara cowo AI (Charon/Orus/Puck/Fenrir/Enceladus) + dukungan opsional Gemini 3.1 Flash TTS"
+            echo ""
+            echo "File hasil:"
+            ls -1 dist | sed 's/^/- /'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload hasil build
+        uses: actions/upload-artifact@v4
+        with:
+          name: ChaWallet-build-${{ github.run_number }}
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 30

@@ -71,6 +71,21 @@ jobs:
               || { echo "::error::Plugin speech-recognition untuk Capacitor ${CAPMAJOR} gagal dipasang"; exit 1; }
           fi
 
+      - name: Pasang plugin suara Bunglon / Text-to-Speech native (versi mengikuti Capacitor)
+        run: |
+          CAPMAJOR="$(node -p "require('@capacitor/core/package.json').version.split('.')[0]")"
+          case "$CAPMAJOR" in
+            6) TTSV="6.0.0" ;;
+            7) TTSV="6.1.0" ;;   # versi 6.1.0 kompatibel dengan Capacitor 7 (peer >=7)
+            *) TTSV="^${CAPMAJOR}" ;;
+          esac
+          if node -e "require.resolve('@capacitor-community/text-to-speech/package.json')" 2>/dev/null; then
+            echo "text-to-speech sudah terpasang."
+          else
+            npm install "@capacitor-community/text-to-speech@${TTSV}" --save --no-audit --no-fund \
+              || { echo "::error::Plugin text-to-speech untuk Capacitor ${CAPMAJOR} gagal dipasang"; exit 1; }
+          fi
+
       - name: Suntik shim input suara ke www/index.html (idempotent)
         run: |
           cat > www/cw-speech-shim.js <<'JS'
@@ -118,6 +133,58 @@ jobs:
             try { Object.defineProperty(W, 'webkitSpeechRecognition', { value: Rec, configurable: true, writable: true }); } catch (e) { W.webkitSpeechRecognition = Rec; }
           })();
           JS
+          cat > www/cw-tts-shim.js <<'JS'
+          /* Bunglon bisa bicara di APK. WebView Android tidak punya suara speechSynthesis yang berfungsi,
+             jadi window.speechSynthesis diganti jembatan ke Text-to-Speech Android (plugin native). */
+          (function () {
+            'use strict';
+            var W = window;
+            try {
+              if (!(W.Capacitor && W.Capacitor.isNativePlatform && W.Capacitor.isNativePlatform())) return;
+              var TTS = W.Capacitor.Plugins && W.Capacitor.Plugins.TextToSpeech;
+              if (!TTS) return;
+              var token = 0, speaking = false, langOk = null;
+              function checkLang() {
+                if (langOk !== null) return Promise.resolve(langOk);
+                return TTS.isLanguageSupported({ lang: 'id-ID' }).then(function (r) {
+                  langOk = !!(r && r.supported); return langOk;
+                }, function () { langOk = false; return false; });
+              }
+              function Utter(text) {
+                this.text = text == null ? '' : String(text);
+                this.lang = 'id-ID'; this.rate = 1; this.pitch = 1; this.volume = 1; this.voice = null;
+                this.onstart = null; this.onend = null; this.onerror = null;
+              }
+              var voice = { name: 'Android Text-to-Speech', lang: 'id-ID', default: true, localService: true, voiceURI: 'android-native' };
+              var synth = {
+                speaking: false, pending: false, paused: false, onvoiceschanged: null,
+                getVoices: function () { return [voice]; },
+                speak: function (u) {
+                  var my = ++token, text = String(u.text || '').trim();
+                  function call(h, ev) { if (my === token || h === 'onerror') { try { u[h] && u[h](ev || {}); } catch (e) {} } }
+                  if (!text) { setTimeout(function () { call('onend'); }, 0); return; }
+                  checkLang().then(function (ok) {
+                    if (my !== token) return;
+                    if (!ok) { call('onerror', { error: 'language-unavailable' }); return; }
+                    speaking = synth.speaking = true;
+                    call('onstart');
+                    var rate = Math.min(2, Math.max(0.5, Number(u.rate) || 1));
+                    var pitch = Math.min(2, Math.max(0.5, Number(u.pitch) || 1));
+                    var vol = Math.min(1, Math.max(0, u.volume == null ? 1 : Number(u.volume)));
+                    return TTS.speak({ text: text, lang: u.lang || 'id-ID', rate: rate, pitch: pitch, volume: vol, category: 'ambient', queueStrategy: 0 })
+                      .then(function () { if (my === token) { speaking = synth.speaking = false; call('onend'); } },
+                            function (e) { if (my === token) { speaking = synth.speaking = false; call('onerror', { error: 'synthesis-failed' }); } });
+                  });
+                },
+                cancel: function () { token++; speaking = synth.speaking = false; try { TTS.stop().catch(function () {}); } catch (e) {} },
+                pause: function () {}, resume: function () {},
+                addEventListener: function () {}, removeEventListener: function () {}
+              };
+              try { Object.defineProperty(W, 'speechSynthesis', { value: synth, configurable: true, writable: true }); } catch (e) { W.speechSynthesis = synth; }
+              try { Object.defineProperty(W, 'SpeechSynthesisUtterance', { value: Utter, configurable: true, writable: true }); } catch (e) { W.SpeechSynthesisUtterance = Utter; }
+            } catch (e) {}
+          })();
+          JS
           cat > www/cw-permissions.js <<'JS'
           /* Pertama kali app dibuka: tampilkan dialog izin Kamera, Mikrofon, dan Foto (sekali saja). */
           (function () {
@@ -142,7 +209,7 @@ jobs:
           import pathlib
           p = pathlib.Path("www/index.html")
           t = p.read_text(encoding="utf-8")
-          for f in ["cw-speech-shim.js", "cw-permissions.js"]:
+          for f in ["cw-speech-shim.js", "cw-tts-shim.js", "cw-permissions.js"]:
               tag = '<script src="%s"></script>\n' % f
               if f in t:
                   print(f, "sudah ada di index.html")
@@ -355,6 +422,9 @@ jobs:
           for feat in ["android.hardware.camera", "android.hardware.camera.autofocus", "android.hardware.microphone"]:
               if ('"%s"' % feat) not in t:
                   add += '    <uses-feature android:name="%s" android:required="false" />\n' % feat
+          # Android 11+: izinkan app menemukan mesin Text-to-Speech (Bunglon bicara)
+          if "android.intent.action.TTS_SERVICE" not in t:
+              add += '    <queries>\n        <intent>\n            <action android:name="android.intent.action.TTS_SERVICE" />\n        </intent>\n    </queries>\n'
           # Android 11+: izinkan app menemukan layanan pengenal suara (input suara native)
           if "android.speech.RecognitionService" not in t:
               add += '    <queries>\n        <intent>\n            <action android:name="android.speech.RecognitionService" />\n        </intent>\n    </queries>\n'

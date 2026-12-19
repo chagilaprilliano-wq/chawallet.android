@@ -19,6 +19,14 @@ env:
   # Naikkan VERSION_NAME tiap rilis. versionCode = VERSION_CODE_BASE + nomor run (selalu naik).
   VERSION_NAME: "1.2.0"
   VERSION_CODE_BASE: "100"
+  # "true" = tambahkan READ_MEDIA_IMAGES / READ_EXTERNAL_STORAGE / WRITE_EXTERNAL_STORAGE (sesuai permintaan).
+  # Catatan: picker foto & backup via share sheet SUDAH jalan tanpa izin ini. Untuk Google Play
+  # izin media bisa memicu formulir deklarasi; set "false" bila submit ke Play Store.
+  EXTRA_STORAGE_PERMS: "true"
+  # "true" = saat pertama dibuka, app langsung menampilkan dialog izin Kamera, Mikrofon, dan Foto
+  # (Android 14+: pengguna bisa pilih "Pilih foto tertentu" atau "Izinkan semua").
+  # Memakai plugin native kecil (Java). Jika build gagal di langkah Gradle, ubah ke "false".
+  CW_PERMISSION_PLUGIN: "true"
 
 jobs:
   build:
@@ -52,6 +60,100 @@ jobs:
       - name: Install dependencies
         run: npm install --no-audit --no-fund
 
+      - name: Pasang plugin input suara native (versi mengikuti Capacitor)
+        run: |
+          CAPMAJOR="$(node -p "require('@capacitor/core/package.json').version.split('.')[0]")"
+          echo "Capacitor major: $CAPMAJOR"
+          if node -e "require.resolve('@capacitor-community/speech-recognition/package.json')" 2>/dev/null; then
+            echo "speech-recognition sudah terpasang."
+          else
+            npm install "@capacitor-community/speech-recognition@^${CAPMAJOR}" --save --no-audit --no-fund \
+              || { echo "::error::Plugin speech-recognition untuk Capacitor ${CAPMAJOR} gagal dipasang"; exit 1; }
+          fi
+
+      - name: Suntik shim input suara ke www/index.html (idempotent)
+        run: |
+          cat > www/cw-speech-shim.js <<'JS'
+          /* Android WebView tidak punya SpeechRecognition. Shim ini memakai plugin native
+             (@capacitor-community/speech-recognition) lewat window.Capacitor.Plugins, tanpa import. */
+          (function () {
+            'use strict';
+            var W = window;
+            function native() { try { return !!(W.Capacitor && W.Capacitor.isNativePlatform && W.Capacitor.isNativePlatform()); } catch (e) { return false; } }
+            if (!native()) return;
+            var SR = null;
+            try { SR = W.Capacitor.Plugins && W.Capacitor.Plugins.SpeechRecognition; } catch (e) {}
+            if (!SR) return;
+            function Rec() { this.lang = 'id-ID'; this.interimResults = false; this.continuous = false; this.maxAlternatives = 1; this._on = false; }
+            Rec.prototype.start = function () {
+              var self = this, fired = false;
+              if (self._on) return; self._on = true;
+              function fail(c) { if (fired) return; fired = true; try { self.onerror && self.onerror({ error: c }); } catch (e) {} }
+              SR.available().then(function (a) {
+                if (!a || !a.available) throw { code: 'service-not-allowed' };
+                return SR.checkPermissions();
+              }).then(function (p) {
+                if (p && p.speechRecognition === 'granted') return p;
+                return SR.requestPermissions();
+              }).then(function (p) {
+                if (!p || p.speechRecognition !== 'granted') throw { code: 'not-allowed' };
+                try { self.onstart && self.onstart(); } catch (e) {}
+                return SR.start({ language: self.lang || 'id-ID', maxResults: 1, partialResults: false, popup: false });
+              }).then(function (r) {
+                var m = (r && r.matches) || [];
+                if (!m.length || !String(m[0]).trim()) return fail('no-speech');
+                fired = true;
+                try { self.onresult && self.onresult({ resultIndex: 0, results: [[{ transcript: String(m[0]), confidence: 1 }]] }); } catch (e) {}
+              }).catch(function (e) {
+                var msg = String((e && (e.message || e.code)) || '');
+                if (e && e.code) fail(e.code);
+                else if (/permission/i.test(msg)) fail('not-allowed');
+                else if (/no match|no speech|timeout|error 7|error 6/i.test(msg)) fail('no-speech');
+                else fail('aborted');
+              }).then(function () { self._on = false; try { self.onend && self.onend(); } catch (e) {} });
+            };
+            Rec.prototype.stop = function () { try { SR.stop().catch(function () {}); } catch (e) {} };
+            Rec.prototype.abort = Rec.prototype.stop;
+            try { Object.defineProperty(W, 'SpeechRecognition', { value: Rec, configurable: true, writable: true }); } catch (e) { W.SpeechRecognition = Rec; }
+            try { Object.defineProperty(W, 'webkitSpeechRecognition', { value: Rec, configurable: true, writable: true }); } catch (e) { W.webkitSpeechRecognition = Rec; }
+          })();
+          JS
+          cat > www/cw-permissions.js <<'JS'
+          /* Pertama kali app dibuka: tampilkan dialog izin Kamera, Mikrofon, dan Foto (sekali saja). */
+          (function () {
+            'use strict';
+            try {
+              var W = window;
+              if (!(W.Capacitor && W.Capacitor.isNativePlatform && W.Capacitor.isNativePlatform())) return;
+              var P = W.Capacitor.Plugins && W.Capacitor.Plugins.CwPermissions;
+              if (!P) return;
+              var K = 'cw_perm_asked_v1';
+              try { if (localStorage.getItem(K)) return; } catch (e) {}
+              setTimeout(function () {
+                P.requestAll().then(
+                  function () { try { localStorage.setItem(K, String(Date.now())); } catch (e) {} },
+                  function () { try { localStorage.setItem(K, 'err'); } catch (e) {} }
+                );
+              }, 3500);
+            } catch (e) {}
+          })();
+          JS
+          python3 - <<'PY'
+          import pathlib
+          p = pathlib.Path("www/index.html")
+          t = p.read_text(encoding="utf-8")
+          for f in ["cw-speech-shim.js", "cw-permissions.js"]:
+              tag = '<script src="%s"></script>\n' % f
+              if f in t:
+                  print(f, "sudah ada di index.html")
+              else:
+                  i = t.rfind("</body>")
+                  assert i >= 0, "tag </body> tidak ditemukan di www/index.html"
+                  t = t[:i] + tag + t[i:]
+                  print(f, "disuntik ke index.html")
+          p.write_text(t, encoding="utf-8")
+          PY
+
       - name: Tambah platform Android (hanya jika belum ada)
         run: |
           if [ -d android ]; then
@@ -59,6 +161,85 @@ jobs:
           else
             npx cap add android
           fi
+
+      - name: Pasang plugin izin awal (Kamera, Mikrofon, Foto) + daftarkan di MainActivity
+        if: env.CW_PERMISSION_PLUGIN == 'true'
+        run: |
+          python3 - <<'PY'
+          import json, pathlib, re
+          appid = json.load(open("capacitor.config.json"))["appId"]
+          pkg_dir = pathlib.Path("android/app/src/main/java").joinpath(*appid.split("."))
+          pkg_dir.mkdir(parents=True, exist_ok=True)
+          plugin = """package %s;
+
+          import android.Manifest;
+          import android.os.Build;
+          import com.getcapacitor.JSObject;
+          import com.getcapacitor.Plugin;
+          import com.getcapacitor.PluginCall;
+          import com.getcapacitor.PluginMethod;
+          import com.getcapacitor.annotation.CapacitorPlugin;
+          import com.getcapacitor.annotation.Permission;
+          import com.getcapacitor.annotation.PermissionCallback;
+
+          @CapacitorPlugin(
+              name = "CwPermissions",
+              permissions = {
+                  @Permission(alias = "camera", strings = { Manifest.permission.CAMERA }),
+                  @Permission(alias = "mic", strings = { Manifest.permission.RECORD_AUDIO }),
+                  @Permission(alias = "photos", strings = { Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED }),
+                  @Permission(alias = "photosLegacy", strings = { Manifest.permission.READ_EXTERNAL_STORAGE })
+              }
+          )
+          public class CwPermissionsPlugin extends Plugin {
+
+              private String photoAlias() {
+                  return Build.VERSION.SDK_INT >= 33 ? "photos" : "photosLegacy";
+              }
+
+              @PluginMethod
+              public void requestAll(PluginCall call) {
+                  requestPermissionForAliases(new String[] { "camera", "mic", photoAlias() }, call, "onResult");
+              }
+
+              @PluginMethod
+              public void check(PluginCall call) {
+                  onResult(call);
+              }
+
+              @PermissionCallback
+              private void onResult(PluginCall call) {
+                  JSObject r = new JSObject();
+                  r.put("camera", getPermissionState("camera").toString());
+                  r.put("mic", getPermissionState("mic").toString());
+                  r.put("photos", getPermissionState(photoAlias()).toString());
+                  call.resolve(r);
+              }
+          }
+          """ % appid
+          (pkg_dir / "CwPermissionsPlugin.java").write_text(re.sub(r"(?m)^ {10}", "", plugin), encoding="utf-8")
+          main = pkg_dir / "MainActivity.java"
+          t = main.read_text(encoding="utf-8")
+          if "CwPermissionsPlugin" in t:
+              print("MainActivity sudah mendaftarkan plugin.")
+          elif re.search(r"extends\s+BridgeActivity\s*\{\s*\}", t):
+              main.write_text("""package %s;
+
+          import android.os.Bundle;
+          import com.getcapacitor.BridgeActivity;
+
+          public class MainActivity extends BridgeActivity {
+              @Override
+              public void onCreate(Bundle savedInstanceState) {
+                  registerPlugin(CwPermissionsPlugin.class);
+                  super.onCreate(savedInstanceState);
+              }
+          }
+          """.replace("\n          ", "\n") % appid, encoding="utf-8")
+              print("MainActivity ditulis ulang + plugin terdaftar.")
+          else:
+              print("::warning::MainActivity.java sudah dimodifikasi, daftarkan CwPermissionsPlugin secara manual.")
+          PY
 
       - name: Ikon & splash dari folder resources/ (jika ada)
         run: |
@@ -155,9 +336,28 @@ jobs:
           if "xmlns:tools=" not in t:
               t = t.replace("<manifest ", '<manifest xmlns:tools="http://schemas.android.com/tools" ', 1)
           add = ""
-          for p in ["INTERNET", "ACCESS_NETWORK_STATE", "POST_NOTIFICATIONS", "VIBRATE", "RECEIVE_BOOT_COMPLETED"]:
+          # Izin runtime yang diminta Capacitor saat WebView memakai mikrofon/kamera.
+          # TANPA deklarasi di manifest, Android menolak otomatis dan izinnya tidak muncul di Pengaturan.
+          for p in ["INTERNET", "ACCESS_NETWORK_STATE", "POST_NOTIFICATIONS", "VIBRATE", "RECEIVE_BOOT_COMPLETED",
+                    "RECORD_AUDIO", "MODIFY_AUDIO_SETTINGS", "CAMERA"]:
               if ('android.permission.%s"' % p) not in t:
                   add += '    <uses-permission android:name="android.permission.%s" />\n' % p
+          if os.environ.get("EXTRA_STORAGE_PERMS", "true") == "true":
+              if 'android.permission.READ_MEDIA_IMAGES"' not in t:
+                  add += '    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />\n'
+              if 'android.permission.READ_MEDIA_VISUAL_USER_SELECTED"' not in t:
+                  add += '    <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />\n'
+              if 'android.permission.READ_EXTERNAL_STORAGE"' not in t:
+                  add += '    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" tools:replace="android:maxSdkVersion" />\n'
+              if 'android.permission.WRITE_EXTERNAL_STORAGE"' not in t:
+                  add += '    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" tools:replace="android:maxSdkVersion" />\n'
+          # Kamera/mikrofon tidak wajib, supaya HP tanpa kamera tetap bisa memasang app di toko
+          for feat in ["android.hardware.camera", "android.hardware.camera.autofocus", "android.hardware.microphone"]:
+              if ('"%s"' % feat) not in t:
+                  add += '    <uses-feature android:name="%s" android:required="false" />\n' % feat
+          # Android 11+: izinkan app menemukan layanan pengenal suara (input suara native)
+          if "android.speech.RecognitionService" not in t:
+              add += '    <queries>\n        <intent>\n            <action android:name="android.speech.RecognitionService" />\n        </intent>\n    </queries>\n'
           # Jangan paksa izin alarm presisi (rawan ditolak review Play Store untuk app keuangan)
           for p in ["SCHEDULE_EXACT_ALARM", "USE_EXACT_ALARM"]:
               if ('android.permission.%s"' % p) not in t:

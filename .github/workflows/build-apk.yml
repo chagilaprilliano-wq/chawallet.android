@@ -17,7 +17,7 @@ concurrency:
 
 env:
   # Naikkan VERSION_NAME tiap rilis. versionCode = VERSION_CODE_BASE + nomor run (selalu naik).
-  VERSION_NAME: "1.2.0"
+  VERSION_NAME: "1.2.1"
   VERSION_CODE_BASE: "100"
   # "true" = tambahkan READ_MEDIA_IMAGES / READ_EXTERNAL_STORAGE / WRITE_EXTERNAL_STORAGE (sesuai permintaan).
   # Catatan: picker foto & backup via share sheet SUDAH jalan tanpa izin ini. Untuk Google Play
@@ -134,8 +134,11 @@ jobs:
           })();
           JS
           cat > www/cw-tts-shim.js <<'JS'
-          /* Bunglon bisa bicara di APK. WebView Android tidak punya suara speechSynthesis yang berfungsi,
-             jadi window.speechSynthesis diganti jembatan ke Text-to-Speech Android (plugin native). */
+          /* Bunglon bisa bicara di APK. WebView Android tidak punya speechSynthesis yang bagus,
+             jadi diganti jembatan ke Text-to-Speech Android (plugin native).
+             - Support mute: localStorage 'cw_tts_enabled' = 'false' → diam (teks aja)
+             - Coba pilih suara cowok (male) + pitch sedikit lebih rendah
+             - API: window.CW_TTS.enable() / .disable() / .toggle() / .isEnabled() */
           (function () {
             'use strict';
             var W = window;
@@ -143,35 +146,101 @@ jobs:
               if (!(W.Capacitor && W.Capacitor.isNativePlatform && W.Capacitor.isNativePlatform())) return;
               var TTS = W.Capacitor.Plugins && W.Capacitor.Plugins.TextToSpeech;
               if (!TTS) return;
-              var token = 0, speaking = false, langOk = null;
+
+              var token = 0, speaking = false, langOk = null, maleVoiceIndex = -1, voicesLoaded = false;
+
+              function isEnabled() {
+                try { return localStorage.getItem('cw_tts_enabled') !== 'false'; } catch (e) { return true; }
+              }
+              function setEnabled(v) {
+                try { localStorage.setItem('cw_tts_enabled', v ? 'true' : 'false'); } catch (e) {}
+              }
+
+              // Expose kontrol biar app bisa bikin toggle "Ngomong / Diam"
+              W.CW_TTS = {
+                enable: function () { setEnabled(true); },
+                disable: function () { setEnabled(false); try { TTS.stop().catch(function () {}); } catch (e) {} },
+                toggle: function () { var n = !isEnabled(); setEnabled(n); if (!n) try { TTS.stop().catch(function () {}); } catch (e) {} return n; },
+                isEnabled: isEnabled
+              };
+
               function checkLang() {
                 if (langOk !== null) return Promise.resolve(langOk);
                 return TTS.isLanguageSupported({ lang: 'id-ID' }).then(function (r) {
                   langOk = !!(r && r.supported); return langOk;
                 }, function () { langOk = false; return false; });
               }
+
+              // Cari index voice yang kelihatan cowok (male) untuk id-ID
+              function findMaleVoice() {
+                if (voicesLoaded) return Promise.resolve(maleVoiceIndex);
+                return TTS.getSupportedVoices().then(function (res) {
+                  voicesLoaded = true;
+                  var list = (res && res.voices) || [];
+                  var best = -1;
+                  for (var i = 0; i < list.length; i++) {
+                    var v = list[i] || {};
+                    var name = String(v.name || v.voiceURI || '').toLowerCase();
+                    var lang = String(v.lang || '').toLowerCase();
+                    // Prioritas: voice yang jelas male + bahasa Indonesia
+                    if ((lang.indexOf('id') === 0 || name.indexOf('id-') >= 0 || name.indexOf('indonesia') >= 0) &&
+                        (name.indexOf('male') >= 0 || name.indexOf('#male') >= 0 || name.indexOf('m1') >= 0 || name.indexOf('m2') >= 0)) {
+                      best = i; break;
+                    }
+                    // Fallback: ada kata male di mana saja
+                    if (best < 0 && (name.indexOf('male') >= 0 || name.indexOf('#male') >= 0)) best = i;
+                  }
+                  // Kalau masih belum ketemu, coba voice id-ID yang bukan jelas female
+                  if (best < 0) {
+                    for (var j = 0; j < list.length; j++) {
+                      var vv = list[j] || {};
+                      var nm = String(vv.name || vv.voiceURI || '').toLowerCase();
+                      var lg = String(vv.lang || '').toLowerCase();
+                      if ((lg.indexOf('id') === 0 || nm.indexOf('id-') >= 0) &&
+                          nm.indexOf('female') < 0 && nm.indexOf('#female') < 0 && nm.indexOf('gadis') < 0) {
+                        best = j; break;
+                      }
+                    }
+                  }
+                  maleVoiceIndex = best;
+                  return maleVoiceIndex;
+                }, function () { voicesLoaded = true; return -1; });
+              }
+
               function Utter(text) {
                 this.text = text == null ? '' : String(text);
-                this.lang = 'id-ID'; this.rate = 1; this.pitch = 1; this.volume = 1; this.voice = null;
+                this.lang = 'id-ID'; this.rate = 1; this.pitch = 0.9; this.volume = 1; this.voice = null;
                 this.onstart = null; this.onend = null; this.onerror = null;
               }
-              var voice = { name: 'Android Text-to-Speech', lang: 'id-ID', default: true, localService: true, voiceURI: 'android-native' };
+
+              var voice = { name: 'Android Text-to-Speech (Male prefer)', lang: 'id-ID', default: true, localService: true, voiceURI: 'android-native' };
               var synth = {
                 speaking: false, pending: false, paused: false, onvoiceschanged: null,
                 getVoices: function () { return [voice]; },
                 speak: function (u) {
                   var my = ++token, text = String(u.text || '').trim();
                   function call(h, ev) { if (my === token || h === 'onerror') { try { u[h] && u[h](ev || {}); } catch (e) {} } }
+
+                  // Mode DIAM → langsung anggap selesai (teks aja)
+                  if (!isEnabled()) {
+                    setTimeout(function () { call('onend'); }, 0);
+                    return;
+                  }
                   if (!text) { setTimeout(function () { call('onend'); }, 0); return; }
-                  checkLang().then(function (ok) {
+
+                  Promise.all([checkLang(), findMaleVoice()]).then(function (arr) {
                     if (my !== token) return;
+                    var ok = arr[0], vIdx = arr[1];
                     if (!ok) { call('onerror', { error: 'language-unavailable' }); return; }
                     speaking = synth.speaking = true;
                     call('onstart');
                     var rate = Math.min(2, Math.max(0.5, Number(u.rate) || 1));
-                    var pitch = Math.min(2, Math.max(0.5, Number(u.pitch) || 1));
+                    // Pitch default lebih rendah biar terdengar lebih maskulin
+                    var pitch = Math.min(2, Math.max(0.5, Number(u.pitch) != null ? Number(u.pitch) : 0.88));
                     var vol = Math.min(1, Math.max(0, u.volume == null ? 1 : Number(u.volume)));
-                    return TTS.speak({ text: text, lang: u.lang || 'id-ID', rate: rate, pitch: pitch, volume: vol, category: 'ambient', queueStrategy: 0 })
+                    var opts = { text: text, lang: u.lang || 'id-ID', rate: rate, pitch: pitch, volume: vol, category: 'ambient', queueStrategy: 0 };
+                    if (vIdx >= 0) opts.voice = vIdx;
+                    return TTS.speak(opts)
                       .then(function () { if (my === token) { speaking = synth.speaking = false; call('onend'); } },
                             function (e) { if (my === token) { speaking = synth.speaking = false; call('onerror', { error: 'synthesis-failed' }); } });
                   });
@@ -186,7 +255,9 @@ jobs:
           })();
           JS
           cat > www/cw-permissions.js <<'JS'
-          /* Pertama kali app dibuka: tampilkan dialog izin Kamera, Mikrofon, dan Foto (sekali saja). */
+          /* Pertama kali app dibuka: tampilkan dialog izin Kamera, Mikrofon, dan Foto.
+             Key diganti ke v2 supaya user lama yang sebelumnya gagal / belum dapat dialog
+             akan diminta ulang. */
           (function () {
             'use strict';
             try {
@@ -194,14 +265,26 @@ jobs:
               if (!(W.Capacitor && W.Capacitor.isNativePlatform && W.Capacitor.isNativePlatform())) return;
               var P = W.Capacitor.Plugins && W.Capacitor.Plugins.CwPermissions;
               if (!P) return;
-              var K = 'cw_perm_asked_v1';
-              try { if (localStorage.getItem(K)) return; } catch (e) {}
-              setTimeout(function () {
+              var K = 'cw_perm_asked_v2';
+              try {
+                var prev = localStorage.getItem(K);
+                // Skip hanya kalau sebelumnya SUDAH sukses minta (bukan 'err')
+                if (prev && prev !== 'err') return;
+              } catch (e) {}
+              function ask() {
                 P.requestAll().then(
                   function () { try { localStorage.setItem(K, String(Date.now())); } catch (e) {} },
                   function () { try { localStorage.setItem(K, 'err'); } catch (e) {} }
                 );
-              }, 3500);
+              }
+              // Minta setelah app sempat render, tapi lebih cepat dari sebelumnya
+              setTimeout(ask, 1800);
+              // Fallback: kalau user sudah interaktif tapi belum pernah diminta, minta lagi
+              setTimeout(function () {
+                try {
+                  if (localStorage.getItem(K) === 'err' || !localStorage.getItem(K)) ask();
+                } catch (e) {}
+              }, 8000);
             } catch (e) {}
           })();
           JS

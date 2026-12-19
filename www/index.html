@@ -11460,7 +11460,7 @@ window.cwFetch = function (url, opts, ms) {
   var GMODELS = [['gemini-flash-latest', 'Gemini Flash (otomatis terbaru) · gratis'], ['gemini-2.5-flash', 'Gemini 2.5 Flash · gratis'], ['gemini-3.8-flash', 'Gemini 3.8 Flash · lebih baru'], ['gemini-2.5-flash-lite', 'Gemini 2.5 Flash-Lite · super ringan'], ['gemini-2.5-pro', 'Gemini 2.5 Pro · paling pintar (kuota gratis kecil/nol)']];
   var G_FALLBACK = ['gemini-flash-latest', 'gemini-2.5-flash', 'gemini-2.5-flash-lite'];
   var MN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
-  var cfg = { provider: 'anthropic', key: '', model: MODELS[0][0], proxy: '', maxTokens: 16384, gkey: '', gmodel: GMODELS[0][0] };
+  var cfg = { provider: 'anthropic', key: '', model: MODELS[0][0], proxy: '', maxTokens: 16384, gkey: '', gmodel: GMODELS[0][0], gvoice: 'Charon', gtts: 'gemini-2.5-flash-preview-tts' };
   var msgs = [];
   var busy = false;
 
@@ -11473,6 +11473,8 @@ window.cwFetch = function (url, opts, ms) {
       cfg.provider = r1.provider === 'gemini' ? 'gemini' : 'anthropic';
       cfg.gkey = String(r1.gkey || '');
       cfg.gmodel = String(r1.gmodel || cfg.gmodel);
+      cfg.gvoice = ['Charon', 'Orus', 'Puck', 'Fenrir', 'Enceladus'].indexOf(r1.gvoice) >= 0 ? r1.gvoice : 'Charon';
+      cfg.gtts = String(r1.gtts || cfg.gtts);
       if (r1.maxTokens) cfg.maxTokens = Math.min(100000, Math.max(1024, Number(r1.maxTokens) || 16384));
     }
   } catch (e) {}
@@ -12238,19 +12240,55 @@ window.cwFetch = function (url, opts, ms) {
   };
   var CHIPS = ['Laporan Bunglon', 'Bagi gaji 2,1jt', 'Uang bulan ini kemana aja?', 'Kok sisa uangku dikit?', 'Kasih saran hemat', 'Cek anggaran', 'Cukup sampai akhir bulan?', 'Hutang & cicilan', 'Mau nabung enaknya di mana?'];
 
+  /* Normalisasi: "\n" yang tercetak mentah (backslash + n) jadi baris baru asli */
+  function cwNorm(s) {
+    return String(s == null ? '' : s)
+      .replace(/\\r\\n/g, '\n').replace(/\\n/g, '\n').replace(/\\t/g, ' ')
+      .replace(/\r\n?/g, '\n');
+  }
   function md(s) {
-    var lines = esc(s).split('\n'), html = '', inList = false;
-    lines.forEach(function (ln) {
-      var li = ln.match(/^\s*[-•]\s+(.*)$/);
-      if (li) { if (!inList) { html += '<ul>'; inList = true; } html += '<li>' + inline(li[1]) + '</li>'; return; }
-      if (inList) { html += '</ul>'; inList = false; }
-      if (!ln.trim()) return;
-      html += '<p>' + inline(ln) + '</p>';
+    var lines = esc(cwNorm(s)).split('\n'), html = '', list = '', para = [];
+    function flushP() { if (para.length) { html += '<p>' + para.map(inline).join('<br>') + '</p>'; para = []; } }
+    function closeL() { if (list) { html += '</' + list + '>'; list = ''; } }
+    lines.forEach(function (raw) {
+      var ln = raw.replace(/\s+$/, '');
+      if (!ln.trim()) { flushP(); closeL(); return; }
+      var h = ln.match(/^\s*#{1,6}\s*(.+?)\s*#*\s*$/);
+      if (h) { flushP(); closeL(); html += '<h4>' + inline(h[1]) + '</h4>'; return; }
+      if (/^\s*([-*_])(\s*\1){2,}\s*$/.test(ln)) { flushP(); closeL(); html += '<hr>'; return; }
+      if (/^\s*\|/.test(ln)) {
+        if (/^[\s|:\-]+$/.test(ln)) return;
+        flushP(); closeL();
+        html += '<p>' + ln.replace(/^\s*\||\|\s*$/g, '').split('|').map(function (c) { return inline(c.trim()); }).filter(Boolean).join(' · ') + '</p>';
+        return;
+      }
+      var ul = ln.match(/^\s*[-*•+]\s+(.*)$/), ol = ln.match(/^\s*\d+[.)]\s+(.*)$/);
+      if (ul || ol) {
+        flushP();
+        var tag = ul ? 'ul' : 'ol';
+        if (list !== tag) { closeL(); html += '<' + tag + '>'; list = tag; }
+        html += '<li>' + inline((ul || ol)[1]) + '</li>';
+        return;
+      }
+      var q = ln.match(/^\s*&gt;\s?(.*)$/);
+      if (q) { flushP(); closeL(); html += '<blockquote>' + inline(q[1]) + '</blockquote>'; return; }
+      closeL(); para.push(ln.trim());
     });
-    if (inList) html += '</ul>';
+    flushP(); closeL();
     return html;
   }
-  function inline(t) { return t.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/(^|\s)_(.+?)_(?=\s|$|[.,])/g, '$1<i>$2</i>'); }
+  function inline(t) {
+    return String(t)
+      .replace(/`([^`]+)`/g, '<code>$1</code>')
+      .replace(/\[([^\]]+)\]\(https?:[^)]+\)/g, '$1')
+      .replace(/\*\*\*(.+?)\*\*\*/g, '<b><i>$1</i></b>')
+      .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
+      .replace(/__(.+?)__/g, '<b>$1</b>')
+      .replace(/(^|[\s(>])\*([^*\s][^*]*?)\*(?=[\s).,!?:;<]|$)/g, '$1<i>$2</i>')
+      .replace(/(^|[\s(>])_([^_\s][^_]*?)_(?=[\s).,!?:;<]|$)/g, '$1<i>$2</i>')
+      .replace(/\*\*|__/g, '')
+      .replace(/(^|\s)\*(?=\s|$)/g, '$1');
+  }
 
   function bubble(m) {
     var d = document.createElement('div');
@@ -12353,6 +12391,11 @@ window.cwFetch = function (url, opts, ms) {
           return '<option value="' + n + '"' + (sel ? ' selected' : '') + '>' + n.toLocaleString('id-ID') + (n === 16384 ? ' · default' : n >= 50000 ? ' · mahal' : '') + '</option>';
         }).join('') +
       '</select>' +
+      '<label>Suara Bunglon (pria · Gemini TTS)</label><select id="cwai-gvoice">' +
+        [['Charon', 'Charon · tenang & informatif'], ['Orus', 'Orus · tegas'], ['Puck', 'Puck · ceria'], ['Fenrir', 'Fenrir · bersemangat'], ['Enceladus', 'Enceladus · lembut']].map(function (v) { return '<option value="' + v[0] + '"' + (v[0] === (cfg.gvoice || 'Charon') ? ' selected' : '') + '>' + v[1] + '</option>'; }).join('') + '</select>' +
+      '<label>Model suara Gemini</label><input id="cwai-gtts" type="text" autocomplete="off" value="' + esc(cfg.gtts || 'gemini-2.5-flash-preview-tts') + '">' +
+      '<button class="btn ghost full" style="margin-top:10px" data-a="vtest">Tes suara Bunglon</button>' +
+      '<p class="note">Suara ini dipakai saat tombol <b>Ngobrol</b> menyala dan API key Gemini terisi. Tanpa key, Bunglon memakai suara pria bawaan HP.</p>' +
       '<p class="note">Key disimpan hanya di HP ini, tidak ikut backup JSON. Token lebih besar = jawaban lebih panjang & biaya lebih tinggi.</p>' +
       '<button class="btn ghost full" style="margin-top:12px" data-a="ptest">Tes koneksi</button><pre id="cwai-test" style="white-space:pre-wrap;font-size:12px;margin:8px 0 0;color:var(--muted)"></pre>' +
       '<div style="display:flex;gap:8px;margin-top:14px"><button class="btn full" data-a="psave">Simpan</button><button class="btn ghost" data-a="pdel">Hapus key</button></div></div>';
@@ -12428,6 +12471,7 @@ window.cwFetch = function (url, opts, ms) {
   function cwStartMic() {
     var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SR) { C.toast('Input suara belum didukung WebView ini. Coba buka di Chrome.'); return; }
+    if (cwSpeaking) { C.toast('Tunggu Bunglon selesai bicara dulu ya.'); return; }
     if (cwListening && cwRecognition) { try { cwRecognition.stop(); } catch (e) {} return; }
     cwVoiceText = ''; cwVoiceSent = false;
     cwRecognition = new SR();
@@ -12495,6 +12539,10 @@ window.cwFetch = function (url, opts, ms) {
     else if (a === 'set') openPanel();
     else if (a === 'pclose') closePanel();
     else if (a === 'ptest') runConnTest();
+    else if (a === 'vtest') {
+      var vk = ((document.getElementById('cwai-gkey') || {}).value || cfg.gkey || '').trim();
+      cwSpeak('Halo, aku Bunglon. Aku siap bantu atur keuanganmu.', { force: true, key: vk, voice: (document.getElementById('cwai-gvoice') || {}).value || cfg.gvoice, model: ((document.getElementById('cwai-gtts') || {}).value || '').trim() || cfg.gtts });
+    }
     else if (a === 'psave') {
       cfg.provider = document.getElementById('cwai-prov').value === 'gemini' ? 'gemini' : 'anthropic';
       cfg.key = (document.getElementById('cwai-key').value || '').trim();
@@ -12502,6 +12550,8 @@ window.cwFetch = function (url, opts, ms) {
       cfg.model = document.getElementById('cwai-model').value;
       cfg.gkey = (document.getElementById('cwai-gkey').value || '').trim();
       cfg.gmodel = (document.getElementById('cwai-gcustom').value || '').trim() || document.getElementById('cwai-gmodel').value;
+      cfg.gvoice = document.getElementById('cwai-gvoice').value || 'Charon';
+      cfg.gtts = (document.getElementById('cwai-gtts').value || '').trim() || 'gemini-2.5-flash-preview-tts';
       var tokEl = document.getElementById('cwai-tokens');
       if (tokEl) cfg.maxTokens = Math.min(100000, Math.max(1024, Number(tokEl.value) || 16384));
       saveCfg(); updateStatus(); closePanel();
@@ -12541,10 +12591,16 @@ window.cwFetch = function (url, opts, ms) {
     var micEl = document.getElementById('cwai-mic');
     if (micEl) micEl.addEventListener('click', cwStartMic);
     var cvEl = document.getElementById('cwai-conv');
+    function syncConv() {
+      if (!cvEl) return;
+      cvEl.classList.toggle('on', cwConv);
+      cvEl.setAttribute('aria-pressed', cwConv ? 'true' : 'false');
+      cvEl.textContent = cwConv ? '🔊 Ngobrol: ON' : '🔇 Ngobrol: OFF';
+    }
+    syncConv();
     if (cvEl) cvEl.addEventListener('click', function () {
-      cwConv = !cwConv; cvEl.classList.toggle('on', cwConv);
-      cvEl.textContent = cwConv ? '🎙 Ngobrol: ON' : '🎙 Ngobrol';
-      if (cwConv) { cwMood('ok'); cwStartMic(); } else { cwStopSpeech(); try { cwRecognition && cwRecognition.stop(); } catch (e) {} }
+      cwConv = !cwConv; cwLsSet('cw_ngobrol', cwConv ? '1' : '0'); syncConv();
+      if (cwConv) { cwMood('ok'); } else { cwStopSpeech(); }
     });
     var spEl = document.getElementById('cwai-sp'); if (spEl && window.cwRig) { window.cwRig.attach(spEl); cwMood('ok'); }
     taEl.addEventListener('input', function () { taEl.style.height = 'auto'; taEl.style.height = Math.min(taEl.scrollHeight, 112) + 'px'; });
@@ -12602,7 +12658,8 @@ window.cwFetch = function (url, opts, ms) {
 
 
   /* ===== BUNGLON v2: suara + animasi + pengawas keuangan ===== */
-  var cwAudio = null, cwConv = false, cwSeq = 0;
+  var cwAudio = null, cwSeq = 0;
+  var cwConv = (function () { try { return localStorage.getItem('cw_ngobrol') !== '0'; } catch (e) { return true; } })();
   (function () {
     var st = document.createElement('style');
     st.textContent = '#cwai-stage{display:flex;align-items:center;justify-content:center;gap:12px;padding:6px 10px 4px;flex:none}' +
@@ -12622,34 +12679,160 @@ window.cwFetch = function (url, opts, ms) {
     e.classList.toggle('talk', m === 'talk'); e.classList.toggle('listen', m === 'listen'); try { window.cwRig && window.cwRig.state(m); } catch (x) {}
   }
   function cwMood(t) { try { if (window.cwRig) window.cwRig.byText(t === 'ok' ? 'halo' : t); } catch (e) {} }
+  function cwLsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function cwLsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  var cwSpeaking = false;
+  var CW_TTS_MODEL = 'gemini-2.5-flash-preview-tts';
+  function cwSetSpeaking(on) {
+    cwSpeaking = !!on;
+    var mic = document.getElementById('cwai-mic');
+    if (mic) { mic.disabled = cwSpeaking; mic.setAttribute('aria-disabled', cwSpeaking ? 'true' : 'false'); }
+    if (cwSpeaking && cwListening && cwRecognition) {
+      cwVoiceText = ''; cwVoiceSent = true;
+      try { if (cwRecognition.abort) cwRecognition.abort(); else cwRecognition.stop(); } catch (e) {}
+    }
+  }
   function cwKill() {
     cwSeq++;
-    try { if (cwAudio) { cwAudio.pause(); cwAudio = null; } } catch (e) {}
+    try { if (cwAudio) { cwAudio.pause(); cwAudio.removeAttribute('src'); cwAudio.load && cwAudio.load(); cwAudio = null; } } catch (e) { cwAudio = null; }
+    cwSetSpeaking(false);
     cwStage('');
   }
-  function cwSpeak(text) {
-    var clean = String(text || '').replace(/[*_#`]/g, '').replace(/https?:\/\/\S+/g, 'tautan').replace(/\s+/g, ' ').trim().slice(0, 1500);
+  function cwTtsClean(t) {
+    return cwNorm(t)
+      .replace(/```[\s\S]*?```/g, ' ')
+      .replace(/https?:\/\/\S+/g, ' ')
+      .replace(/[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu, ' ')
+      .replace(/^\s*#{1,6}\s*/gm, '')
+      .replace(/^\s*([-*_])(\s*\1){2,}\s*$/gm, ' ')
+      .replace(/^[ \t|:\-]+$/gm, ' ')
+      .replace(/^\s*[-*•+]\s+/gm, '')
+      .replace(/[*_`#>~|\[\]{}]+/g, ' ')
+      .replace(/[→⇒➜➡]/g, ', ')
+      .replace(/±/g, 'sekitar ')
+      .replace(/&/g, ' dan ')
+      .replace(/%/g, ' persen')
+      .replace(/Rp\.?[ \t]*([\d][\d.,]*)[ \t]*(jt|juta|rb|ribu)?/gi, function (m, n, u) {
+        var un = { jt: 'juta', rb: 'ribu' }[String(u || '').toLowerCase()] || u || '';
+        return n + (un ? ' ' + un : '') + ' rupiah';
+      })
+      .replace(/(\d)[ \t]*jt\b/gi, '$1 juta')
+      .replace(/(\d)[ \t]*rb\b/gi, '$1 ribu')
+      .replace(/\s*\n+\s*/g, '. ')
+      .replace(/([.!?,:;])\s*\.\s*/g, '$1 ')
+      .replace(/\s{2,}/g, ' ')
+      .trim();
+  }
+  function cwChunks(t, max) {
+    var parts = t.match(/[^.!?]+[.!?]*/g) || [t], out = [], cur = '';
+    parts.forEach(function (p) {
+      p = p.trim(); if (!p) return;
+      if (cur && (cur + ' ' + p).length > max) { out.push(cur); cur = p; }
+      else cur = cur ? cur + ' ' + p : p;
+    });
+    if (cur) out.push(cur);
+    return out;
+  }
+  function cwB64ToBytes(b64) {
+    var bin = atob(b64), n = bin.length, u = new Uint8Array(n);
+    for (var i = 0; i < n; i++) u[i] = bin.charCodeAt(i);
+    return u;
+  }
+  function cwPcmToWav(pcm, rate) {
+    var len = pcm.length, buf = new ArrayBuffer(44 + len), v = new DataView(buf);
+    function w(o, s) { for (var i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); }
+    w(0, 'RIFF'); v.setUint32(4, 36 + len, true); w(8, 'WAVE'); w(12, 'fmt ');
+    v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+    w(36, 'data'); v.setUint32(40, len, true);
+    new Uint8Array(buf, 44).set(pcm);
+    return new Blob([buf], { type: 'audio/wav' });
+  }
+  /* Gemini TTS: balikannya PCM 16-bit mono (biasanya 24 kHz) -> dibungkus WAV -> diputar lewat <audio> */
+  function cwGeminiTts(txt, o) {
+    var url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(o.model) + ':generateContent';
+    var body = JSON.stringify({
+      contents: [{ parts: [{ text: 'Say naturally in Indonesian, in a warm, friendly, relaxed tone: ' + txt }] }],
+      generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: o.voice } } } }
+    });
+    function doFetch(simple) {
+      return window.cwFetch(simple ? url + '?key=' + encodeURIComponent(o.key) : url,
+        simple ? { method: 'POST', headers: { 'content-type': 'text/plain;charset=UTF-8' }, body: body }
+               : { method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': o.key }, body: body }, 45000);
+    }
+    return doFetch(false).then(null, function (err) {
+      if (err && err.name !== 'AbortError' && !err.status) return doFetch(true);
+      throw err;
+    }).then(function (r) {
+      return r.json().then(function (j) {
+        if (!r.ok) { var e = new Error((j && j.error && j.error.message) || ('HTTP ' + r.status)); e.status = r.status; throw e; }
+        var parts = (j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || [], inl = null;
+        parts.forEach(function (p) { if (p.inlineData && p.inlineData.data) inl = p.inlineData; });
+        if (!inl) throw new Error('Suara kosong');
+        var m = /rate=(\d+)/.exec(inl.mimeType || ''), rate = m ? Number(m[1]) : 24000;
+        return URL.createObjectURL(cwPcmToWav(cwB64ToBytes(inl.data), rate));
+      });
+    });
+  }
+  /* Suara pria bawaan HP: pilih suara Indonesia yang berlabel pria, nada diturunkan */
+  function cwPickVoice() {
+    var vs = (window.speechSynthesis.getVoices() || []).filter(function (v) { return /^id([-_]|$)/i.test(v.lang || ''); });
+    if (!vs.length) return null;
+    function sc(v) {
+      var n = String(v.name || v.voiceURI || '').toLowerCase(), s = 0;
+      if (/female|wanita|perempuan|cewek/.test(n)) s -= 50;
+      if (/(^|[^a-z])male|pria|laki|cowok/.test(n) || /-x-(idb|idc)-/.test(n)) s += 50;
+      if (/network/.test(n)) s += 5;
+      return s;
+    }
+    vs.sort(function (a, b) { return sc(b) - sc(a); });
+    return vs[0];
+  }
+  /* Master TTS: hanya bicara bila tombol Ngobrol ON (atau tes suara dari Pengaturan AI) */
+  function cwSpeak(text, opt) {
+    opt = opt || {};
+    if (!cwConv && !opt.force) { cwStopSpeech(); return; }
+    var clean = cwTtsClean(text).slice(0, 1600);
     if (!clean) return;
     cwStopSpeech(); var my = cwSeq; cwMood(clean);
-    var parts = clean.match(/[^.!?\n]+[.!?]?/g) || [clean], chunks = [], cur = '';
-    parts.forEach(function (p) {
-      if ((cur + p).length > 170) { if (cur) chunks.push(cur); cur = p.slice(0, 170); } else cur += p;
-    });
-    if (cur) chunks.push(cur);
-    var i = 0, useAudio = false;
-    function done() {
-      if (my !== cwSeq) return; cwStage('');
-      if (cwConv) setTimeout(function () { if (cwConv && !cwListening && my === cwSeq) cwStartMic(); }, 500);
+    var key = String(opt.key != null ? opt.key : (cfg.gkey || '')).trim();
+    var useG = !!key, gFailed = false, warned = false;
+    var voiceName = opt.voice || cfg.gvoice || 'Charon', model = opt.model || cfg.gtts || CW_TTS_MODEL;
+    var chunks = cwChunks(clean, useG ? 600 : 170), i = 0, useAudio = false, pre = null;
+    cwSetSpeaking(true);
+    function done() { if (my !== cwSeq) return; cwSetSpeaking(false); cwStage(''); }
+    function fetchG(idx) {
+      var p = cwGeminiTts(chunks[idx], { key: key, voice: voiceName, model: model });
+      p.catch(function () {});
+      return p;
     }
     function next() {
       if (my !== cwSeq) return;
       if (i >= chunks.length) return done();
+      if (useG && !gFailed) {
+        var idx = i++, p = (pre && pre.idx === idx) ? pre.p : fetchG(idx);
+        pre = null;
+        if (i < chunks.length) pre = { idx: i, p: fetchG(i) };
+        p.then(function (url) {
+          if (my !== cwSeq) { try { URL.revokeObjectURL(url); } catch (e) {} return; }
+          var a = new Audio(url); cwAudio = a;
+          a.onplaying = function () { cwStage('talk'); };
+          a.onended = function () { try { URL.revokeObjectURL(url); } catch (e) {} next(); };
+          a.onerror = function () { try { URL.revokeObjectURL(url); } catch (e) {} if (my !== cwSeq) return; gFailed = true; i = idx; next(); };
+          var pr = a.play(); if (pr && pr.catch) pr.catch(function () { a.onerror(); });
+        }, function (err) {
+          if (my !== cwSeq) return;
+          gFailed = true; i = idx; pre = null;
+          if (!warned) { warned = true; try { C.toast(err && err.status === 429 ? 'Kuota suara Gemini habis, pakai suara bawaan HP.' : 'Suara Gemini gagal, pakai suara bawaan HP.'); } catch (q) {} }
+          next();
+        });
+        return;
+      }
       var txt = chunks[i++];
       if (!useAudio && cwPrepareSpeech()) {
         var u = new window.SpeechSynthesisUtterance(txt), fired = false, settled = false;
-        u.lang = 'id-ID'; u.rate = 1; u.pitch = 1.25; u.volume = 1;
-        var v = (window.speechSynthesis.getVoices() || []).filter(function (x) { return /^id([-_]|$)/i.test(x.lang || ''); })[0];
-        if (v) u.voice = v;
+        u.lang = 'id-ID'; u.rate = 0.97; u.pitch = 0.85; u.volume = 1;
+        var v = cwPickVoice(); if (v) u.voice = v;
         var fb = function () { if (settled) return; settled = true; useAudio = true; i--; try { C.toast('Suara bawaan HP tidak tersedia, mencoba suara online…'); } catch (q) {} try { window.speechSynthesis.cancel(); } catch (e) {} next(); };
         u.onstart = function () { fired = true; cwStage('talk'); };
         u.onend = function () { if (fired && !settled) { settled = true; next(); } };
@@ -12657,12 +12840,12 @@ window.cwFetch = function (url, opts, ms) {
         try { window.speechSynthesis.resume(); window.speechSynthesis.speak(u); } catch (e) { fb(); return; }
         setTimeout(function () { if (!fired && my === cwSeq) fb(); }, 1800);
       } else {
-        var a = new Audio('https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=id&q=' + encodeURIComponent(txt));
-        cwAudio = a;
-        a.onplaying = function () { cwStage('talk'); };
-        a.onended = next;
-        a.onerror = function () { cwStage(''); C.toast('Suara gagal. Cek internet atau aktifkan Text-to-Speech Android (suara Indonesia).'); cwConv = false; };
-        var pr = a.play(); if (pr && pr.catch) pr.catch(function () { a.onerror(); });
+        var a2 = new Audio('https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=id&q=' + encodeURIComponent(txt));
+        cwAudio = a2;
+        a2.onplaying = function () { cwStage('talk'); };
+        a2.onended = next;
+        a2.onerror = function () { cwSetSpeaking(false); cwStage(''); C.toast('Suara gagal. Cek internet atau aktifkan Text-to-Speech Android (suara Indonesia).'); };
+        var pr2 = a2.play(); if (pr2 && pr2.catch) pr2.catch(function () { a2.onerror(); });
       }
     }
     next();
@@ -12870,10 +13053,66 @@ window.cwFetch = function (url, opts, ms) {
     return null;
   }
   var __cwClose = close;
-  close = function () { cwConv = false; cwStopSpeech(); try { cwRecognition && cwRecognition.stop(); } catch (e) {} return __cwClose.apply(this, arguments); };
+  close = function () { cwStopSpeech(); try { cwRecognition && cwRecognition.stop(); } catch (e) {} return __cwClose.apply(this, arguments); };
 
   window.cwAI = { open: open, close: close, isOpen: isOpen, handleBack: handleBack, ask: function (q) { open(); send(q); } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})();
+</script>
+<style id="cwai-pretty">
+  #cwai-body { padding: 16px 14px 12px; gap: 14px; }
+  .cwai-m { max-width: 92%; padding: 13px 16px; border-radius: 20px; font-size: 15px; line-height: 1.62; letter-spacing: .005em; }
+  .cwai-m.a { position: static; padding-bottom: 13px; background: linear-gradient(180deg,#1c1c1c,#151515); border: 1px solid rgba(198,244,50,.15); border-bottom-left-radius: 7px; color: #f2f2f2; box-shadow: 0 4px 18px rgba(0,0,0,.35); }
+  .cwai-m.u { background: linear-gradient(180deg,#d2ff45,#b9e82a); color: #10140a; font-weight: 600; border-bottom-right-radius: 7px; box-shadow: 0 4px 16px rgba(198,244,50,.18); white-space: pre-wrap; }
+  .cwai-m p { margin: 0 0 11px; }
+  .cwai-m p:last-child { margin-bottom: 0; }
+  .cwai-m h4 { margin: 14px 0 6px; font-size: 12.5px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--lime); }
+  .cwai-m h4:first-child { margin-top: 0; }
+  .cwai-m hr { border: 0; height: 1px; background: rgba(255,255,255,.1); margin: 12px 0; }
+  .cwai-m ul, .cwai-m ol { margin: 4px 0 11px; padding-left: 20px; }
+  .cwai-m ul:last-child, .cwai-m ol:last-child { margin-bottom: 0; }
+  .cwai-m li { margin: 5px 0; padding-left: 2px; }
+  .cwai-m li::marker { color: var(--lime); font-weight: 700; }
+  .cwai-m.a b { color: var(--lime); font-weight: 700; }
+  .cwai-m i { color: #dedede; }
+  .cwai-m code { background: rgba(255,255,255,.09); padding: 1px 6px; border-radius: 6px; font-size: 13px; }
+  .cwai-m blockquote { margin: 6px 0 11px; padding: 6px 12px; border-left: 3px solid var(--lime); background: rgba(198,244,50,.07); border-radius: 0 10px 10px 0; }
+  .cwai-m .src { margin-top: 10px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,.08); }
+  #cwai-chips { gap: 8px; padding: 8px 14px 10px; }
+  #cwai-chips button { background: #1a1a1a; border: 1px solid rgba(198,244,50,.28); color: #eaf7b8; padding: 9px 14px; font-size: 13px; }
+  .cwai-in { gap: 10px; padding: 10px 14px calc(14px + env(safe-area-inset-bottom)); }
+  #cwai-ta { border-radius: 24px; padding: 12px 16px; background: #1a1a1a; font-size: 15px; }
+  #cwai-mic:disabled { opacity: .35; pointer-events: none; }
+  #cwai-conv { min-width: 128px; }
+  #cwai-panel select, #cwai-panel input { font-size: 14.5px; }
+</style>
+<script>
+/* Pengaman: buang modal "Atur Izin ChaWallet" dan kapsul melayang "Enceladus" bila ada yang menyuntikkannya dari luar. */
+(function () {
+  function bad(el) {
+    try {
+      var t = (el.textContent || '').trim();
+      if (/Atur Izin ChaWallet/i.test(t) && /Izinkan Semua|Pengaturan HP|Lanjut/i.test(t)) return true;
+      if (t.length < 40 && /Enceladus/i.test(t) && /fixed|absolute|sticky/.test(getComputedStyle(el).position)) return true;
+    } catch (e) {}
+    return false;
+  }
+  function sweep() {
+    ['body', '#app', '#cwai'].forEach(function (sel) {
+      var host = document.querySelector(sel); if (!host) return;
+      Array.prototype.slice.call(host.children).forEach(function (el) {
+        if (el.tagName !== 'SCRIPT' && el.tagName !== 'STYLE' && bad(el)) { try { el.remove(); } catch (e) {} }
+      });
+    });
+  }
+  var tm = null;
+  function later() { clearTimeout(tm); tm = setTimeout(sweep, 60); }
+  function start() {
+    sweep();
+    try { new MutationObserver(later).observe(document.body, { childList: true }); } catch (e) {}
+    [500, 1500, 3500, 7000].forEach(function (ms) { setTimeout(sweep, ms); });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
 </script>
 <!-- === END CHAWALLET AI CHAT === -->

@@ -1278,16 +1278,18 @@
     var m = 1440 - lateMin, h = Math.floor(m / 60), r = m % 60;
     return h ? (h + ' jam' + (r ? ' ' + r + ' menit' : '')) : (r + ' menit');
   }
-  function bodyFor(d, slot, lateMin, custom) {
+  /* Judul pendek + isi bersih. Nama app sudah tampil otomatis di header notifikasi Android,
+     jadi tidak diulang di judul maupun isi. */
+  function textFor(d, slot, lateMin, custom, sn) {
     if (d <= 1) {
-      if (slot === 0) return 'ChaWallet: ' + (custom || 'Hari ini belum ada catatan pengeluaran nih! Yuk catat sekarang biar streak Bunglon gak mati.');
-      return 'Streak Bunglon tinggal ' + leftText(lateMin) + ' lagi! Sempatin catat 1 transaksi hari ini.';
+      if (slot === 0) return { title: sn > 0 ? 'Streak ' + sn + ' hari menunggumu' : 'Bunglon nungguin catatanmu', body: custom || 'Hari ini belum ada catatan pengeluaran. Catat sekarang biar streak nggak putus.' };
+      return { title: 'Streak tinggal ' + leftText(lateMin) + ' lagi', body: 'Sempatin catat 1 transaksi hari ini biar Bunglon tetap semangat.' };
     }
-    if (slot === 0) return 'ChaWallet: Sudah 1 hari lewat tanpa catatan. Yuk catat lagi, Bunglon menunggumu!';
-    return 'Streak Bunglon terancam putus karena 1 hari tanpa catatan. Sempatin catat 1 transaksi ya!';
+    if (slot === 0) return { title: 'Sudah sehari tanpa catatan', body: 'Yuk catat lagi, Bunglon kangen.' };
+    return { title: 'Streak terancam putus', body: 'Catat 1 transaksi sekarang buat mulai lagi.' };
   }
   /* Fungsi murni: daftar notifikasi yang akan dijadwalkan */
-  function plan(now, set, done) {
+  function plan(now, set, done, sk) {
     set = set || {};
     var mainMin = parseHM(set.reminderTime);
     var lateMin = Math.min(mainMin + 120, 23 * 60 + 45);
@@ -1302,7 +1304,8 @@
         var min = slot === 0 ? mainMin : lateMin;
         var at = new Date(now.getFullYear(), now.getMonth(), now.getDate() + d, Math.floor(min / 60), min % 60, 0, 0);
         if (at.getTime() <= now.getTime() + 10000) continue;
-        items.push({ id: BASE_ID + d * 10 + slot, at: at, body: bodyFor(d, slot, lateMin, custom), route: slot ? 'streak' : 'home' });
+        var tx = textFor(d, slot, lateMin, custom, (d === 0 || (d === 1 && done)) ? (sk || 0) : 0);
+        items.push({ id: BASE_ID + d * 10 + slot, at: at, title: tx.title, body: tx.body, route: slot ? 'streak' : 'home', icon: d >= 2 ? 'cw_large_miss' : (slot ? 'cw_large_urgent' : 'cw_large_main') });
       }
     }
     return items;
@@ -1336,6 +1339,9 @@
       }));
     } catch (e) {}
     try {
+      if (LN && LN.registerActionTypes) ps.push(LN.registerActionTypes({ types: [{ id: 'CW_REMIND', actions: [{ id: 'add', title: 'Catat sekarang' }, { id: 'nospend', title: 'Tanpa belanja' }] }] }));
+    } catch (e) {}
+    try {
       if (PN && PN.createChannel) ps.push(PN.createChannel({
         id: CH_UPD, name: 'Pengumuman & Update', description: 'Pengumuman, update versi, dan info dari ChaWallet',
         importance: 4, visibility: 1, vibration: true, lights: true, lightColor: '#C6F432'
@@ -1359,13 +1365,13 @@
       return ensurePerm(false).then(function (ok) {
         if (!ok) return;
         return createChannels().then(function () {
-          var items = plan(now, set, done);
+          var items = plan(now, set, done, (W.__cwStk && W.__cwStk.streak) ? W.__cwStk.streak() : 0);
           if (!items.length) return;
           return LN.schedule({
             notifications: items.map(function (it) {
               return {
-                id: it.id, title: 'ChaWallet', body: it.body, channelId: CH_REM,
-                smallIcon: 'ic_stat_chawallet', iconColor: '#c6f432',
+                id: it.id, title: it.title, body: it.body, channelId: CH_REM, actionTypeId: 'CW_REMIND',
+                smallIcon: 'ic_stat_chawallet', largeIcon: it.icon, iconColor: '#c6f432',
                 schedule: { at: it.at, allowWhileIdle: true }, extra: { route: it.route }
               };
             })
@@ -1395,8 +1401,8 @@
       if (!ok) { toast('Izin notifikasi belum diberikan. Aktifkan di Pengaturan HP > Aplikasi > ChaWallet'); return; }
       return createChannels().then(function () {
         return LN.schedule({ notifications: [{
-          id: TEST_ID, title: 'ChaWallet', body: 'Tes berhasil! Pengingat streak Bunglon siap dikirim.', channelId: CH_REM,
-          smallIcon: 'ic_stat_chawallet', iconColor: '#c6f432',
+          id: TEST_ID, title: 'Tes notifikasi berhasil', body: 'Pengingat streak Bunglon siap dikirim.', channelId: CH_REM,
+          smallIcon: 'ic_stat_chawallet', largeIcon: 'cw_large_test', iconColor: '#c6f432',
           schedule: { at: new Date(Date.now() + 5000), allowWhileIdle: true }, extra: { route: 'home' }
         }] });
       }).then(function () {
@@ -1568,6 +1574,16 @@
     var LN = plug('LocalNotifications'); if (!LN || !isNative()) return;
     safe(LN.addListener('localNotificationActionPerformed', function (ev) {
       var r = ev && ev.notification && ev.notification.extra && ev.notification.extra.route;
+      var aid = ev && ev.actionId;
+      if (aid === 'nospend') {
+        setTimeout(function () { try { if (W.__cwStk && W.__cwStk.noSpend) W.__cwStk.noSpend(); } catch (e) {} scheduleSync(800, true); }, 500);
+        navigateRoute('home'); return;
+      }
+      if (aid === 'add') {
+        navigateRoute('home');
+        setTimeout(function () { try { if (W.A && typeof W.A.add === 'function') W.A.add(); } catch (e) {} }, 600);
+        return;
+      }
       navigateRoute(r || 'home');
     }));
   }
@@ -11260,6 +11276,7 @@ window.cwFetch = function (url, opts, ms) {
   }
   window.__cwStk = {
     open: openPage, closet: closet,
+    streak: function () { try { return calc().cur; } catch (e) { return 0; } },
     pick: function (id) { st.aura = id; persist(); closet(); C.render(); },
     noSpend: function () {
       var s = calc(); if (s.doneToday) return;

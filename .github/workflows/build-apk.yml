@@ -43,6 +43,8 @@ jobs:
           test -f package.json || { echo "::error::package.json tidak ada di root repo"; exit 1; }
           test -f capacitor.config.json || { echo "::error::capacitor.config.json tidak ada di root repo"; exit 1; }
           test -f www/index.html || { echo "::error::www/index.html tidak ada. Taruh file aplikasi di folder www/"; exit 1; }
+          test -f www/cw-bridge.js || { echo "::error::www/cw-bridge.js tidak ada. File ini mendaftarkan plugin native (notifikasi, suara, tombol back). Tanpanya semua fitur native mati."; exit 1; }
+          grep -q 'cw-bridge.js' www/index.html || { echo "::error::www/index.html tidak memuat cw-bridge.js di <head>"; exit 1; }
 
       - name: Setup Node 20
         uses: actions/setup-node@v4
@@ -336,6 +338,28 @@ jobs:
       - name: Sync Capacitor
         run: npx cap sync android
 
+      - name: Audit sync (aset web & plugin native terdaftar)
+        run: |
+          set -e
+          A=android/app/src/main/assets
+          PUB="$A/public"
+          echo "== Isi $PUB =="; ls -la "$PUB"
+          for f in index.html cw-bridge.js cw-build.js cw-speech-shim.js cw-tts-shim.js; do
+            test -f "$PUB/$f" || { echo "::error::$f tidak terbawa ke $PUB"; exit 1; }
+          done
+          grep -q 'cw-bridge.js' "$PUB/index.html" || { echo "::error::index.html di assets tidak memuat cw-bridge.js"; exit 1; }
+          grep -q 'cw-speech-shim.js' "$PUB/index.html" || { echo "::error::cw-speech-shim.js tidak disuntik ke index.html"; exit 1; }
+          echo "== capacitor.config.json (assets) =="; cat "$A/capacitor.config.json"
+          grep -q '"appId": *"com.chagil.chawallet"' "$A/capacitor.config.json" \
+            || { echo "::error::appId di capacitor.config.json bukan com.chagil.chawallet"; exit 1; }
+          echo "== capacitor.plugins.json =="; cat "$A/capacitor.plugins.json"
+          for p in "@capacitor/app" "@capacitor/local-notifications" "@capacitor/push-notifications" "@capacitor/haptics" \
+                   "@capacitor/filesystem" "@capacitor/share" "@capacitor/network" "@capacitor/status-bar" "@capacitor/splash-screen" \
+                   "@capacitor-community/speech-recognition" "@capacitor-community/text-to-speech"; do
+            grep -q "\"$p\"" "$A/capacitor.plugins.json" || { echo "::error::Plugin native $p TIDAK terdaftar di capacitor.plugins.json"; exit 1; }
+          done
+          echo "OK: semua plugin native terdaftar."
+
       - name: Salin gambar besar notifikasi cw_large_*.png (jika ada)
         run: |
           mkdir -p android/app/src/main/res/drawable-nodpi
@@ -412,12 +436,18 @@ jobs:
           for feat in ["android.hardware.camera", "android.hardware.camera.autofocus", "android.hardware.microphone"]:
               if ('"%s"' % feat) not in t:
                   add += '    <uses-feature android:name="%s" android:required="false" />\n' % feat
-          # Android 11+: izinkan app menemukan mesin Text-to-Speech (Bunglon bicara)
+          # Android 11+: izinkan app menemukan mesin Text-to-Speech (Bunglon bicara) dan layanan pengenal suara
+          # (input suara native). Satu blok <queries> saja supaya manifest merger tidak bingung.
+          q = ""
           if "android.intent.action.TTS_SERVICE" not in t:
-              add += '    <queries>\n        <intent>\n            <action android:name="android.intent.action.TTS_SERVICE" />\n        </intent>\n    </queries>\n'
-          # Android 11+: izinkan app menemukan layanan pengenal suara (input suara native)
+              q += '        <intent>\n            <action android:name="android.intent.action.TTS_SERVICE" />\n        </intent>\n'
           if "android.speech.RecognitionService" not in t:
-              add += '    <queries>\n        <intent>\n            <action android:name="android.speech.RecognitionService" />\n        </intent>\n    </queries>\n'
+              q += '        <intent>\n            <action android:name="android.speech.RecognitionService" />\n        </intent>\n'
+          if q:
+              if "<queries>" in t:
+                  t = t.replace("<queries>", "<queries>\n" + q, 1)
+              else:
+                  add += '    <queries>\n' + q + '    </queries>\n'
           # Jangan paksa izin alarm presisi (rawan ditolak review Play Store untuk app keuangan)
           for p in ["SCHEDULE_EXACT_ALARM", "USE_EXACT_ALARM"]:
               if ('android.permission.%s"' % p) not in t:
@@ -560,6 +590,49 @@ jobs:
           mkdir -p dist
           cp android/app/build/outputs/apk/debug/app-debug.apk "dist/ChaWallet-DEBUG-BELUM-SIGNED.apk"
           echo "::warning::Secrets keystore belum lengkap. Hasil hanya APK DEBUG, JANGAN diupload ke Uptodown/APKPure/Play Store."
+
+      - name: Alias nama file ChaWallet-release.apk
+        if: env.HAS_KEYSTORE == 'true'
+        run: cp "dist/ChaWallet-v${VERSION_NAME}.apk" dist/ChaWallet-release.apk
+
+      - name: Audit APK hasil build (isi, izin, package)
+        run: |
+          set -e
+          APK="$(ls dist/ChaWallet-v*.apk dist/ChaWallet-DEBUG-BELUM-SIGNED.apk 2>/dev/null | head -1)"
+          test -n "$APK" || { echo "::error::APK tidak ditemukan di dist/"; exit 1; }
+          BT="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          echo "APK: $APK  ukuran: $(du -h "$APK" | cut -f1)"
+
+          echo "== File penting di dalam APK =="
+          unzip -l "$APK" | grep -E 'assets/(public/(index\.html|cw-[a-z-]+\.js)|capacitor\.(config|plugins)\.json)|classes[0-9]*\.dex' || true
+          for f in assets/public/index.html assets/public/cw-bridge.js assets/public/cw-speech-shim.js assets/public/cw-tts-shim.js assets/capacitor.plugins.json; do
+            unzip -l "$APK" | grep -q " $f\$" || { echo "::error::$f TIDAK ada di dalam APK"; exit 1; }
+          done
+          unzip -p "$APK" assets/public/index.html | grep -q 'cw-bridge.js' || { echo "::error::index.html di APK tidak memuat cw-bridge.js"; exit 1; }
+          echo "index.html di APK: $(unzip -p "$APK" assets/public/index.html | wc -c) byte"
+          echo "== Plugin native di APK =="; unzip -p "$APK" assets/capacitor.plugins.json
+
+          echo "== Package & versi =="
+          "$BT/aapt2" dump badging "$APK" | grep -E "^package:|^sdkVersion|^targetSdkVersion"
+          "$BT/aapt2" dump badging "$APK" | grep -q "^package: name='com.chagil.chawallet'" \
+            || { echo "::error::applicationId bukan com.chagil.chawallet (akan bentrok dengan instalasi lama)"; exit 1; }
+
+          echo "== Izin di APK =="
+          PERMS="$("$BT/aapt2" dump permissions "$APK")"
+          echo "$PERMS"
+          for p in INTERNET POST_NOTIFICATIONS RECORD_AUDIO CAMERA; do
+            echo "$PERMS" | grep -q "android.permission.$p" || { echo "::error::Izin $p tidak ada di manifest APK"; exit 1; }
+          done
+          if [ "${EXTRA_STORAGE_PERMS}" = "true" ]; then
+            for p in READ_MEDIA_IMAGES READ_MEDIA_VISUAL_USER_SELECTED; do
+              echo "$PERMS" | grep -q "android.permission.$p" || { echo "::error::Izin $p tidak ada di manifest APK"; exit 1; }
+            done
+          fi
+
+          echo "== Gambar notifikasi di APK =="
+          "$BT/aapt2" dump resources "$APK" | grep -E "cw_large_|ic_stat_chawallet" | head -20 \
+            || echo "::warning::cw_large_* / ic_stat_chawallet tidak terlihat di resource APK"
+          echo "AUDIT OK"
 
       - name: Ringkasan
         run: |

@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#0d0d0d">
 <meta name="color-scheme" content="dark">
+<script src="cw-bridge.js"></script>
 <script src="cw-build.js"></script>
 <title>chawallet v6.9</title>
 <link id="favicon" rel="icon" type="image/svg+xml" href="">
@@ -1594,7 +1595,20 @@
   }
   function init() {
     initChrome(); initBack(); initNetwork(); initLocalListeners(); initPush(); initClickHaptics();
-    if (isNative()) { createChannels(); scheduleSync(1800, true); }
+    if (isNative()) { createChannels(); scheduleSync(1800, true); firstRunPermissions(); }
+  }
+
+  /* Izin awal: sekali saja saat pertama dibuka, minta izin notifikasi (Android 13+) supaya pengingat streak bisa bunyi.
+     Mikrofon diminta saat tombol mic ditekan, kamera/foto diminta Android saat memilih foto. Jika ditolak, tidak diminta
+     ulang otomatis; pengguna bisa mengaktifkannya lewat Tes Notifikasi atau Pengaturan HP. */
+  function firstRunPermissions() {
+    try {
+      if (getRaw('cw_perm_first_v1')) return;
+      setTimeout(function () {
+        setRaw('cw_perm_first_v1', '1');
+        ensurePerm(true).then(function (ok) { if (ok) scheduleSync(500, true); });
+      }, 2500);
+    } catch (e) {}
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 

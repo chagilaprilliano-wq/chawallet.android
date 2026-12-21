@@ -438,7 +438,10 @@
     box-shadow: 0 10px 26px rgba(0, 0, 0, .5);
   }
   .wc.reference-card { padding: 0; display: flex; align-items: center; justify-content: center; background: #10141b; overflow: hidden; }
-  .wc-reference-photo { display: block; width: 100%; height: 100%; object-fit: contain; object-position: center; }
+  .wc-reference-photo { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center; }
+  /* Pembungkus preview kartu di sheet: rasio sama dengan kartu di halaman Dompet (1240:826), tanpa tinggi tetap */
+  .wc-prev { width: 100%; max-width: 448px; margin: 0 auto; aspect-ratio: 1240 / 826; position: relative; }
+  .wc-prev > .wc { position: absolute !important; inset: 0; width: 100% !important; height: 100% !important; border-radius: 22px; overflow: hidden; }
   .wc.dark-txt { color: #111111; }
   .wc::after {
     content: "";
@@ -1516,6 +1519,7 @@
         '<button type="button" class="btn ghost sm" id="cwn-fcm-enable" style="display:none">Aktifkan Notifikasi Online</button>' +
         '<button type="button" class="btn ghost sm" id="cwn-fcm-copy" style="display:none">Salin Token FCM</button>' +
       '</div>' +
+      permSectionHtml() +
       '<details class="cw-oem"><summary>Notif Tidak Bunyi?</summary>' +
         '<p><b>Xiaomi / Poco:</b> Pengaturan HP &gt; Aplikasi &gt; ChaWallet &gt; Notifikasi Aktif. Hemat baterai: Tanpa batasan. Aktifkan Mulai otomatis (Autostart).</p>' +
         '<p><b>Oppo / Realme:</b> Pengaturan &gt; Aplikasi &gt; ChaWallet &gt; Notifikasi Aktif. Baterai: Tidak dibatasi. Aktifkan Mulai otomatis bila ada.</p>' +
@@ -1528,6 +1532,116 @@
     var c = document.getElementById('cwn-fcm-copy'); if (c) c.onclick = function () { var k = fcmToken(); if (k) copyText(k); };
     var e = document.getElementById('cwn-fcm-enable'); if (e) e.onclick = enablePush;
     refreshFcmUi();
+    bindPerms();
+  }
+
+  /* ================= Izin aplikasi (mikrofon, kamera, foto, notifikasi) ================= */
+  var PERM_LABEL = { notif: 'Notifikasi', mic: 'Mikrofon', camera: 'Kamera', photos: 'Foto & media' };
+  var PERM_WHY = {
+    notif: 'untuk pengingat catat pengeluaran dan streak.',
+    mic: 'untuk input suara dan ngobrol dengan Bunglon.',
+    camera: 'untuk memotret kartu atau struk langsung dari kamera.',
+    photos: 'untuk memilih foto kartu, logo, atau gambar dari galeri.'
+  };
+  function permApi() { return (W.CW_PERM && W.CW_PERM.ready) ? W.CW_PERM : null; }
+
+  /* Sheet kedua: izin ditolak, dengan tombol langsung ke Setelan aplikasi. */
+  function permDenied(name) {
+    var c = core(), api = permApi();
+    if (!c || !c.openSheet2 || !api) { toast('Izin ' + (PERM_LABEL[name] || '') + ' ditolak. Buka Setelan HP > Aplikasi > ChaWallet > Izin.'); return; }
+    c.openSheet2(
+      '<div class="sh-h"><b>Izin ' + esc(PERM_LABEL[name] || 'aplikasi') + ' ditolak</b><button class="x" id="cwp-x">✕</button></div>' +
+      '<p class="mut" style="margin:6px 0 14px;line-height:1.5">ChaWallet butuh izin ' + esc((PERM_LABEL[name] || '').toLowerCase()) + ' ' + esc(PERM_WHY[name] || '') +
+      ' Android tidak akan menampilkan dialog izin lagi, jadi aktifkan lewat Setelan aplikasi: <b>Izin &gt; ' + esc(PERM_LABEL[name] || '') + ' &gt; Izinkan</b>.</p>' +
+      '<div class="btnrow"><button type="button" class="btn ghost" id="cwp-later">Nanti saja</button>' +
+      '<button type="button" class="btn" id="cwp-open">Buka Setelan Aplikasi</button></div>'
+    );
+    function close() { try { c.closeSheet2(); } catch (e) {} }
+    var x = document.getElementById('cwp-x'); if (x) x.onclick = close;
+    var l = document.getElementById('cwp-later'); if (l) l.onclick = close;
+    var o = document.getElementById('cwp-open'); if (o) o.onclick = function () { api.openSettings().then(function (ok) { if (!ok) toast('Buka manual: Setelan HP > Aplikasi > ChaWallet > Izin'); close(); }); };
+  }
+  W.cwPermDenied = permDenied;
+
+  /* Pastikan izin ada: minta bila masih boleh, tampilkan sheet Setelan bila sudah diblokir. Resolve true/false. */
+  function permEnsure(name) {
+    var api = permApi();
+    if (!api || !isNative()) return Promise.resolve(true);   // browser: biarkan browser yang mengurus
+    return api.check().then(function (all) {
+      var st = all && all[name];
+      if (!st || st.state === 'granted') return true;
+      if (st.canAsk) {
+        return api.request(name).then(function (r) {
+          if (r && r.state === 'granted') return true;
+          if (r && r.state === 'denied') permDenied(name);
+          return false;
+        });
+      }
+      permDenied(name);
+      return false;
+    });
+  }
+  W.cwPermEnsure = permEnsure;
+
+  function permSectionHtml() {
+    if (!isNative()) return '';
+    return '<div class="cw-nbox" style="margin-top:12px">' +
+      '<div class="sec-lbl" style="margin:0 0 8px">Izin Aplikasi</div>' +
+      '<small class="cw-nnote">Izin diminta saat dibutuhkan. Bila ditolak, aktifkan lewat Setelan aplikasi.</small>' +
+      '<div id="cwp-list" style="margin-top:6px"><small>Memeriksa izin...</small></div>' +
+    '</div>';
+  }
+  function bindPerms() {
+    var box = document.getElementById('cwp-list'); if (!box) return;
+    var api = permApi();
+    if (!api) { box.innerHTML = '<small>Pengelola izin belum aktif di build ini.</small>'; return; }
+    function draw() {
+      api.check().then(function (all) {
+        if (!all) { box.innerHTML = '<small>Tidak bisa membaca status izin.</small>'; return; }
+        var html = '';
+        ['notif', 'mic', 'camera', 'photos'].forEach(function (n) {
+          var st = all[n] || { state: 'prompt', canAsk: true };
+          var label = st.state === 'granted' ? 'Diizinkan' : st.state === 'denied' ? 'Ditolak' : 'Belum diminta';
+          var btn = st.state === 'granted' ? '' :
+            (st.canAsk ? '<button type="button" class="btn ghost sm" data-cwp-ask="' + n + '">Izinkan</button>'
+                       : '<button type="button" class="btn ghost sm" data-cwp-set="1">Buka Setelan</button>');
+          html += '<div class="cw-nrow"><b>' + esc(PERM_LABEL[n]) + '</b><span style="color:' + (st.state === 'granted' ? 'var(--lime)' : 'var(--mut,#8d8d8d)') + '">' + label + '</span></div>' +
+                  (btn ? '<div class="btnrow" style="margin:2px 0 6px">' + btn + '</div>' : '');
+        });
+        box.innerHTML = html;
+        Array.prototype.forEach.call(box.querySelectorAll('[data-cwp-ask]'), function (b) {
+          b.onclick = function () { var n = b.getAttribute('data-cwp-ask'); api.request(n).then(function (r) { if (r && r.state === 'denied') permDenied(n); draw(); }); };
+        });
+        Array.prototype.forEach.call(box.querySelectorAll('[data-cwp-set]'), function (b) {
+          b.onclick = function () { api.openSettings(); };
+        });
+      });
+    }
+    draw();
+    document.addEventListener('visibilitychange', function once() { if (!document.hidden && document.getElementById('cwp-list') === box) draw(); });
+  }
+
+  /* Pilih foto/kamera: bila izin foto belum pernah diminta, minta dulu (sekali), lalu buka pemilih file lagi.
+     Bila ditolak, pemilih file tetap dibuka (Android punya Photo Picker tanpa izin). */
+  function initFileInputPerms() {
+    if (!isNative()) return;
+    document.addEventListener('click', function (ev) {
+      var el = ev.target;
+      if (!el || el.tagName !== 'INPUT' || el.type !== 'file' || el.__cwPermPass) return;
+      var api = permApi(); if (!api) return;
+      var wantsCam = el.hasAttribute('capture');
+      ev.preventDefault(); ev.stopPropagation();
+      api.check().then(function (all) {
+        var chain = Promise.resolve();
+        if (all && all.photos && all.photos.state === 'prompt') chain = chain.then(function () { return api.request('photos'); });
+        if (wantsCam && all && all.camera && all.camera.state === 'prompt') chain = chain.then(function () { return api.request('camera'); });
+        return chain;
+      }).catch(function () {}).then(function () {
+        el.__cwPermPass = true;
+        try { el.click(); } catch (e) {}
+        setTimeout(function () { el.__cwPermPass = false; }, 1500);
+      });
+    }, true);
   }
 
   /* ================= Back, state aplikasi, jaringan, tampilan ================= */
@@ -1595,7 +1709,7 @@
   }
   function init() {
     initChrome(); initBack(); initNetwork(); initLocalListeners(); initPush(); initClickHaptics();
-    if (isNative()) { createChannels(); scheduleSync(1800, true); firstRunPermissions(); }
+    if (isNative()) { createChannels(); scheduleSync(1800, true); firstRunPermissions(); initFileInputPerms(); }
   }
 
   /* Izin awal: sekali saja saat pertama dibuka, minta izin notifikasi (Android 13+) supaya pengingat streak bisa bunyi.
@@ -2359,7 +2473,7 @@ window.cwFetch = function (url, opts, ms) {
   function renderCroppedCard(rawSrc, zoom, panX, panY, cb) {
     var im = new Image();
     im.onload = function () {
-      var W = 680, H = 400;
+      var W = 680, H = 453;   // rasio 1240:826, sama dengan kartu di halaman Dompet
       var c = document.createElement('canvas');
       c.width = W; c.height = H;
       var ctx = c.getContext('2d');
@@ -3347,6 +3461,10 @@ window.cwFetch = function (url, opts, ms) {
       return '<span class="badge" style="background:' + lg.bg + ';color:' + lg.fg + ';font-size:10px">' + bContent + '</span>';
     }
     return '<span class="badge">' + esc((w.n || '?').charAt(0).toUpperCase()) + '</span>';
+  }
+  /* Preview kartu statis dengan rasio & lebar sama seperti kartu di halaman Dompet. */
+  function staticCardHtml(w, customBal) {
+    return '<div class="wc-prev">' + renderCardVisual(w, { staticMode: true, H: 195, customBal: customBal }) + '</div>';
   }
   function renderCardVisual(w, opts) {
     opts = opts || {};
@@ -5036,7 +5154,7 @@ window.cwFetch = function (url, opts, ms) {
     var currentBal = bal(w);
     openSheet(
       '<div class="sh-h"><b>Atur Saldo · ' + esc(w.n) + '</b><button class="x" onclick="A.close()">✕</button></div>' +
-      '<div style="margin-bottom:14px">' + renderCardVisual(w, { staticMode: true, H: 185, customBal: currentBal }) + '</div>' +
+      '<div style="margin-bottom:14px">' + staticCardHtml(w, currentBal) + '</div>' +
       '<label style="margin-top:4px">Saldo Saat Ini (Rp)</label>' +
       '<input id="sb-val" class="amt" inputmode="numeric" placeholder="Rp 0" value="' + fmtNum(currentBal) + '">' +
       '<small style="text-align:center;margin-top:6px">Menyesuaikan saldo riil di rekening/dompet <b>' + esc(w.n) + '</b> tanpa memengaruhi rekening lainnya.</small>' +
@@ -5141,7 +5259,7 @@ window.cwFetch = function (url, opts, ms) {
     function refreshLivePreview() {
       var prevWrap = $('#wf-livecard');
       if (prevWrap) {
-        prevWrap.innerHTML = renderCardVisual(form, { staticMode: true, H: 188, customBal: liveTargetBal });
+        prevWrap.innerHTML = staticCardHtml(form, liveTargetBal);
       }
     }
 
@@ -5202,7 +5320,7 @@ window.cwFetch = function (url, opts, ms) {
           '</div>' : '';
 
         bodyHtml =
-          '<div id="wf-livecard" style="margin-bottom:14px">' + renderCardVisual(form, { staticMode: true, H: 188, customBal: liveTargetBal }) + '</div>' +
+          '<div id="wf-livecard" style="margin-bottom:14px">' + staticCardHtml(form, liveTargetBal) + '</div>' +
           '<label style="margin-top:4px">Gambar kartu (foto sendiri atau desain)</label>' +
           '<div class="btnrow" style="margin-top:4px">' +
             '<label class="btn ghost sm" style="cursor:pointer;flex:1">Pilih Foto Kartu<input id="wf-cardfile" type="file" accept="image/*" hidden></label>' +
@@ -5261,6 +5379,7 @@ window.cwFetch = function (url, opts, ms) {
               var fr = new FileReader();
               fr.onload = function () {
                 rawCardImg = fr.result;
+                form.referenceArt = false;   // foto sendiri: isi penuh (cover), bukan mode desain referensi
                 cropZoom = 1.0; cropPanX = 0; cropPanY = 0;
                 renderCroppedCard(rawCardImg, cropZoom, cropPanX, cropPanY, function (croppedUrl) {
                   form.img = croppedUrl;
@@ -5271,7 +5390,7 @@ window.cwFetch = function (url, opts, ms) {
             }
           };
         }
-        if ($('#wf-rmcard')) $('#wf-rmcard').onclick = function () { form.img = ''; rawCardImg = ''; draw(); };
+        if ($('#wf-rmcard')) $('#wf-rmcard').onclick = function () { form.img = ''; form.referenceArt = false; rawCardImg = ''; draw(); };
         if (tplReady) bindTpl();
         if ($('#cr-zoom')) {
           $('#cr-zoom').oninput = function (e) { cropZoom = (+e.target.value) / 100; updateCropPreview(); };
@@ -9076,7 +9195,7 @@ window.cwFetch = function (url, opts, ms) {
   /* ===== JEMBATAN LIVE PASAR (hanya menyediakan akses, tidak mengubah apa pun) ===== */
   window.__cw = {
     getS: function () { return S; }, getV: function () { return V; },
-    save: save, render: render, openSheet: openSheet, closeSheet: closeSheet,
+    save: save, render: render, openSheet: openSheet, closeSheet: closeSheet, openSheet2: openSheet2, closeSheet2: closeSheet2,
     toast: toast, svgIcon: svgIcon, rp: rp, esc: esc,
     cardLogos: CARD_LOGOS, walletPresets: WALLET_PRESETS,
     handleBack: function () { return handleBack(); }

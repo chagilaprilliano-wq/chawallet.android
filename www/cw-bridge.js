@@ -81,6 +81,17 @@
     return true;
   }
 
+  /* Izin runtime lewat plugin lokal CwPermissions (native-src/CwPermissionsPlugin.java).
+     name: 'mic' | 'camera' | 'photos' | 'notif'.  Status: {state:'granted'|'prompt'|'denied', canAsk:boolean}.
+     Di browser/tanpa plugin: ready=false dan semua pemanggilan aman (check() resolve null). */
+  function P() { try { return W.Capacitor && W.Capacitor.Plugins && W.Capacitor.Plugins.CwPermissions || null; } catch (e) { return null; } }
+  W.CW_PERM = {
+    get ready() { return !!P(); },
+    check: function () { var p = P(); return p ? p.check().catch(function () { return null; }) : Promise.resolve(null); },
+    request: function (name) { var p = P(); return p ? p.request({ name: name }).catch(function () { return null; }) : Promise.resolve(null); },
+    openSettings: function () { var p = P(); return p ? p.openSettings().then(function () { return true; }, function () { return false; }) : Promise.resolve(false); }
+  };
+
   function attempt() {
     if (done) return;
     try { done = register(); } catch (e) { done = false; }

@@ -111,7 +111,10 @@ jobs:
                 if (p && p.speechRecognition === 'granted') return p;
                 return SR.requestPermissions();
               }).then(function (p) {
-                if (!p || p.speechRecognition !== 'granted') throw { code: 'not-allowed' };
+                if (!p || p.speechRecognition !== 'granted') {
+                  try { W.cwPermDenied && W.cwPermDenied('mic'); } catch (e) {}
+                  throw { code: 'not-allowed' };
+                }
                 try { self.onstart && self.onstart(); } catch (e) {}
                 return SR.start({ language: self.lang || 'id-ID', maxResults: 1, partialResults: false, popup: false });
               }).then(function (r) {
@@ -337,6 +340,17 @@ jobs:
 
       - name: Sync Capacitor
         run: npx cap sync android
+
+      - name: Pasang plugin izin native (CwPermissions) + MainActivity
+        run: |
+          set -e
+          D=android/app/src/main/java/com/chagil/chawallet
+          test -d "$D" || { echo "::error::Folder $D tidak ada. Pastikan appId = com.chagil.chawallet"; exit 1; }
+          test -f native-src/CwPermissionsPlugin.java || { echo "::error::native-src/CwPermissionsPlugin.java tidak ada"; exit 1; }
+          cp native-src/CwPermissionsPlugin.java "$D/CwPermissionsPlugin.java"
+          cp native-src/MainActivity.java "$D/MainActivity.java"
+          grep -q 'registerPlugin(CwPermissionsPlugin.class)' "$D/MainActivity.java"
+          echo "Terpasang:"; ls -la "$D"
 
       - name: Audit sync (aset web & plugin native terdaftar)
         run: |
@@ -611,6 +625,13 @@ jobs:
           unzip -p "$APK" assets/public/index.html | grep -q 'cw-bridge.js' || { echo "::error::index.html di APK tidak memuat cw-bridge.js"; exit 1; }
           echo "index.html di APK: $(unzip -p "$APK" assets/public/index.html | wc -c) byte"
           echo "== Plugin native di APK =="; unzip -p "$APK" assets/capacitor.plugins.json
+
+          echo "== Plugin izin native di dex =="
+          for d in $(unzip -l "$APK" | grep -oE 'classes[0-9]*\.dex' | sort -u); do
+            unzip -p "$APK" "$d" | grep -aq 'CwPermissionsPlugin' && FOUND=1
+          done
+          [ "${FOUND:-0}" = "1" ] || { echo "::error::CwPermissionsPlugin tidak ada di dex APK"; exit 1; }
+          echo "CwPermissionsPlugin ada di APK."
 
           echo "== Package & versi =="
           "$BT/aapt2" dump badging "$APK" | grep -E "^package:|^sdkVersion|^targetSdkVersion"

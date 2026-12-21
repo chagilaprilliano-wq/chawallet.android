@@ -5355,6 +5355,9 @@ window.cwFetch = function (url, opts, ms) {
       });
     }
 
+    var cardDet = { num: '', exp: '', cvv: '' };
+    try { var _cd = JSON.parse(localStorage.getItem('cw_carddet_' + (w ? w.id : '')) || 'null'); if (w && _cd) cardDet = { num: _cd.num || '', exp: _cd.exp || '', cvv: _cd.cvv || '' }; } catch (e) {}
+
     function draw() {
       var seg = '<div class="seg">' +
         '<button type="button" id="wf-tab-u" class="' + (tab === 'umum' ? 'on' : '') + '">Umum</button>' +
@@ -5376,17 +5379,23 @@ window.cwFetch = function (url, opts, ms) {
             '<input id="wf-curbal" class="amt" inputmode="numeric" placeholder="Rp 0" value="' + (liveTargetBal ? fmtNum(liveTargetBal) : '') + '">' +
             '<small style="text-align:center;margin-top:4px">Atur langsung saldo dompet ini sesuai rekening aslimu</small>' +
           '</div>' +
-          '<label>4 digit terakhir kartu (opsional)</label>' +
-          '<input id="wf-last4" maxlength="4" inputmode="numeric" value="' + esc(form.last4 || '') + '" placeholder="1234">' +
+          '<label>Tipe kartu</label><div class="seg">' +
+            [['kredit', 'Kredit'], ['debit', 'Debit'], ['ewallet', 'E-wallet'], ['lain', 'Lainnya']].map(function (t) {
+              return '<button type="button" class="' + ((form.cardType || '') === t[0] ? 'on' : '') + '" data-wctype="' + t[0] + '">' + t[1] + '</button>';
+            }).join('') + '</div>' +
+          '<div class="card" style="margin-top:12px;background:var(--card2)">' +
+            '<label style="margin-top:0">Detail Kartu Lengkap · Opsional</label>' +
+            '<input id="wf-cnum" inputmode="numeric" autocomplete="off" maxlength="19" value="' + esc(cardDet.num) + '" placeholder="0000 0000 0000 0000">' +
+            '<div class="row" style="gap:8px;margin-top:8px">' +
+              '<input id="wf-cexp" inputmode="numeric" autocomplete="off" maxlength="5" value="' + esc(cardDet.exp) + '" placeholder="BB/TT">' +
+              '<input id="wf-ccvv" type="password" inputmode="numeric" autocomplete="off" maxlength="4" value="' + esc(cardDet.cvv) + '" placeholder="CVV">' +
+            '</div>' +
+            '<small style="white-space:normal;margin-top:6px">Hanya untuk memudahkan salin. Tersimpan di ponsel ini, tidak ikut backup.</small>' +
+          '</div>' +
           '<label class="chk-row"><span>Hitung di total saldo</span><input id="wf-inc" type="checkbox"' + (form.includeTotal !== false ? ' checked' : '') + '></label>' +
           '<label class="chk-row"><span>Dana darurat</span><input id="wf-emg" type="checkbox"' + (form.emergency ? ' checked' : '') + '></label>' +
           '<label class="chk-row"><span>Izinkan saldo negatif (Paylater / Kartu Kredit)</span><input id="wf-neg" type="checkbox"' + (form.allowNegative ? ' checked' : '') + '></label>';
       } else {
-        var logoOpts = CARD_LOGOS.map(function (lg) {
-          var isOn = !form.logoImg && form.logoId === lg.id;
-          return '<button type="button" class="logo-opt ' + (isOn ? 'on' : '') + '" style="background:' + lg.bg + ';color:' + lg.fg + '" data-wlogo="' + lg.id + '">' + esc(lg.label) + cwLogoLayer(lg.id) + '</button>';
-        }).join('');
-
         var colorOpts = COLORS.map(function (col) {
           return '<button type="button" class="cc ' + (form.c === col ? 'on' : '') + '" style="background:' + col + '" data-wcol="' + col + '"></button>';
         }).join('');
@@ -5412,12 +5421,6 @@ window.cwFetch = function (url, opts, ms) {
           '</div>' +
           cropControls +
           '<div id="wf-tplbox"' + (tplReady ? '' : ' style="min-height:420px"') + '>' + (tplReady && window.__cwTpl ? window.__cwTpl.html(form) : '') + '</div>' +
-          '<label>Logo kartu</label>' +
-          '<div class="logo-grid">' + logoOpts + '</div>' +
-          '<div class="btnrow" style="margin-top:8px">' +
-            '<label class="btn ghost sm" style="cursor:pointer;flex:1">Upload Logo Sendiri<input id="wf-logofile" type="file" accept="image/*" hidden></label>' +
-            (form.logoImg ? '<button type="button" class="btn danger sm" id="wf-rmlogo">Hapus Logo</button>' : '') +
-          '</div>' +
           '<label>Warna kartu</label><div class="colors">' + colorOpts + '</div>' +
           '<label>Warna teks</label><div class="seg">' + txtModes + '</div>' +
           '<label class="chk-row"><span>Tampilkan nama kartu (kiri atas)</span><input id="wf-sname" type="checkbox"' + (form.showName !== false ? ' checked' : '') + '></label>' +
@@ -5425,16 +5428,11 @@ window.cwFetch = function (url, opts, ms) {
           '<label class="chk-row"><span>Tampilkan logo di kartu</span><input id="wf-slogo" type="checkbox"' + (form.showLogo !== false ? ' checked' : '') + '></label>' +
           '<label class="chk-row"><span>Tampilkan nama pemilik (kiri bawah)</span><input id="wf-sholder" type="checkbox"' + (form.showHolder !== false ? ' checked' : '') + '></label>' +
           (form.showHolder !== false ? '<input id="wf-holder" maxlength="28" style="margin-top:8px" value="' + esc(form.holderName != null ? form.holderName : defaultHolder) + '" placeholder="Nama pemilik kartu (nama kamu)">' : '') +
-          ((form.referenceArt && form.img) ? ('<label>Posisi saldo di kartu</label><div class="chips" style="padding-bottom:6px">' +
+          '<label>Posisi saldo di kartu</label><div class="chips" style="padding-bottom:6px">' +
             [['tr', 'Kanan atas'], ['mr', 'Tengah kanan'], ['hide', 'Sembunyikan']].map(function (o) {
               var cur = form.balPos === 'hide' ? 'hide' : (form.balPos === 'mr' ? 'mr' : 'tr');
               return '<button type="button" class="chip ' + (cur === o[0] ? 'on' : '') + '" data-wbal="' + o[0] + '">' + o[1] + '</button>';
-            }).join('') + '</div><small style="white-space:normal;margin-top:0">Kanan atas = pojok kartu. Pilih tengah kanan kalau menimpa logo bank.</small>') : '') +
-          (!(form.referenceArt && form.img) ? ('<label>Posisi saldo di kartu</label><div class="chips" style="padding-bottom:6px">' +
-            [['tr', 'Kanan atas'], ['bl', 'Kiri bawah'], ['br', 'Kanan bawah'], ['hide', 'Sembunyikan']].map(function (o) {
-              var cur = form.balPos || (form.img ? 'bl' : 'tr');
-              return '<button type="button" class="chip ' + (cur === o[0] ? 'on' : '') + '" data-wbal="' + o[0] + '">' + o[1] + '</button>';
-            }).join('') + '</div><small style="white-space:normal;margin-top:0">Geser saldo bila menimpa logo bank di foto kartu.</small>') : '') +
+            }).join('') + '</div><small style="white-space:normal;margin-top:0">Kanan atas = pojok kartu. Pilih tengah kanan kalau menimpa logo bank.</small>' +
           '<label class="chk-row"><span>Tampilkan label kanan bawah (brand)</span><input id="wf-sbrand" type="checkbox"' + (form.showBrand !== false ? ' checked' : '') + '></label>' +
           (form.showBrand !== false ? '<input id="wf-brand" maxlength="24" style="margin-top:8px" value="' + esc(form.brandLabel != null ? form.brandLabel : '') + '" placeholder="Label kanan bawah (mis. @usernamekamu)">' : '');
       }
@@ -5458,7 +5456,20 @@ window.cwFetch = function (url, opts, ms) {
           if (!form.cardLabel || form.cardLabel === prevN) form.cardLabel = form.n;
           $('#wf-ncount').textContent = form.n.length + '/40';
         };
-        $('#wf-last4').oninput = function (e) { form.last4 = e.target.value.replace(/\D/g, '').slice(0, 4); e.target.value = form.last4; };
+        $('#wf-cnum').oninput = function (e) {
+          var d = e.target.value.replace(/\D/g, '').slice(0, 16);
+          cardDet.num = d.replace(/(.{4})/g, '$1 ').trim();
+          e.target.value = cardDet.num;
+        };
+        $('#wf-cexp').oninput = function (e) {
+          var d = e.target.value.replace(/\D/g, '').slice(0, 4);
+          cardDet.exp = d.length > 2 ? d.slice(0, 2) + '/' + d.slice(2) : d;
+          e.target.value = cardDet.exp;
+        };
+        $('#wf-ccvv').oninput = function (e) { cardDet.cvv = e.target.value.replace(/\D/g, '').slice(0, 4); e.target.value = cardDet.cvv; };
+        Array.prototype.forEach.call(document.querySelectorAll('[data-wctype]'), function (btn) {
+          btn.onclick = function () { form.cardType = btn.getAttribute('data-wctype'); draw(); };
+        });
         bindAmt($('#wf-curbal'), function (v) { liveTargetBal = v; });
         $('#wf-inc').onchange = function (e) { form.includeTotal = e.target.checked; };
         $('#wf-emg').onchange = function (e) { form.emergency = e.target.checked; };
@@ -5547,6 +5558,8 @@ window.cwFetch = function (url, opts, ms) {
         if (form.cardLabel == null) form.cardLabel = nameVal;
         if (form.holderName == null) form.holderName = (S.profile.name || '').toUpperCase();
         if (form.brandLabel == null) form.brandLabel = '';
+        var _digits = cardDet.num.replace(/\D/g, '');
+        if (_digits.length >= 4) form.last4 = _digits.slice(-4);
 
         if (w) {
           var targetObj = walletById(w.id);
@@ -5558,6 +5571,11 @@ window.cwFetch = function (url, opts, ms) {
           S.wallets.push(created);
           V.wsel = created.id;
         }
+        try {
+          var _id = w ? w.id : V.wsel;
+          if (cardDet.num || cardDet.exp || cardDet.cvv) localStorage.setItem('cw_carddet_' + _id, JSON.stringify(cardDet));
+          else localStorage.removeItem('cw_carddet_' + _id);
+        } catch (e) {}
         save(); closeSheet(); render(); toast('Dompet tersimpan');
       };
     }

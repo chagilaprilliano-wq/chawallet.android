@@ -5384,13 +5384,16 @@ window.cwFetch = function (url, opts, ms) {
               return '<button type="button" class="' + ((form.cardType || '') === t[0] ? 'on' : '') + '" data-wctype="' + t[0] + '">' + t[1] + '</button>';
             }).join('') + '</div>' +
           '<div class="card" style="margin-top:12px;background:var(--card2)">' +
-            '<label style="margin-top:0">Detail Kartu Lengkap · Opsional</label>' +
-            '<input id="wf-cnum" inputmode="numeric" autocomplete="off" maxlength="19" value="' + esc(cardDet.num) + '" placeholder="0000 0000 0000 0000">' +
+            '<label style="margin-top:0">Detail Kartu · Opsional</label>' +
+            '<label style="margin-top:8px;font-size:12px;opacity:.7">Nomor kartu</label>' +
+            '<input id="wf-cnum" inputmode="numeric" autocomplete="off" maxlength="19" value="' + esc(cardDet.num) + '" placeholder="1234 5678 9012 3456">' +
             '<div class="row" style="gap:8px;margin-top:8px">' +
-              '<input id="wf-cexp" inputmode="numeric" autocomplete="off" maxlength="5" value="' + esc(cardDet.exp) + '" placeholder="BB/TT">' +
-              '<input id="wf-ccvv" type="password" inputmode="numeric" autocomplete="off" maxlength="4" value="' + esc(cardDet.cvv) + '" placeholder="CVV">' +
+              '<div style="flex:1"><label style="font-size:12px;opacity:.7">Masa berlaku</label>' +
+              '<input id="wf-cexp" inputmode="numeric" autocomplete="off" maxlength="5" value="' + esc(cardDet.exp) + '" placeholder="08/28"></div>' +
+              '<div style="flex:1"><label style="font-size:12px;opacity:.7">CVV</label>' +
+              '<input id="wf-ccvv" inputmode="numeric" autocomplete="off" maxlength="4" value="' + esc(cardDet.cvv) + '" placeholder="•••"></div>' +
             '</div>' +
-            '<small style="white-space:normal;margin-top:6px">Hanya untuk memudahkan salin. Tersimpan di ponsel ini, tidak ikut backup.</small>' +
+            '<small style="white-space:normal;margin-top:8px">Opsional. Tersimpan lokal di ponsel ini saja, tidak ikut backup/cloud.</small>' +
           '</div>' +
           '<label class="chk-row"><span>Hitung di total saldo</span><input id="wf-inc" type="checkbox"' + (form.includeTotal !== false ? ' checked' : '') + '></label>' +
           '<label class="chk-row"><span>Dana darurat</span><input id="wf-emg" type="checkbox"' + (form.emergency ? ' checked' : '') + '></label>' +
@@ -10358,8 +10361,10 @@ window.cwFetch = function (url, opts, ms) {
   var C = window.__cw;
   if (!C || !C.cardLogos || !C.walletPresets) return;
 
-  // [id, nama, singkatan, warna, warna teks, jenis]  (id yang sudah ada tidak ditambah ulang)
+  // [id, nama, singkatan, warna, warna teks, jenis]
+  // Dipangkas: BPD/daerah & logo duplikat dihapus. Upload foto custom tetap ada.
   var B = [
+    // Bank nasional / digital utama
     ['bca', 'BCA', 'BCA', '#114a9f', '#fff', 'bank'],
     ['mandiri', 'Mandiri', 'MDR', '#003d79', '#fcb034', 'bank'],
     ['bni', 'BNI', 'BNI', '#f15a23', '#fff', 'bank'],
@@ -10373,49 +10378,27 @@ window.cwFetch = function (url, opts, ms) {
     ['permata', 'Permata', 'PMT', '#00a859', '#fff', 'bank'],
     ['ocbc', 'OCBC', 'OCBC', '#e60012', '#fff', 'bank'],
     ['maybank', 'Maybank', 'MBB', '#ffc700', '#111', 'bank'],
-    ['panin', 'Panin', 'PNN', '#0057a8', '#fff', 'bank'],
     ['btn', 'BTN', 'BTN', '#f9a01b', '#111', 'bank'],
     ['jenius', 'Jenius (BTPN)', 'JNS', '#00a8e1', '#fff', 'bank'],
     ['hana', 'Hana Bank', 'HANA', '#00a28a', '#fff', 'bank'],
-    ['amex', 'American Express', 'AMEX', '#006fcf', '#fff', 'bank'],
     ['mega', 'Bank Mega', 'MEGA', '#d71920', '#fff', 'bank'],
+    ['superbank', 'Superbank', 'SPB', '#7ed321', '#111', 'bank'],
+    ['bjb', 'BJB', 'BJB', '#00a0e3', '#fff', 'bank'],
+    ['neo', 'Neo Commerce', 'NEO', '#f7c21b', '#111', 'bank'],
+    ['allo', 'Allo Bank', 'ALLO', '#7b2cbf', '#fff', 'bank'],
+    ['muamalat', 'Muamalat', 'MUA', '#8b1d82', '#fff', 'bank'],
+    ['kb', 'KB Bukopin', 'KB', '#f9b000', '#111', 'bank'],
+    ['panin', 'Panin', 'PNN', '#0057a8', '#fff', 'bank'],
     ['uob', 'UOB', 'UOB', '#002f6c', '#fff', 'bank'],
     ['citi', 'Citibank', 'CITI', '#056dae', '#fff', 'bank'],
     ['hsbc', 'HSBC', 'HSBC', '#db0011', '#fff', 'bank'],
     ['scb', 'Standard Chartered', 'SCB', '#0473ea', '#fff', 'bank'],
-    ['neo', 'Neo Commerce', 'NEO', '#f7c21b', '#111', 'bank'],
-    ['allo', 'Allo Bank', 'ALLO', '#7b2cbf', '#fff', 'bank'],
-    ['bjb', 'BJB', 'BJB', '#00a0e3', '#fff', 'bank'],
-    ['sinarmas', 'Bank Sinarmas', 'SINAR', '#d71920', '#fff', 'bank'],
-    ['raya', 'Bank Raya', 'RAYA', '#e6007e', '#fff', 'bank'],
-    ['capital', 'Bank Capital', 'CAP', '#153b70', '#fff', 'bank'],
-    ['artha', 'Bank Artha Graha', 'AGI', '#a51c30', '#fff', 'bank'],
-    ['mayapada', 'Bank Mayapada', 'MYP', '#1e5799', '#fff', 'bank'],
-    ['mestika', 'Bank Mestika', 'MST', '#174b8b', '#fff', 'bank'],
-    ['nagari', 'Bank Nagari', 'NGR', '#0b6b45', '#fff', 'bank'],
-    ['jateng', 'Bank Jateng', 'JTG', '#087c46', '#fff', 'bank'],
-    ['jatim', 'Bank Jatim', 'JTM', '#1766a5', '#fff', 'bank'],
-    ['kaltimtara', 'Bankaltimtara', 'KALTIM', '#147a54', '#fff', 'bank'],
-    ['sulselbar', 'Bank Sulselbar', 'SULSELBAR', '#176b9b', '#fff', 'bank'],
-    ['papua', 'Bank Papua', 'PAPUA', '#0d6d9d', '#fff', 'bank'],
-    ['lampung', 'Bank Lampung', 'LPG', '#0b8b55', '#fff', 'bank'],
-    ['sumut', 'Bank Sumut', 'SUMUT', '#1766a5', '#fff', 'bank'],
-    ['ntt', 'Bank NTT', 'NTT', '#b51f2e', '#fff', 'bank'],
-    ['sulutgo', 'Bank SulutGo', 'SULUTGO', '#0b8d74', '#fff', 'bank'],
-    ['kalsel', 'Bank Kalsel', 'KALSEL', '#d49a19', '#111', 'bank'],
-    ['ntb', 'Bank NTB Syariah', 'NTB', '#008b70', '#fff', 'bank'],
-    ['bengkulu', 'Bank Bengkulu', 'BKL', '#1675a8', '#fff', 'bank'],
-    ['sulteng', 'Bank Sulteng', 'STG', '#0d7a60', '#fff', 'bank'],
-    ['maluku', 'Bank Maluku Malut', 'MALUKU', '#ba2533', '#fff', 'bank'],
-    ['banten', 'Bank Banten', 'BANTEN', '#b21e35', '#fff', 'bank'],
-    ['diy', 'Bank BPD DIY', 'DIY', '#0d6990', '#fff', 'bank'],
-    ['kalteng', 'Bank Kalteng', 'KALTENG', '#167d66', '#fff', 'bank'],
-    ['dki', 'Bank DKI', 'DKI', '#d71920', '#fff', 'bank'],
-    ['muamalat', 'Muamalat', 'MUA', '#8b1d82', '#fff', 'bank'],
-    ['kb', 'KB Bukopin', 'KB', '#f9b000', '#111', 'bank'],
+    ['dbs', 'DBS digibank', 'DBS', '#e31e24', '#fff', 'bank'],
+    ['amex', 'American Express', 'AMEX', '#006fcf', '#fff', 'bank'],
     ['visa', 'Visa', 'VISA', '#1a1f71', '#fff', 'bank'],
     ['mastercard', 'Mastercard', 'MC', '#eb001b', '#fff', 'bank'],
     ['jcb', 'JCB', 'JCB', '#0e4c96', '#fff', 'bank'],
+    // E-wallet
     ['dana', 'DANA', 'DNA', '#118eea', '#fff', 'ewallet'],
     ['gopay', 'GoPay', 'GO', '#00aed6', '#fff', 'ewallet'],
     ['ovo', 'OVO', 'OVO', '#4c3494', '#fff', 'ewallet'],
@@ -10423,20 +10406,15 @@ window.cwFetch = function (url, opts, ms) {
     ['linkaja', 'LinkAja', 'LAJA', '#e31e24', '#fff', 'ewallet'],
     ['sakuku', 'Sakuku BCA', 'SKU', '#0066b3', '#fff', 'ewallet'],
     ['doku', 'DOKU', 'DOKU', '#e4002b', '#fff', 'ewallet'],
+    ['astrapay', 'AstraPay', 'ASP', '#0b1f3a', '#fff', 'ewallet'],
+    // Paylater
     ['kredivo', 'Kredivo', 'KRDV', '#2f6bff', '#fff', 'paylater'],
     ['akulaku', 'Akulaku', 'AKU', '#e53238', '#fff', 'paylater'],
     ['spaylater', 'SPayLater', 'SPL', '#ee4d2d', '#fff', 'paylater'],
     ['gopaylater', 'GoPayLater', 'GPL', '#00aed6', '#fff', 'paylater'],
-    ['tvlpaylater', 'Traveloka PayLater', 'TVL', '#0770e3', '#fff', 'paylater'],
     ['atome', 'Atome', 'ATOM', '#fbe337', '#111', 'paylater'],
     ['indodana', 'Indodana', 'INDO', '#ff6a13', '#fff', 'paylater'],
-    ['homecredit', 'Home Credit', 'HC', '#e30613', '#fff', 'paylater'],
-    ['danacicil', 'DANA Cicil', 'DCL', '#118eea', '#fff', 'paylater'],
-    ['spinjam', 'SPinjam', 'SPJ', '#ee4d2d', '#fff', 'paylater'],
-    ['dbs', 'DBS digibank', 'DBS', '#e31e24', '#fff', 'bank'],
-    ['jpmorgan', 'J.P. Morgan', 'JPM', '#5c6670', '#fff', 'bank'],
-    ['unicaja', 'Unicaja', 'UNI', '#0b8a3e', '#fff', 'bank'],
-    ['superbank', 'Superbank', 'SPB', '#7ed321', '#111', 'bank']
+    ['homecredit', 'Home Credit', 'HC', '#e30613', '#fff', 'paylater']
   ];
 
   /* Foto kartu HD (WebP transparan, sudut membulat): www/assets/cards/<file>.webp + thumbnail www/assets/cards/t/<file>.webp

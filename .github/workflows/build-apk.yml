@@ -663,8 +663,9 @@ jobs:
           echo "CwPermissionsPlugin ada di APK."
 
           echo "== Sertifikat signing =="
-          "$BT/apksigner" verify --print-certs "$APK" | grep -E "Signer #1 certificate (DN|SHA-256)"
-          "$BT/apksigner" verify --print-certs "$APK" | grep -q "SHA-256 digest" || { echo "::error::APK tidak bertanda tangan"; exit 1; }
+          CERTS="$("$BT/apksigner" verify --verbose --print-certs "$APK")" || { echo "::error::APK tidak lolos verifikasi tanda tangan"; exit 1; }
+          echo "$CERTS" | grep -E "^Verified using v[123] scheme.*true|Signer #1 certificate (DN|SHA-256)"
+          echo "$CERTS" | grep -q "SHA-256 digest" || { echo "::error::Sertifikat signing tidak terbaca"; exit 1; }
 
           echo "== Package & versi =="
           "$BT/aapt2" dump badging "$APK" | grep -E "^package:|^sdkVersion|^targetSdkVersion"

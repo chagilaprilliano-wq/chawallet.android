@@ -495,6 +495,13 @@
     white-space: nowrap;
   }
   .wc.dark-txt .wc-bal-cap { background: rgba(255, 255, 255, 0.68); }
+  /* Saldo di kartu foto: latar gelap tipis agar terbaca di atas gambar; posisi bisa dipindah supaya tidak menimpa logo bank */
+  .wc.photo .wc-bal-cap { background: rgba(0, 0, 0, 0.6); color: #fff; border: 1px solid rgba(255, 255, 255, .16); box-shadow: 0 2px 8px rgba(0, 0, 0, .35); }
+  .wc-bal-cap.pin { position: absolute; z-index: 3; max-width: calc(100% - 34px); overflow: hidden; text-overflow: ellipsis; }
+  .wc-bal-cap.pin-bl { left: 17px; }
+  .wc-bal-cap.pin-br { right: 17px; }
+  /* Kartu terpilih saat daftar dompet dibuka semua */
+  .wc.sel { outline: 2px solid rgba(198, 244, 50, .9); outline-offset: -2px; }
   .wc-num {
     margin-top: 34px;
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -3501,6 +3508,12 @@ window.cwFetch = function (url, opts, ms) {
       styleStr += 'top:' + opts.top + 'px;left:' + opts.inset + 'px;right:' + opts.inset + 'px;z-index:' + opts.z + ';';
     }
     var darkTxt = w.textMode === 'dark' || (w.textMode === 'auto' && w.c === '#c6f432' && !w.img);
+    // Posisi saldo: 'tr' kanan atas (bawaan), 'bl'/'br' pojok bawah, 'hide' disembunyikan.
+    // Kartu foto bawaannya 'bl' karena logo bank biasanya di atas. Kartu yang hanya terlihat sebagai strip di tumpukan
+    // (opts.full false) tetap menampilkan saldo di kanan atas supaya strip tetap informatif.
+    var balPos = w.balPos || (w.img ? 'bl' : 'tr');
+    var fullCard = !!(opts.full || opts.staticMode);
+    if (balPos !== 'hide' && !fullCard) balPos = 'tr';
     var showName = w.showName !== false;
     var showLogo = w.showLogo !== false;
     var showHolder = w.showHolder !== false;
@@ -3529,16 +3542,24 @@ window.cwFetch = function (url, opts, ms) {
       '</div>';
     }
 
-    return '<div class="wc ' + (opts.staticMode ? 'static-card ' : '') + (darkTxt ? 'dark-txt' : '') + '" style="' + styleStr + '"' + (opts.onClick ? ' onclick="' + opts.onClick + '"' : '') + '>' +
+    var balTxt = rp(opts.customBal != null ? opts.customBal : bal(w));
+    var balTop = balPos === 'tr' ? '<div class="wc-bal-cap">' + balTxt + '</div>' : '<div></div>';
+    var balPin = (balPos === 'bl' || balPos === 'br')
+      ? '<div class="wc-bal-cap pin pin-' + balPos + '" style="bottom:' + ((showHolder || showBrand) ? 50 : 16) + 'px">' + balTxt + '</div>' : '';
+    return '<div class="wc ' + (opts.staticMode ? 'static-card ' : '') + (w.img ? 'photo ' : '') + (opts.sel ? 'sel ' : '') + (darkTxt ? 'dark-txt' : '') + '" style="' + styleStr + '"' + (opts.onClick ? ' onclick="' + opts.onClick + '"' : '') + '>' +
       '<div class="wc-top">' +
         topLeftCap +
-        '<div class="wc-bal-cap">' + rp(opts.customBal != null ? opts.customBal : bal(w)) + '</div>' +
-      '</div>' +
+        balTop +
+      '</div>' + balPin +
       (numStr ? '<div class="wc-num">' + numStr + '</div>' : '') +
       botRow +
     '</div>';
   }
 
+  /* Judul yang tampil di kartu (cardLabel, kalau kosong nama dompet). Dipakai juga di judul Aktivitas supaya selalu sama dengan kartu aktif. */
+  function cardTitle(w) {
+    return (w && w.cardLabel != null && w.cardLabel !== '') ? w.cardLabel : ((w && w.n) || 'Dompet');
+  }
   function vWallets() {
     var ws = S.wallets, total = totalIncludedBalance();
     var head = topHeaderHtml('Dompet', '<button class="pill lime" onclick="A.addWalletHub()">+ Tambah</button>');
@@ -3547,7 +3568,7 @@ window.cwFetch = function (url, opts, ms) {
     var g = cardGeom(), sel = ws.filter(function (w) { return w.id === V.wsel; })[0], h = '', box;
     if (V.wexp) {
       ws.forEach(function (w, i) {
-        h += renderCardVisual(w, { H: g.H, top: i * g.HD, inset: 0, z: i + 1, onClick: 'A.wcard(\'' + w.id + '\')' });
+        h += renderCardVisual(w, { H: g.H, top: i * g.HD, inset: 0, z: i + 1, full: i === ws.length - 1, sel: w.id === sel.id, onClick: 'A.wcard(\'' + w.id + '\')' });
       });
       box = (ws.length - 1) * g.HD + g.H;
     } else {
@@ -3555,21 +3576,21 @@ window.cwFetch = function (url, opts, ms) {
       others.forEach(function (w, i) {
         h += renderCardVisual(w, { H: g.H, top: i * 24, inset: (pk - i) * 8, z: i + 1, onClick: 'A.wcard(\'' + w.id + '\')' });
       });
-      h += renderCardVisual(sel, { H: g.H, top: pk * 24, inset: 0, z: pk + 1, onClick: 'A.wcard(\'' + sel.id + '\')' });
+      h += renderCardVisual(sel, { H: g.H, top: pk * 24, inset: 0, z: pk + 1, full: true, onClick: 'A.wcard(\'' + sel.id + '\')' });
       box = pk * 24 + g.H;
     }
     var list = S.txs.filter(function (t) { return t.w === sel.id || t.to === sel.id; }).sort(function (a, b) { return b.d.localeCompare(a.d); }).slice(0, 15);
     return head +
       '<div class="row" onclick="A.wtoggle()" style="cursor:pointer"><span class="mut">' + ws.length + ' dompet · total saldo</span><span class="mut">' + (V.wexp ? '▴ Tutup' : '▾ Buka semua') + '</span></div>' +
       '<div class="big">' + rp(total) + '</div><div class="stack" style="height:' + box + 'px">' + h + '</div>' +
-      '<div class="card" style="margin-top:16px"><b>Aktivitas ' + esc(sel.n) + '</b>' +
+      '<div class="card" style="margin-top:16px"><b>Aktivitas ' + esc(cardTitle(sel)) + '</b>' +
       '<div class="qa">' +
         '<button onclick="A.walletAdd(\'out\')"><i>' + svgIcon('plus', 18, 'var(--ink)') + '</i>Catat</button>' +
         '<button onclick="A.walletAdd(\'tf\')"><i>' + svgIcon('swap', 18, 'var(--ink)') + '</i>Transfer</button>' +
         '<button onclick="A.setBalSheet(\'' + sel.id + '\')"><i>' + svgIcon('cash', 18, 'var(--ink)') + '</i>Atur Saldo</button>' +
         '<button onclick="A.w(\'' + sel.id + '\')"><i>' + svgIcon('edit', 18, 'var(--ink)') + '</i>Edit Kartu</button>' +
       '</div>' +
-      (list.length ? txList(list) : '<div class="empty">Belum ada aktivitas di ' + esc(sel.n) + '</div>') + '</div>';
+      (list.length ? txList(list) : '<div class="empty">Belum ada aktivitas di ' + esc(cardTitle(sel)) + '</div>') + '</div>';
   }
 
   /* ================= VIEW 3: LAPORAN ================= */
@@ -5360,6 +5381,11 @@ window.cwFetch = function (url, opts, ms) {
           '<label class="chk-row"><span>Tampilkan logo di kartu</span><input id="wf-slogo" type="checkbox"' + (form.showLogo !== false ? ' checked' : '') + '></label>' +
           '<label class="chk-row"><span>Tampilkan nama pemilik (kiri bawah)</span><input id="wf-sholder" type="checkbox"' + (form.showHolder !== false ? ' checked' : '') + '></label>' +
           (form.showHolder !== false ? '<input id="wf-holder" maxlength="28" style="margin-top:8px" value="' + esc(form.holderName != null ? form.holderName : defaultHolder) + '" placeholder="Nama pemilik kartu (nama kamu)">' : '') +
+          (!(form.referenceArt && form.img) ? ('<label>Posisi saldo di kartu</label><div class="chips" style="padding-bottom:6px">' +
+            [['tr', 'Kanan atas'], ['bl', 'Kiri bawah'], ['br', 'Kanan bawah'], ['hide', 'Sembunyikan']].map(function (o) {
+              var cur = form.balPos || (form.img ? 'bl' : 'tr');
+              return '<button type="button" class="chip ' + (cur === o[0] ? 'on' : '') + '" data-wbal="' + o[0] + '">' + o[1] + '</button>';
+            }).join('') + '</div><small style="white-space:normal;margin-top:0">Geser saldo bila menimpa logo bank di foto kartu.</small>') : '') +
           '<label class="chk-row"><span>Tampilkan label kanan bawah (brand)</span><input id="wf-sbrand" type="checkbox"' + (form.showBrand !== false ? ' checked' : '') + '></label>' +
           (form.showBrand !== false ? '<input id="wf-brand" maxlength="24" style="margin-top:8px" value="' + esc(form.brandLabel != null ? form.brandLabel : '') + '" placeholder="Label kanan bawah (mis. @usernamekamu)">' : '');
       }
@@ -5442,6 +5468,9 @@ window.cwFetch = function (url, opts, ms) {
         $('#wf-sholder').onchange = function (e) { form.showHolder = e.target.checked; draw(); };
         if ($('#wf-holder')) $('#wf-holder').oninput = function (e) { form.holderName = e.target.value; refreshLivePreview(); };
         $('#wf-sbrand').onchange = function (e) { form.showBrand = e.target.checked; draw(); };
+        Array.prototype.forEach.call(document.querySelectorAll('[data-wbal]'), function (btn) {
+          btn.onclick = function () { form.balPos = btn.getAttribute('data-wbal'); draw(); };
+        });
         if ($('#wf-brand')) $('#wf-brand').oninput = function (e) { form.brandLabel = e.target.value; refreshLivePreview(); };
       }
 
@@ -5473,6 +5502,7 @@ window.cwFetch = function (url, opts, ms) {
           var targetObj = walletById(w.id);
           Object.assign(targetObj, form, { id: w.id });
           setExactWalletBalance(targetObj, liveTargetBal);
+          V.wsel = w.id;   // Aktivitas & judul mengikuti dompet yang baru diedit
         } else {
           var created = Object.assign({}, form, { id: uid(), o: liveTargetBal });
           S.wallets.push(created);

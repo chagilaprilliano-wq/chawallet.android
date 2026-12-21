@@ -1922,6 +1922,8 @@ window.cwFetch = function (url, opts, ms) {
   }
   function cwCardAssetPath(w) {
     if (!w || !w.referenceArt || !w.tpl) return '';
+    var ph = String(w.tpl).match(/\|ph:([a-z0-9_-]+)$/i);
+    if (ph) { var pp = 'assets/cards/' + ph[1] + '.webp'; return CW_MISS[pp] ? '' : pp; }
     var m = String(w.tpl).match(/^([a-z0-9_-]+)\|([a-z]+)$/i);
     if (!m) return '';
     var p = 'assets/cards/' + m[1] + '-' + m[2] + '.png';
@@ -3538,7 +3540,7 @@ window.cwFetch = function (url, opts, ms) {
         : '<img class="wc-reference-photo" src="' + w.img + '" alt="Desain kartu referensi">';
       var refFull = !!(opts.full || opts.staticMode);
       var refBal = (w.balPos === 'hide') ? '' :
-        '<div class="wc-bal-cap wc-ref-bal ' + (refFull ? 'ref-full' : 'ref-strip') + '">' + rp(opts.customBal != null ? opts.customBal : bal(w)) + '</div>';
+        '<div class="wc-bal-cap wc-ref-bal ' + (refFull ? 'ref-full' + (w.balPos === 'mr' ? ' pos-mr' : '') : 'ref-strip') + '">' + rp(opts.customBal != null ? opts.customBal : bal(w)) + '</div>';
       return '<div class="wc ' + (opts.staticMode ? 'static-card ' : '') + 'reference-card" style="' + refStyle + '"' + (opts.onClick ? ' onclick="' + opts.onClick + '"' : '') + '>' + refImg + refBal + '</div>';
     }
     var bg = w.img
@@ -5424,10 +5426,10 @@ window.cwFetch = function (url, opts, ms) {
           '<label class="chk-row"><span>Tampilkan nama pemilik (kiri bawah)</span><input id="wf-sholder" type="checkbox"' + (form.showHolder !== false ? ' checked' : '') + '></label>' +
           (form.showHolder !== false ? '<input id="wf-holder" maxlength="28" style="margin-top:8px" value="' + esc(form.holderName != null ? form.holderName : defaultHolder) + '" placeholder="Nama pemilik kartu (nama kamu)">' : '') +
           ((form.referenceArt && form.img) ? ('<label>Posisi saldo di kartu</label><div class="chips" style="padding-bottom:6px">' +
-            [['mr', 'Tengah kanan'], ['hide', 'Sembunyikan']].map(function (o) {
-              var cur = form.balPos === 'hide' ? 'hide' : 'mr';
+            [['tr', 'Kanan atas'], ['mr', 'Tengah kanan'], ['hide', 'Sembunyikan']].map(function (o) {
+              var cur = form.balPos === 'hide' ? 'hide' : (form.balPos === 'mr' ? 'mr' : 'tr');
               return '<button type="button" class="chip ' + (cur === o[0] ? 'on' : '') + '" data-wbal="' + o[0] + '">' + o[1] + '</button>';
-            }).join('') + '</div><small style="white-space:normal;margin-top:0">Posisi tengah kanan tidak menimpa logo, chip, nomor, atau jaringan kartu.</small>') : '') +
+            }).join('') + '</div><small style="white-space:normal;margin-top:0">Kanan atas = pojok kartu. Pilih tengah kanan kalau menimpa logo bank.</small>') : '') +
           (!(form.referenceArt && form.img) ? ('<label>Posisi saldo di kartu</label><div class="chips" style="padding-bottom:6px">' +
             [['tr', 'Kanan atas'], ['bl', 'Kiri bawah'], ['br', 'Kanan bawah'], ['hide', 'Sembunyikan']].map(function (o) {
               var cur = form.balPos || (form.img ? 'bl' : 'tr');
@@ -10328,7 +10330,8 @@ window.cwFetch = function (url, opts, ms) {
   .tpl-th i img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
   /* Saldo di kartu template: zona tengah-kanan, bebas dari logo (kanan atas), chip (kiri), nomor & jaringan (bawah) */
   .wc-ref-bal { position: absolute; z-index: 3; pointer-events: none; max-width: 52%; overflow: hidden; text-overflow: ellipsis; background: rgba(0, 0, 0, .55); color: #fff; border: 1px solid rgba(255, 255, 255, .16); }
-  .wc-ref-bal.ref-full { right: 8%; top: 35%; }
+  .wc-ref-bal.ref-full { right: 3.5%; top: 3%; font-size: 11px; padding: 2px 9px; line-height: 1.25; }
+  .wc-ref-bal.ref-full.pos-mr { right: 8%; top: 35%; font-size: inherit; padding: inherit; }
   .wc-ref-bal.ref-strip { left: 12px; top: 4px; font-size: 11px; padding: 2px 9px; }
 </style>
 <script>
@@ -10410,8 +10413,46 @@ window.cwFetch = function (url, opts, ms) {
     ['atome', 'Atome', 'ATOM', '#fbe337', '#111', 'paylater'],
     ['indodana', 'Indodana', 'INDO', '#ff6a13', '#fff', 'paylater'],
     ['homecredit', 'Home Credit', 'HC', '#e30613', '#fff', 'paylater'],
-    ['danacicil', 'DANA Cicil', 'DCL', '#118eea', '#fff', 'paylater']
+    ['danacicil', 'DANA Cicil', 'DCL', '#118eea', '#fff', 'paylater'],
+    ['spinjam', 'SPinjam', 'SPJ', '#ee4d2d', '#fff', 'paylater'],
+    ['dbs', 'DBS digibank', 'DBS', '#e31e24', '#fff', 'bank'],
+    ['jpmorgan', 'J.P. Morgan', 'JPM', '#5c6670', '#fff', 'bank'],
+    ['unicaja', 'Unicaja', 'UNI', '#0b8a3e', '#fff', 'bank'],
+    ['superbank', 'Superbank', 'SPB', '#7ed321', '#111', 'bank']
   ];
+
+  /* Foto kartu HD (WebP transparan, sudut membulat): www/assets/cards/<file>.webp + thumbnail www/assets/cards/t/<file>.webp
+     [file, label]. Dibaca per brand; kalau file hilang otomatis jatuh ke desain bawaan. */
+  var PH = {
+    bca: [['bca-std', 'Platinum'], ['bca-gold', 'World'], ['bca-black', 'Titanium'], ['bca-blibli', 'Blibli Platinum'], ['flazz-gojo', 'Flazz Gojo']],
+    bni: [['bni-std', 'Platinum'], ['bni-gold', 'Garuda Signature'], ['bni-emerald', 'Emerald'], ['bni-black', 'Debit Platinum']],
+    bri: [['bri-std', 'Tokopedia'], ['bri-black', 'Platinum'], ['bri-gold', 'Prioritas'], ['bri-prioritas-merak', 'Prioritas Merak']],
+    mandiri: [['mandiri-std', 'Virtual'], ['mandiri-gold', 'Debit Gold'], ['mandiri-black', 'Debit Platinum'], ['mandiri-perahu-platinum', 'Perahu Platinum'], ['mandiri-saman-gpn', 'Saman GPN'], ['mandiri-bali-gpn-gold', 'Bali GPN Gold']],
+    btn: [['btn-black', 'Black']],
+    cimb: [['cimb-black', 'Preferred']],
+    danamon: [['danamon-std', 'World Elite'], ['danamon-gold', 'World Business'], ['danamon-black', 'Infinite']],
+    dbs: [['dbs-livefresh', 'Live Fresh'], ['dbs-travel', 'Travel']],
+    hsbc: [['hsbc-premier', 'Premier']],
+    jago: [['jago-std', 'Debit']],
+    jenius: [['jenius-std', 'Debit']],
+    jpmorgan: [['jpmorgan', 'Infinite']],
+    maybank: [['maybank-bmw', 'BMW']],
+    mega: [['mega-gold', 'Travel Card']],
+    seabank: [['seabank-std', 'Standar']],
+    scb: [['standard-chartered', 'Beyond']],
+    superbank: [['superbank-std', 'Standar']],
+    unicaja: [['unicaja-madridista', 'Madridista']],
+    amex: [['amex-blue-preferred', 'Blue Preferred'], ['amex-std', 'Standar']],
+    dana: [['1797855309930', 'Premium']],
+    ovo: [['1797855291309', 'Elite']],
+    sp: [['1797855302169', 'Platinum']],
+    kredivo: [['1797855271923', 'Black Diamond']],
+    akulaku: [['1797855280030', 'Platinum']],
+    spaylater: [['1797855303986', 'Infinite']],
+    indodana: [['1797855276358', 'Premium']],
+    spinjam: [['1797855284575', 'Premium Cash']]
+  };
+  function phName(f) { return f; }
 
   // tambah logo & preset dompet yang belum ada (yang lama tidak disentuh)
   var haveL = {}, haveP = {};
@@ -10524,7 +10565,10 @@ window.cwFetch = function (url, opts, ms) {
       var br = B.filter(function (x) { return x[5] === sel.grp; }).map(function (x) {
         return '<button type="button" class="chip ' + (sel.brand === x[0] ? 'on' : '') + '" data-wtplbr="' + x[0] + '">' + C.esc(x[1]) + '</button>';
       }).join('');
-      var th = tiersFor(b).map(function (t) {
+      var phs = (PH[b[0]] || []).map(function (x) {
+        return '<div class="tpl-th" data-wtpl="' + b[0] + '|ph:' + x[0] + '"><i style="background-image:url(assets/cards/t/' + x[0] + '.webp);background-size:contain;background-repeat:no-repeat;aspect-ratio:1.59"></i><small>' + C.esc(b[1]) + ' ' + C.esc(x[1]) + '</small></div>';
+      }).join('');
+      var th = phs + tiersFor(b).map(function (t) {
         return '<div class="tpl-th" data-wtpl="' + b[0] + '|' + t[0] + '"><i style="background-image:url(' + art(b, t[0]) + ')">' + (window.cwCardThumbLayer ? window.cwCardThumbLayer(b[0], t[0]) : '') + '</i><small>' + C.esc(b[1]) + ' ' + t[1] + '</small></div>';
       }).join('');
       return '<label>Template kartu (opsional)</label>' +
@@ -10538,16 +10582,18 @@ window.cwFetch = function (url, opts, ms) {
     try {
       var p = key.split('|'), b = brand(p[0]);
       if (!b) return false;
-      var tn = tiersFor(b).filter(function (t) { return t[0] === p[1]; })[0];
+      var isPh = p[1].indexOf('ph:') === 0, phx = null;
+      if (isPh) phx = (PH[b[0]] || []).filter(function (x) { return x[0] === p[1].slice(3); })[0];
+      var tn = isPh ? (phx ? [p[1], phx[1]] : null) : tiersFor(b).filter(function (t) { return t[0] === p[1]; })[0];
       if (!tn) return false;
-      form.img = art(b, p[1]);
+      form.img = art(b, isPh ? 'std' : p[1]);
       form.referenceArt = true;
       form.tpl = b[0] + '|' + p[1];   // dipakai untuk mencari aset assets/cards/<id>-<tier>.png
       form.c = b[3];
       form.logoId = b[0];
       form.logoImg = '';
       form.textMode = 'light';
-      form.cardLabel = b[1] + (p[1] === 'std' || p[1] === 'dark' ? '' : ' ' + tn[1]);
+      form.cardLabel = b[1] + (!isPh && (p[1] === 'std' || p[1] === 'dark') ? '' : ' ' + tn[1]);
       return true;
     } catch (e) { return false; }
   }

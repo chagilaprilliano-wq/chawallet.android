@@ -9,7 +9,7 @@ on:
       - "privacy-policy.html"
 
 permissions:
-  contents: read
+  contents: write   # perlu untuk membuat GitHub Release
 
 concurrency:
   group: build-${{ github.ref }}
@@ -702,10 +702,31 @@ jobs:
             ls -1 dist | sed 's/^/- /'
           } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Upload hasil build
+      - name: Upload hasil build (tanpa APK ganda)
         uses: actions/upload-artifact@v4
         with:
           name: ChaWallet-build-${{ github.run_number }}
-          path: dist/*
+          # Hanya satu APK; AAB ikut hanya jika ada (mode secrets).
+          path: |
+            dist/ChaWallet-release.apk
+            dist/*.aab
           if-no-files-found: error
           retention-days: 30
+
+      - name: Terbitkan GitHub Release (aset tunggal ChaWallet-release.apk)
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          TAG="v${VERSION_NAME}-build${{ github.run_number }}"
+          # Salin ke folder bersih supaya hanya satu file yang terunggah.
+          mkdir -p release-out
+          cp dist/ChaWallet-release.apk release-out/ChaWallet-release.apk
+          gh release create "$TAG" release-out/ChaWallet-release.apk \
+            --target "${{ github.sha }}" \
+            --title "ChaWallet ${VERSION_NAME} (build #${{ github.run_number }})" \
+            --notes "APK ChaWallet ${VERSION_NAME}, build #${{ github.run_number }}, commit ${GITHUB_SHA::7}. Signing: ${SIGNING_MODE}. SHA-256 sertifikat: ${SIGN_FPR}. Update langsung menimpa build #21 ke atas; versi sebelum #21 wajib backup JSON, uninstall, lalu pasang baru." \
+            --latest
+          echo "- Release: https://github.com/${{ github.repository }}/releases/tag/${TAG}" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Link tetap: https://github.com/${{ github.repository }}/releases/latest/download/ChaWallet-release.apk" >> "$GITHUB_STEP_SUMMARY"

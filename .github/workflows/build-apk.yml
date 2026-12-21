@@ -23,15 +23,16 @@ env:
   # Catatan: picker foto & backup via share sheet SUDAH jalan tanpa izin ini. Untuk Google Play
   # izin media bisa memicu formulir deklarasi; set "false" bila submit ke Play Store.
   EXTRA_STORAGE_PERMS: "true"
-  # Izin Mikrofon/Kamera/Foto TIDAK diminta saat pertama dibuka. Dialog bawaan Android muncul sendiri
-  # saat pengguna menekan tombol mic atau kamera (izinnya sudah dideklarasikan di AndroidManifest di bawah).
+  # Izin runtime (Notifikasi, Mikrofon, Kamera, Foto) dideklarasikan di AndroidManifest di bawah dan diminta
+  # berurutan saat pertama dibuka lewat plugin native CwPermissions (lihat www/cw-bridge.js & native-src/).
+  # Signing: lihat step "Siapkan keystore". Secrets KEYSTORE_BASE64 + KEYSTORE_PASSWORD (+ KEY_ALIAS / KEYSTORE_ALIAS,
+  # KEY_PASSWORD) dipakai bila valid; kalau kosong/rusak, dipakai signing/chawallet-ci.keystore (tetap, tidak berubah antar build).
 
 jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
-      HAS_KEYSTORE: ${{ secrets.KEYSTORE_BASE64 != '' && secrets.KEYSTORE_PASSWORD != '' && secrets.KEY_ALIAS != '' && secrets.KEY_PASSWORD != '' }}
       HAS_GOOGLE_SERVICES: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 != '' }}
 
     steps:
@@ -550,69 +551,97 @@ jobs:
           print("OK: versionName=%s versionCode=%d" % (vn, vc))
           PY
 
-      # ---------- RELEASE (signed) ----------
-      - name: Build RELEASE (APK + AAB)
-        if: env.HAS_KEYSTORE == 'true'
+      # ---------- SIGNING (selalu signed, tanda tangan konsisten antar build) ----------
+      - name: Siapkan keystore (secrets bila valid, kalau tidak keystore tetap)
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          S_KS_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
+          S_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          S_KEYSTORE_ALIAS: ${{ secrets.KEYSTORE_ALIAS }}
+          S_KEY_PASS: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -uo pipefail
+          MODE=fallback
+          KS="$RUNNER_TEMP/chawallet-sign.keystore"
+          ALIAS=""; KSP=""; KEYP=""
+          if [ -n "${KEYSTORE_BASE64:-}" ] && [ -n "${S_KS_PASS:-}" ]; then
+            echo "::add-mask::${S_KS_PASS}"; [ -n "${S_KEY_PASS:-}" ] && echo "::add-mask::${S_KEY_PASS}"
+            A="${S_KEY_ALIAS:-${S_KEYSTORE_ALIAS:-}}"
+            K="${S_KEY_PASS:-$S_KS_PASS}"
+            if ! printf '%s' "$KEYSTORE_BASE64" | tr -d ' \r\n' | base64 -d > "$KS.tmp" 2>/dev/null || [ ! -s "$KS.tmp" ]; then
+              echo "::warning::KEYSTORE_BASE64 bukan base64 yang valid. Memakai keystore tetap."
+            elif [ -z "$A" ]; then
+              echo "::warning::KEY_ALIAS / KEYSTORE_ALIAS belum diisi. Memakai keystore tetap."
+            elif ! keytool -list -keystore "$KS.tmp" -storepass "$S_KS_PASS" -alias "$A" >/dev/null 2>&1; then
+              echo "::warning::Keystore tidak bisa dibuka (password/alias salah?). Memakai keystore tetap."
+            elif ! keytool -certreq -keystore "$KS.tmp" -storepass "$S_KS_PASS" -alias "$A" -keypass "$K" -file "$RUNNER_TEMP/probe.csr" >/dev/null 2>&1; then
+              echo "::warning::KEY_PASSWORD salah untuk alias $A. Memakai keystore tetap."
+            else
+              mv "$KS.tmp" "$KS"; MODE=secrets; ALIAS="$A"; KSP="$S_KS_PASS"; KEYP="$K"
+              echo "Keystore dari secrets valid (alias: $ALIAS)."
+            fi
+            rm -f "$KS.tmp" "$RUNNER_TEMP/probe.csr"
+          else
+            echo "Secrets keystore tidak diisi."
+          fi
+          if [ "$MODE" = fallback ]; then
+            cp signing/chawallet-ci.keystore "$KS"
+            ALIAS="chawallet-ci"; KSP="chawallet-ci-2026"; KEYP="chawallet-ci-2026"
+            echo "::warning::Memakai signing/chawallet-ci.keystore (tetap, konsisten antar build, tapi PUBLIK di repo). Aman untuk pakai pribadi; JANGAN untuk Play Store/Uptodown."
+          fi
+          FPR="$(keytool -list -v -keystore "$KS" -storepass "$KSP" -alias "$ALIAS" 2>/dev/null | grep -i 'SHA256:' | head -1 | sed 's/.*SHA256: *//')"
+          echo "SHA-256 sertifikat signing: $FPR"
+          {
+            echo "SIGNING_MODE=$MODE"
+            echo "SIGN_KS=$KS"
+            echo "SIGN_ALIAS=$ALIAS"
+            echo "SIGN_KS_PASS=$KSP"
+            echo "SIGN_KEY_PASS=$KEYP"
+            echo "SIGN_FPR=$FPR"
+          } >> "$GITHUB_ENV"
+
+      - name: Build RELEASE
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon assembleRelease bundleRelease
+          if [ "$SIGNING_MODE" = "secrets" ]; then
+            ./gradlew --no-daemon assembleRelease bundleRelease
+          else
+            ./gradlew --no-daemon assembleRelease
+          fi
 
-      - name: Tanda tangani APK & AAB
-        if: env.HAS_KEYSTORE == 'true'
-        env:
-          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
-          KS_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          KEY_PASS: ${{ secrets.KEY_PASSWORD }}
+      - name: Tanda tangani APK (& AAB bila keystore dari secrets)
         run: |
           set -euo pipefail
-          KS="$RUNNER_TEMP/chawallet.jks"
-          echo "$KEYSTORE_BASE64" | base64 -d > "$KS"
           BT="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
           mkdir -p dist
-
           UNSIGNED="android/app/build/outputs/apk/release/app-release-unsigned.apk"
           test -f "$UNSIGNED" || { echo "::error::APK release tidak ditemukan"; exit 1; }
           "$BT/zipalign" -p -f 4 "$UNSIGNED" "$RUNNER_TEMP/aligned.apk"
-          "$BT/apksigner" sign --ks "$KS" --ks-key-alias "$KEY_ALIAS" \
-            --ks-pass env:KS_PASS --key-pass env:KEY_PASS \
+          export KSP="$SIGN_KS_PASS" KEYP="$SIGN_KEY_PASS"
+          "$BT/apksigner" sign --ks "$SIGN_KS" --ks-key-alias "$SIGN_ALIAS" \
+            --ks-pass env:KSP --key-pass env:KEYP \
             --out "dist/ChaWallet-v${VERSION_NAME}.apk" "$RUNNER_TEMP/aligned.apk"
-          "$BT/apksigner" verify --verbose "dist/ChaWallet-v${VERSION_NAME}.apk"
+          "$BT/apksigner" verify --verbose --print-certs "dist/ChaWallet-v${VERSION_NAME}.apk" | head -8
+          cp "dist/ChaWallet-v${VERSION_NAME}.apk" dist/ChaWallet-release.apk
 
-          AAB="android/app/build/outputs/bundle/release/app-release.aab"
-          test -f "$AAB" || { echo "::error::AAB release tidak ditemukan"; exit 1; }
-          cp "$AAB" "dist/ChaWallet-v${VERSION_NAME}.aab"
-          jarsigner -keystore "$KS" -storepass:env KS_PASS -keypass:env KEY_PASS \
-            -sigalg SHA256withRSA -digestalg SHA-256 \
-            "dist/ChaWallet-v${VERSION_NAME}.aab" "$KEY_ALIAS"
-          jarsigner -verify "dist/ChaWallet-v${VERSION_NAME}.aab" | head -n 3
-
-          rm -f "$KS" "$RUNNER_TEMP/aligned.apk"
-
-      # ---------- DEBUG (fallback tanpa keystore) ----------
-      - name: Build DEBUG (belum signed rilis)
-        if: env.HAS_KEYSTORE != 'true'
-        working-directory: android
-        run: |
-          chmod +x gradlew
-          ./gradlew --no-daemon assembleDebug
-
-      - name: Siapkan file DEBUG
-        if: env.HAS_KEYSTORE != 'true'
-        run: |
-          mkdir -p dist
-          cp android/app/build/outputs/apk/debug/app-debug.apk "dist/ChaWallet-DEBUG-BELUM-SIGNED.apk"
-          echo "::warning::Secrets keystore belum lengkap. Hasil hanya APK DEBUG, JANGAN diupload ke Uptodown/APKPure/Play Store."
-
-      - name: Alias nama file ChaWallet-release.apk
-        if: env.HAS_KEYSTORE == 'true'
-        run: cp "dist/ChaWallet-v${VERSION_NAME}.apk" dist/ChaWallet-release.apk
+          if [ "$SIGNING_MODE" = "secrets" ]; then
+            AAB="android/app/build/outputs/bundle/release/app-release.aab"
+            test -f "$AAB" || { echo "::error::AAB release tidak ditemukan"; exit 1; }
+            cp "$AAB" "dist/ChaWallet-v${VERSION_NAME}.aab"
+            jarsigner -keystore "$SIGN_KS" -storepass:env KSP -keypass:env KEYP \
+              -sigalg SHA256withRSA -digestalg SHA-256 \
+              "dist/ChaWallet-v${VERSION_NAME}.aab" "$SIGN_ALIAS"
+            jarsigner -verify "dist/ChaWallet-v${VERSION_NAME}.aab" | head -n 3
+          else
+            echo "AAB dilewati: hanya dibuat bila keystore asli dari secrets valid (untuk Play Store)."
+          fi
+          rm -f "$RUNNER_TEMP/aligned.apk"
 
       - name: Audit APK hasil build (isi, izin, package)
         run: |
           set -e
-          APK="$(ls dist/ChaWallet-v*.apk dist/ChaWallet-DEBUG-BELUM-SIGNED.apk 2>/dev/null | head -1)"
+          APK="dist/ChaWallet-v${VERSION_NAME}.apk"
           test -n "$APK" || { echo "::error::APK tidak ditemukan di dist/"; exit 1; }
           BT="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
           echo "APK: $APK  ukuran: $(du -h "$APK" | cut -f1)"
@@ -632,6 +661,10 @@ jobs:
           done
           [ "${FOUND:-0}" = "1" ] || { echo "::error::CwPermissionsPlugin tidak ada di dex APK"; exit 1; }
           echo "CwPermissionsPlugin ada di APK."
+
+          echo "== Sertifikat signing =="
+          "$BT/apksigner" verify --print-certs "$APK" | grep -E "Signer #1 certificate (DN|SHA-256)"
+          "$BT/apksigner" verify --print-certs "$APK" | grep -q "SHA-256 digest" || { echo "::error::APK tidak bertanda tangan"; exit 1; }
 
           echo "== Package & versi =="
           "$BT/aapt2" dump badging "$APK" | grep -E "^package:|^sdkVersion|^targetSdkVersion"
@@ -660,7 +693,8 @@ jobs:
           {
             echo "## ChaWallet build #${{ github.run_number }}"
             echo "- Versi: ${VERSION_NAME}"
-            echo "- Signing rilis: ${HAS_KEYSTORE}"
+            echo "- Signing: ${SIGNING_MODE} (secrets = keystore asli, fallback = keystore tetap di repo)"
+            echo "- SHA-256 sertifikat: ${SIGN_FPR}"
             echo "- Firebase (google-services.json): ${HAS_GOOGLE_SERVICES}"
             echo ""
             echo "File hasil:"

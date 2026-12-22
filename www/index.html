@@ -5550,7 +5550,7 @@ window.cwFetch = function (url, opts, ms) {
     if (form.cardType === 'lain' && !form.subType) form.subType = form.kind === 'tunai' ? 'tunai' : (form.kind === 'paylater' ? 'paylater' : '');
     var liveTargetBal = w ? bal(w) : form.o;
     var panel = '';          // '', 'warna', 'desain', 'foto'
-    var openBox = { det: false, shared: false, more: false };
+    var openBox = { det: false, shared: false };
     var rawCardImg = '';
     var tplReady = false, tplScheduled = false;
     function bindTpl() {
@@ -5677,24 +5677,6 @@ window.cwFetch = function (url, opts, ms) {
           '<small style="white-space:normal;margin-top:6px">Hanya untuk memudahkan salin. Tersimpan di ponsel ini, tidak disinkronkan.</small></div>' : '';
       var sharedBox = openBox.shared ?
         '<div class="wf-panel"><label style="margin-top:0">Limit bersama dengan</label><select class="wf-sel" id="wf-shared" style="width:100%">' + sharedOpts + '</select></div>' : '';
-      var moreBox = openBox.more ?
-        '<div class="wf-panel">' +
-          '<label class="chk-row" style="margin-top:0"><span>Tampilkan nama kartu (kiri atas)</span><input id="wf-sname" type="checkbox"' + (form.showName !== false ? ' checked' : '') + '></label>' +
-          (form.showName !== false ? '<input id="wf-clabel" maxlength="28" style="margin-top:8px" value="' + esc(form.cardLabel != null ? form.cardLabel : form.n) + '" placeholder="Teks nama di kartu">' : '') +
-          '<label class="chk-row"><span>Tampilkan logo di kartu</span><input id="wf-slogo" type="checkbox"' + (form.showLogo !== false ? ' checked' : '') + '></label>' +
-          '<label class="chk-row"><span>Tampilkan nama pemilik (kiri bawah)</span><input id="wf-sholder" type="checkbox"' + (form.showHolder !== false ? ' checked' : '') + '></label>' +
-          (form.showHolder !== false ? '<input id="wf-holder" maxlength="28" style="margin-top:8px" value="' + esc(form.holderName != null ? form.holderName : defaultHolder) + '" placeholder="Nama pemilik kartu">' : '') +
-          '<label class="chk-row"><span>Tampilkan label kanan bawah</span><input id="wf-sbrand" type="checkbox"' + (form.showBrand !== false ? ' checked' : '') + '></label>' +
-          (form.showBrand !== false ? '<input id="wf-brand" maxlength="24" style="margin-top:8px" value="' + esc(form.brandLabel != null ? form.brandLabel : '') + '" placeholder="Label kanan bawah">' : '') +
-          '<label>Posisi saldo di kartu</label><div class="chips" style="padding-bottom:6px">' +
-            [['tr', 'Kanan atas'], ['mr', 'Tengah kanan'], ['hide', 'Sembunyikan']].map(function (o) {
-              return '<button type="button" class="chip ' + (balPos === o[0] ? 'on' : '') + '" data-wbal="' + o[0] + '">' + o[1] + '</button>';
-            }).join('') + '</div>' +
-          '<label class="chk-row"><span>Hitung di total saldo</span><input id="wf-inc" type="checkbox"' + (form.includeTotal !== false ? ' checked' : '') + '></label>' +
-          '<label class="chk-row"><span>Dana darurat</span><input id="wf-emg" type="checkbox"' + (form.emergency ? ' checked' : '') + '></label>' +
-          '<label class="chk-row"><span>Izinkan saldo negatif</span><input id="wf-neg" type="checkbox"' + (form.allowNegative ? ' checked' : '') + '></label>' +
-        '</div>' : '';
-
       openSheet(
         '<div class="wf-hd"><button type="button" class="wf-rb" onclick="A.close()" aria-label="Tutup">✕</button><b>' + (w ? 'Ubah Kartu' : 'Tambah Kartu') + '</b><button type="button" class="wf-rb ok" id="wf-save" aria-label="Simpan">✓</button></div>' +
         '<div id="wf-livecard">' + flipCardHtml(form, liveTargetBal, cardDet) + '</div>' +
@@ -5717,8 +5699,7 @@ window.cwFetch = function (url, opts, ms) {
         '<div class="wf-dash">' +
           (credit ? '<button type="button" class="wf-dashbtn' + (openBox.shared || form.sharedWith ? ' on' : '') + '" data-wbox="shared">+ Limit bersama</button>' : '') +
           '<button type="button" class="wf-dashbtn' + (openBox.det ? ' on' : '') + '" data-wbox="det">+ Detail kartu</button>' +
-          '<button type="button" class="wf-dashbtn' + (openBox.more ? ' on' : '') + '" data-wbox="more">+ Tampilan &amp; lainnya</button>' +
-        '</div>' + sharedBox + detBox + moreBox +
+        '</div>' + sharedBox + detBox +
         (w ? '<button type="button" class="btn danger full" id="wf-del" style="margin-top:18px">Hapus Kartu</button>' : '')
       );
 
@@ -5772,21 +5753,6 @@ window.cwFetch = function (url, opts, ms) {
         };
         $('#wf-cacc').oninput = function (e) { cardDet.acc = e.target.value.replace(/\D/g, '').slice(0, 20); e.target.value = cardDet.acc; refreshLivePreview(); };
         $('#wf-ccvv').oninput = function (e) { cardDet.cvv = e.target.value.replace(/\D/g, '').slice(0, 4); e.target.value = cardDet.cvv; refreshLivePreview(); };
-      }
-      if ($('#wf-inc')) {
-        $('#wf-inc').onchange = function (e) { form.includeTotal = e.target.checked; };
-        $('#wf-emg').onchange = function (e) { form.emergency = e.target.checked; };
-        $('#wf-neg').onchange = function (e) { form.allowNegative = e.target.checked; };
-        $('#wf-sname').onchange = function (e) { form.showName = e.target.checked; draw(); };
-        if ($('#wf-clabel')) $('#wf-clabel').oninput = function (e) { form.cardLabel = e.target.value; refreshLivePreview(); };
-        $('#wf-slogo').onchange = function (e) { form.showLogo = e.target.checked; draw(); };
-        $('#wf-sholder').onchange = function (e) { form.showHolder = e.target.checked; draw(); };
-        if ($('#wf-holder')) $('#wf-holder').oninput = function (e) { form.holderName = e.target.value; refreshLivePreview(); };
-        $('#wf-sbrand').onchange = function (e) { form.showBrand = e.target.checked; draw(); };
-        if ($('#wf-brand')) $('#wf-brand').oninput = function (e) { form.brandLabel = e.target.value; refreshLivePreview(); };
-        Array.prototype.forEach.call(document.querySelectorAll('[data-wbal]'), function (btn) {
-          btn.onclick = function () { form.balPos = btn.getAttribute('data-wbal'); draw(); };
-        });
       }
       if ($('#wf-cardfile')) {
         $('#wf-cardfile').onchange = function (e) {

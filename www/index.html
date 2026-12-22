@@ -497,6 +497,91 @@
   .wc.dark-txt .wc-bal-cap { background: rgba(255, 255, 255, 0.68); }
   /* Saldo di kartu foto: latar gelap tipis agar terbaca di atas gambar; posisi bisa dipindah supaya tidak menimpa logo bank */
   .wc.photo .wc-bal-cap { background: rgba(0, 0, 0, 0.6); color: #fff; border: 1px solid rgba(255, 255, 255, .16); box-shadow: 0 2px 8px rgba(0, 0, 0, .35); }
+
+  /* ===== Kartu bolak-balik 3D + detail kartu (bottom sheet) ===== */
+  .stack .wc { transition: top .38s cubic-bezier(.22,.9,.28,1), left .3s ease, right .3s ease, transform .22s ease; }
+  .stack .wc:active { transform: translateY(-3px) scale(.994); }
+  @media (hover: hover) { .stack .wc:hover { transform: translateY(-4px); } }
+  .stack { touch-action: pan-y; }
+  .wc.pop { animation: cwPop .42s cubic-bezier(.22,.9,.28,1); }
+  @keyframes cwPop { from { transform: translateY(18px) scale(.97); opacity: .35; } to { transform: none; opacity: 1; } }
+  .flipc { perspective: 1200px; }
+  .flipc-in { display: grid; max-width: 448px; margin: 0 auto; transform-style: preserve-3d; -webkit-transform-style: preserve-3d; transition: transform .65s cubic-bezier(.3,.8,.25,1); cursor: pointer; position: relative; }
+  .flipc.nt .flipc-in { transition: none; }
+  .flipc.flipped .flipc-in { transform: rotateY(180deg); }
+  .flipc-f, .flipc-b { grid-area: 1 / 1; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+  .flipc-f .wc-prev { margin: 0; }
+  .flipc-b { transform: rotateY(180deg); position: relative; border-radius: 22px; overflow: hidden; background: #1b1b1b url(assets/cards/back.webp) center / 100% 100% no-repeat; aspect-ratio: 1240 / 775; container-type: inline-size; }
+  .flipc-b > * { position: absolute; }
+  .flipc-b .fb-bank { left: 3.9%; top: 46.2%; transform: translateY(-50%); font-size: 11px; font-size: 3.5cqw; color: #aeb0b3; white-space: nowrap; max-width: 80%; overflow: hidden; text-overflow: ellipsis; }
+  .flipc-b .fb-bank b { color: #fff; font-weight: 700; margin-right: .3em; } .flipc-b .fb-bank span { color: #aeb0b3; }
+  .flipc-b .fb-lbl { left: 3.9%; font-size: 9px; font-size: 2.8cqw; color: #c9cbce; transform: translateY(-50%); }
+  .flipc-b .fb-rek { top: 53%; }
+  .flipc-b .fb-v { color: #fff; font-weight: 700; transform: translateY(-50%); white-space: nowrap; transition: filter .25s; font-size: 10px; font-size: 3.05cqw; }
+  .flipc-b .fb-rekv { left: 48.5%; top: 53%; font-size: 8.5px; font-size: 2.6cqw; }
+  .flipc-b .fb-numv { left: 48.5%; top: 61.9%; }
+  .flipc-b .fb-expv { left: 48.5%; top: 75.1%; }
+  .flipc-b .fb-cvvv { right: 4.2%; top: 31.4%; width: 9.6%; text-align: center; transform: translateY(-50%); }
+  .flipc-b:not(.rev) .fb-v { filter: blur(5px); }
+  .fb-pill { left: 72%; top: 46.2%; transform: translate(-50%,-50%); display: inline-flex; gap: 8px; align-items: center; border: 1px solid rgba(255,255,255,.25); background: rgba(18,18,18,.88); color: var(--text); padding: 7px 14px; border-radius: 999px; font-weight: 700; font-size: 12px; cursor: pointer; z-index: 3; white-space: nowrap; }
+  .flipc-b.rev .fb-pill { display: none; }
+  .fb-hint { text-align: center; font-size: 11px; color: var(--muted); margin-top: 8px; }
+
+  /* ===== Form Ubah/Tambah Kartu ===== */
+  .wf-hd { position: sticky; top: -16px; z-index: 6; display: flex; align-items: center; justify-content: space-between; background: #161616; margin: -16px -16px 10px; padding: 14px 16px 10px; font-size: 18px; }
+  .wf-rb { width: 38px; height: 38px; border-radius: 50%; border: 0; background: var(--card2); color: var(--text); font-size: 16px; cursor: pointer; }
+  .wf-rb.ok { background: var(--lime); color: #111; font-weight: 800; }
+  #wf-livecard { max-width: 340px; margin: 0 auto; }
+  .wf-pills { display: flex; gap: 8px; flex-wrap: wrap; }
+  .wf-bar { justify-content: center; }
+  .wf-pill { border: 1px solid var(--line); background: var(--card2); color: var(--text); padding: 9px 15px; border-radius: 999px; font-weight: 600; font-size: 13.5px; cursor: pointer; display: inline-flex; align-items: center; gap: 7px; }
+  .wf-pill.sm { padding: 6px 12px; font-size: 12.5px; }
+  .wf-pill.on { background: var(--text); color: #111; border-color: var(--text); }
+  .wf-dot { width: 14px; height: 14px; border-radius: 50%; display: inline-block; border: 1px solid rgba(255,255,255,.35); }
+  .wf-panel { background: var(--card2); border-radius: 16px; padding: 12px; margin-top: 10px; }
+  .wf-grp { background: var(--card2); border-radius: 16px; padding: 2px 14px; margin-top: 10px; }
+  .wf-r { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--line); font-size: 14.5px; }
+  .wf-r:last-child { border-bottom: 0; }
+  .wf-r > span { color: var(--muted); white-space: nowrap; }
+  .wf-in { width: 58%; text-align: right; background: transparent; border: 0; padding: 4px 0; color: var(--text); font-size: 15px; font-weight: 600; }
+  .wf-sel { background: transparent; border: 0; color: var(--text); font-weight: 600; font-size: 14.5px; text-align: right; max-width: 60%; padding: 4px 0; }
+  .wf-cur { font-size: 14.5px; }
+  .wf-dash { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+  .wf-dashbtn { border: 1px dashed var(--muted); background: transparent; color: var(--text); padding: 8px 14px; border-radius: 999px; font-size: 13px; font-weight: 600; cursor: pointer; }
+  .wf-dashbtn.on { border-color: var(--lime); color: var(--lime); }
+
+
+  /* ===== Efek kaca (glass) untuk detail kartu & form kartu ===== */
+  :is(#bg,#bg2) { background: rgba(0, 0, 0, .38); }
+  :is(#sheet,#sheet2) { background: rgba(22, 22, 22, .62); -webkit-backdrop-filter: blur(24px) saturate(1.25); backdrop-filter: blur(24px) saturate(1.25); border-top: 1px solid rgba(255,255,255,.12); }
+  :is(#sheet,#sheet2) .cd-sal, :is(#sheet,#sheet2) .wf-grp, :is(#sheet,#sheet2) .wf-panel, :is(#sheet,#sheet2) .chk-row, :is(#sheet,#sheet2) .card { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.10); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+  :is(#sheet,#sheet2) .wf-hd { background: rgba(22,22,22,.35); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+  :is(#sheet,#sheet2) .cd-bar { background: linear-gradient(to top, rgba(22,22,22,.55) 60%, rgba(22,22,22,0)); }
+  :is(#sheet,#sheet2) .wf-pill, :is(#sheet,#sheet2) .cd-ic, :is(#sheet,#sheet2) .wf-rb:not(.ok) { background: rgba(255,255,255,.08); }
+  :is(#sheet,#sheet2) .wf-pill.on { background: var(--text); }
+  :is(#sheet,#sheet2) .flipc, :is(#sheet,#sheet2) .wc-prev { background: transparent; }
+  /* Sheet detail kartu */
+  .cd-top { display: flex; flex-direction: column; align-items: center; touch-action: none; }
+  .cd-handle { width: 44px; height: 5px; border-radius: 3px; background: rgba(255,255,255,.28); margin: 0 0 12px; }
+  .cd-nav { width: 100%; display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; position: relative; }
+  .cd-ic { width: 46px; height: 46px; border-radius: 50%; border: 1px solid var(--line); background: var(--card2); color: var(--text); font-size: 20px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+  .cd-menu { position: absolute; right: 0; top: 52px; min-width: 190px; background: #232323; border: 1px solid var(--line); border-radius: 16px; padding: 6px; z-index: 6; transform-origin: top right; animation: cwMenu .2s cubic-bezier(.2,.9,.3,1); box-shadow: 0 12px 30px rgba(0,0,0,.5); }
+  .cd-menu button { display: block; width: 100%; text-align: left; background: none; border: 0; color: var(--text); padding: 12px 14px; border-radius: 10px; font-size: 14.5px; cursor: pointer; }
+  .cd-menu button:active { background: rgba(255,255,255,.08); } .cd-menu .dg { color: #ff7b7b; }
+  @keyframes cwMenu { from { opacity: 0; transform: scale(.86) translateY(-6px); } to { opacity: 1; transform: none; } }
+  .cd-sal { background: var(--card2); border-radius: 22px; padding: 18px; margin-top: 14px; }
+  .cd-sal .lb { color: var(--muted); font-size: 14px; } .cd-sal .big2 { font-size: 34px; font-weight: 800; margin: 2px 0 12px; display: flex; justify-content: space-between; align-items: center; }
+  .cd-sal .ed { width: 40px; height: 40px; border-radius: 50%; border: 0; background: rgba(255,255,255,.08); color: var(--text); cursor: pointer; }
+  .cd-sal .r { display: flex; justify-content: space-between; padding: 6px 0; color: var(--muted); } .cd-sal .r b { color: var(--text); }
+  .cd-sal hr { border: 0; border-top: 1px solid var(--line); margin: 8px 0; }
+  .cd-bar { position: sticky; bottom: -6px; display: flex; gap: 10px; padding: 14px 0 4px; margin-top: 14px; background: linear-gradient(to top, #161616 70%, rgba(22,22,22,0)); z-index: 5; }
+  .cd-tf { flex: 1; border: 0; background: #fff; color: #111; font-weight: 800; font-size: 16px; padding: 16px; border-radius: 999px; cursor: pointer; }
+  .cd-plus { width: 56px; height: 56px; border-radius: 50%; border: 1px solid var(--line); background: var(--card2); color: var(--text); font-size: 28px; line-height: 1; cursor: pointer; transition: transform .25s ease, background .2s; }
+  .cd-plus.open { transform: rotate(45deg); background: var(--lime); color: #111; }
+  .cd-pop { position: absolute; right: 0; bottom: 74px; background: #232323; border: 1px solid var(--line); border-radius: 18px; padding: 6px; min-width: 210px; transform-origin: bottom right; animation: cwMenuUp .22s cubic-bezier(.2,.9,.3,1); box-shadow: 0 14px 34px rgba(0,0,0,.55); }
+  .cd-pop button { display: block; width: 100%; text-align: left; background: none; border: 0; color: var(--text); padding: 13px 14px; border-radius: 12px; font-size: 15px; cursor: pointer; }
+  .cd-pop button:active { background: rgba(255,255,255,.08); }
+  @keyframes cwMenuUp { from { opacity: 0; transform: scale(.8) translateY(10px); } to { opacity: 1; transform: none; } }
   .wc-bal-cap.pin { position: absolute; z-index: 3; max-width: calc(100% - 34px); overflow: hidden; text-overflow: ellipsis; }
   .wc-bal-cap.pin-bl { left: 17px; }
   .wc-bal-cap.pin-br { right: 17px; }
@@ -904,6 +989,24 @@
     box-shadow: 0 6px 20px rgba(0, 0, 0, 0.6);
   }
   #toast.show { opacity: 1; }
+  :is(#sheet,#sheet2) input:not([type=checkbox]):not([type=range]):not([type=radio]), :is(#sheet,#sheet2) textarea, :is(#sheet,#sheet2) select { background-color: rgba(255,255,255,.07); }
+  :is(#sheet,#sheet2) .wf-in, :is(#sheet,#sheet2) .wf-sel { background-color: transparent; }
+  :is(#bg,#bg2) { -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+  .nt-box { background: var(--card2); border-radius: 16px; padding: 4px 14px; margin-top: 10px; }
+  .nt-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 0; }
+  .nt-box .nt-row + .nt-row { border-top: 1px solid var(--line); }
+  .nt-l { display: flex; align-items: center; gap: 10px; margin: 0; color: var(--text); font-size: 14.5px; }
+  .nt-l input { width: 20px; height: 20px; accent-color: var(--lime); margin: 0; }
+  .nt-t { width: auto; padding: 8px 10px; font-weight: 700; }
+  .nt-cu { background: var(--card2); border-radius: 16px; padding: 4px 14px 12px; margin-top: 10px; }
+  /* baris rincian dengan badge ikon */
+  .cd-sal .r, .cd-sal .lb { display: flex; align-items: center; min-height: 46px; padding: 0; }
+  .cd-sal .r { justify-content: space-between; border-top: 1px solid rgba(255,255,255,.09); }
+  .cd-sal .r > span, .cd-sal .lb { display: inline-flex; align-items: center; gap: 12px; }
+  .cd-sal .lb { min-height: 32px; }
+  .cd-sal .rb { width: 30px; height: 30px; flex: 0 0 30px; border-radius: 9px; background: rgba(255,255,255,.09); border: 1px solid rgba(255,255,255,.08); display: inline-flex; align-items: center; justify-content: center; }
+  .cd-sal .rb svg { display: block; }
+  .cd-sal .r b { text-align: right; }
 </style>
 
 <style id="cw-uniform-header-v72">
@@ -1326,9 +1429,57 @@
     return items;
   }
   function allReminderIds() {
-    var ids = [];
-    for (var d = 0; d <= 2; d++) for (var s = 0; s <= 1; s++) ids.push(BASE_ID + d * 10 + s);
+    var ids = [], i;
+    for (var d = 0; d <= 2; d++) for (var sl = 0; sl <= 1; sl++) ids.push(BASE_ID + d * 10 + sl);
+    for (i = 0; i < 5; i++) ids.push(BASE_ID + 100 + i);
+    for (i = 0; i < 20; i++) ids.push(BASE_ID + 200 + i);
     return ids;
+  }
+  /* Jadwal bawaan: pagi, siang, malam, streak (hanya bila belum ada catatan), backup mingguan. */
+  var NT_DEF = [
+    { k: 'pagi', label: 'Pagi', t: '07:30', title: 'ChaWallet \u2022 Cek pagi', body: 'Cek saldo awal & dompet sebelum mulai aktivitas.', icon: 'cw_large_main' },
+    { k: 'siang', label: 'Siang', t: '13:00', title: 'ChaWallet \u2022 Catat hari ini', body: 'Jangan lupa catat transaksi masuk/keluar biar streak tetap aman.', icon: 'cw_large_main' },
+    { k: 'malam', label: 'Malam', t: '20:30', title: 'ChaWallet \u2022 Rekap malam', body: 'Cocokkan pengeluaran hari ini sebelum tidur.', icon: 'cw_large_main' },
+    { k: 'urgent', label: 'Streak hampir putus', t: '21:45', title: 'ChaWallet \u2022 Streak amanin!', body: 'Belum ada catatan hari ini\u2014isi satu transaksi biar bunglon nggak reset.', icon: 'cw_large_urgent' },
+    { k: 'backup', label: 'Backup mingguan (Minggu)', t: '10:00', title: 'ChaWallet \u2022 Backup data', body: 'Ada perubahan dompet atau kartu? Simpan backup JSON/PDF dulu.', icon: 'cw_large_main' }
+  ];
+  function ntCfg(set) {
+    var nt = (set && set.nt) || {};
+    var items = NT_DEF.map(function (d) {
+      var u = (nt.items && nt.items[d.k]) || {};
+      return { k: d.k, label: d.label, t: /^\d{1,2}:\d{2}$/.test(u.t || '') ? u.t : d.t, on: u.on !== false, title: d.title, body: d.body, icon: d.icon };
+    });
+    var custom = (nt.custom || []).slice(0, 20).map(function (c, i) {
+      return { k: 'c' + i, t: /^\d{1,2}:\d{2}$/.test(c.t || '') ? c.t : '12:00', on: c.on !== false, title: String(c.title || 'ChaWallet').slice(0, 60), body: String(c.body || '').slice(0, 140), icon: 'cw_large_main' };
+    });
+    return { on: nt.on !== false, items: items, custom: custom };
+  }
+  /* Fungsi murni: daftar notifikasi. repeat = berulang tiap hari (atau mingguan bila ada weekday). */
+  function planNt(now, set, done) {
+    var cfg = ntCfg(set), out = [];
+    if (!cfg.on) return out;
+    cfg.items.forEach(function (it, idx) {
+      if (!it.on) return;
+      var min = parseHM(it.t), h = Math.floor(min / 60), m = min % 60;
+      if (it.k === 'urgent') {
+        for (var d = 0; d <= 2; d++) {
+          if (d === 0 && done) continue;
+          var at = new Date(now.getFullYear(), now.getMonth(), now.getDate() + d, h, m, 0, 0);
+          if (at.getTime() <= now.getTime() + 10000) continue;
+          out.push({ id: BASE_ID + d * 10 + 1, at: at, title: it.title, body: it.body, route: 'streak', icon: it.icon });
+        }
+      } else {
+        var rp = { hour: h, minute: m };
+        if (it.k === 'backup') rp.weekday = 1; /* 1 = Minggu */
+        out.push({ id: BASE_ID + 100 + idx, repeat: rp, title: it.title, body: it.body, route: it.k === 'backup' ? 'home' : (it.k === 'malam' ? 'home' : 'home'), icon: it.icon });
+      }
+    });
+    cfg.custom.forEach(function (c, i) {
+      if (!c.on) return;
+      var min = parseHM(c.t);
+      out.push({ id: BASE_ID + 200 + i, repeat: { hour: Math.floor(min / 60), minute: min % 60 }, title: c.title, body: c.body || 'Waktunya cek ChaWallet.', route: 'home', icon: c.icon });
+    });
+    return out;
   }
   function doneOn(S, key) {
     var has = (S.txs || []).some(function (t) { return t && typeof t.d === 'string' && t.d.slice(0, 10) === key; });
@@ -1371,23 +1522,24 @@
     if (!isNative() || !LN || !c || !c.getS) return Promise.resolve();
     var S = c.getS(), set = S.settings || {};
     var now = new Date(), done = doneOn(S, dkey(now));
-    var sig = [dkey(now), done ? 1 : 0, set.reminderOn ? 1 : 0, set.reminderTime, set.reminderText].join('|');
+    var sig = [dkey(now), done ? 1 : 0, JSON.stringify(set.nt || null)].join('|');
     if (!force && sig === lastSig && Date.now() - lastAt < 6 * 3600 * 1000) return Promise.resolve();
     lastSig = sig; lastAt = Date.now();
     var cancelList = allReminderIds().map(function (id) { return { id: id }; });
     return LN.cancel({ notifications: cancelList }).catch(noop).then(function () {
-      if (!set.reminderOn) return;
-      return ensurePerm(false).then(function (ok) {
+      if (!ntCfg(set).on) return;
+      return ensurePerm(!getRaw('cw_nt_asked')).then(function (ok) {
+        setRaw('cw_nt_asked', '1');
         if (!ok) return;
         return createChannels().then(function () {
-          var items = plan(now, set, done, (W.__cwStk && W.__cwStk.streak) ? W.__cwStk.streak() : 0);
+          var items = planNt(now, set, done);
           if (!items.length) return;
           return LN.schedule({
             notifications: items.map(function (it) {
               return {
                 id: it.id, title: it.title, body: it.body, channelId: CH_REM, actionTypeId: 'CW_REMIND',
                 smallIcon: 'ic_stat_chawallet', largeIcon: it.icon, iconColor: '#c6f432',
-                schedule: { at: it.at, allowWhileIdle: true }, extra: { route: it.route }
+                schedule: it.repeat ? { on: it.repeat, allowWhileIdle: true } : { at: it.at, allowWhileIdle: true }, extra: { route: it.route }
               };
             })
           });
@@ -1428,7 +1580,7 @@
   }
   function onSettingsSaved(set) {
     if (!isNative()) return;
-    if (set && set.reminderOn) {
+    if (ntCfg(set).on) {
       ensurePerm(true).then(function (ok) {
         if (!ok) toast('Izin notifikasi ditolak. Pengingat tidak akan bunyi sebelum izin diaktifkan');
         return syncReminderNotifications(true);
@@ -1523,13 +1675,12 @@
     var native = isNative();
     return '<div class="cw-nbox">' +
       '<div class="sec-lbl" style="margin:0 0 8px">Notifikasi Android</div>' +
-      (native ? '' : '<small class="cw-nnote">Notifikasi native aktif di aplikasi Android. Di browser hanya pengingat dalam aplikasi.</small>') +
       '<div class="btnrow"><button type="button" class="btn ghost" id="cwn-test">Tes Notifikasi (5 detik)</button></div>' +
-      '<div class="cw-nrow"><b>Notifikasi Online (FCM)</b><span id="cwn-fcm-status"></span></div>' +
+      (fcmConfigured() ? '<div class="cw-nrow"><b>Notifikasi Online (FCM)</b><span id="cwn-fcm-status"></span></div>' +
       '<div class="btnrow">' +
         '<button type="button" class="btn ghost sm" id="cwn-fcm-enable" style="display:none">Aktifkan Notifikasi Online</button>' +
         '<button type="button" class="btn ghost sm" id="cwn-fcm-copy" style="display:none">Salin Token FCM</button>' +
-      '</div>' +
+      '</div>' : '') +
       permSectionHtml() +
       '<details class="cw-oem"><summary>Notif Tidak Bunyi?</summary>' +
         '<p><b>Xiaomi / Poco:</b> Pengaturan HP &gt; Aplikasi &gt; ChaWallet &gt; Notifikasi Aktif. Hemat baterai: Tanpa batasan. Aktifkan Mulai otomatis (Autostart).</p>' +
@@ -1598,7 +1749,6 @@
     if (!isNative()) return '';
     return '<div class="cw-nbox" style="margin-top:12px">' +
       '<div class="sec-lbl" style="margin:0 0 8px">Izin Aplikasi</div>' +
-      '<small class="cw-nnote">Izin diminta saat dibutuhkan. Bila ditolak, aktifkan lewat Setelan aplikasi.</small>' +
       '<div id="cwp-list" style="margin-top:6px"><small>Memeriksa izin...</small></div>' +
     '</div>';
   }
@@ -1757,7 +1907,7 @@
     isNative: isNative, plug: plug, haptic: haptic, saveFile: saveFile,
     syncReminderNotifications: syncReminderNotifications, scheduleSync: scheduleSync, onDataChanged: onDataChanged,
     settingsHtml: settingsHtml, bindSettings: bindSettings, onSettingsSaved: onSettingsSaved,
-    testNotification: testNotification, _plan: plan, _doneOn: doneOn
+    testNotification: testNotification, _plan: plan, _planNt: planNt, _ntCfg: ntCfg, _doneOn: doneOn
   };
 })();
 
@@ -2736,7 +2886,7 @@ window.cwFetch = function (url, opts, ms) {
 
   function migrate(s) {
     s.profile = Object.assign({ name: '', role: 'Personal Wallet', avatarPreset: 0, avatarImg: '' }, s.profile || {});
-    s.settings = Object.assign({ splashAuto: true, reminderOn: false, reminderTime: '20:00', reminderText: 'Jangan lupa catat pengeluaran hari ini ya!', lastBackupAt: '' }, s.settings || {});
+    s.settings = Object.assign({ splashAuto: true, reminderOn: true, reminderTime: '20:00', reminderText: 'Jangan lupa catat pengeluaran hari ini ya!', lastBackupAt: '' }, s.settings || {});
     s.wallets = s.wallets.map(function (w) {
       return Object.assign({
         kind: 'bank',
@@ -3590,7 +3740,7 @@ window.cwFetch = function (url, opts, ms) {
     var balTop = balPos === 'tr' ? '<div class="wc-bal-cap">' + balTxt + '</div>' : '<div></div>';
     var balPin = (balPos === 'bl' || balPos === 'br')
       ? '<div class="wc-bal-cap pin pin-' + balPos + '" style="bottom:' + ((showHolder || showBrand) ? 50 : 16) + 'px">' + balTxt + '</div>' : '';
-    return '<div class="wc ' + (opts.staticMode ? 'static-card ' : '') + (w.img ? 'photo ' : '') + (opts.sel ? 'sel ' : '') + (darkTxt ? 'dark-txt' : '') + '" style="' + styleStr + '"' + (opts.onClick ? ' onclick="' + opts.onClick + '"' : '') + '>' +
+    return '<div class="wc ' + (opts.staticMode ? 'static-card ' : '') + (w.img ? 'photo ' : '') + (opts.sel ? 'sel ' : '') + (opts.pop ? 'pop ' : '') + (darkTxt ? 'dark-txt' : '') + '" style="' + styleStr + '"' + (opts.onClick ? ' onclick="' + opts.onClick + '"' : '') + '>' +
       '<div class="wc-top">' +
         topLeftCap +
         balTop +
@@ -3604,6 +3754,163 @@ window.cwFetch = function (url, opts, ms) {
   function cardTitle(w) {
     return (w && w.cardLabel != null && w.cardLabel !== '') ? w.cardLabel : ((w && w.n) || 'Dompet');
   }
+
+  /* ===== Detail kartu (lokal, 'cw_carddet_<id>') + kartu bolak-balik ===== */
+  function getCardDet(id) {
+    try { var d = JSON.parse(localStorage.getItem('cw_carddet_' + id) || 'null'); if (d) return { num: d.num || '', exp: d.exp || '', cvv: d.cvv || '', acc: d.acc || '' }; } catch (e) {}
+    return { num: '', exp: '', cvv: '', acc: '' };
+  }
+  /* Bank + Produk untuk sisi belakang: dari input (w.bank / w.prod), kalau kosong turunkan dari data lama. */
+  function cardBankProd(w) {
+    var bank = w.bank, prod = w.prod;
+    if (bank == null || bank === '') {
+      bank = (window.__cwTpl && w.logoId && window.__cwTpl.brandName(w.logoId)) || '';
+      if (!bank || (w.n || '').toLowerCase().indexOf(String(bank).toLowerCase()) !== 0) bank = (w.n || '').split(' ')[0] || (w.n || '');
+    }
+    if (prod == null || prod === '') {
+      var lbl = (w.cardLabel != null && w.cardLabel !== '') ? w.cardLabel : (w.n || '');
+      prod = lbl.toLowerCase().indexOf(String(bank).toLowerCase()) === 0 ? lbl.slice(String(bank).length).trim() : ((w.n || '').toLowerCase().indexOf(String(bank).toLowerCase()) === 0 ? (w.n || '').slice(String(bank).length).trim() : '');
+    }
+    return { bank: bank || '', prod: prod || '' };
+  }
+  function flipBackHtml(w, det) {
+    det = det || {};
+    var bp = cardBankProd(w);
+    var last4 = det.num ? det.num.replace(/\D/g, '').slice(-4) : '';
+    function val(cls, v, mask) {
+      return '<span class="fb-v ' + cls + '" data-copy="' + esc(v || '') + '" data-mask="' + esc(mask) + '" data-real="' + esc(v || '—') + '">' + esc(mask) + '</span>';
+    }
+    return '<div class="flipc-b">' +
+      '<div class="fb-bank fb-v" data-mask="' + esc((bp.bank + ' ' + bp.prod).replace(/[^\s]/g, '•')) + '" data-real="" data-copy="">' +
+        '<b>' + esc(bp.bank) + '</b>' + (bp.prod ? ' <span>' + esc(bp.prod) + '</span>' : '') + '</div>' +
+      '<div class="fb-lbl fb-rek">Nomor rekening</div>' + val('fb-rekv', det.acc, det.acc ? '••••••' + det.acc.slice(-3) : '—') +
+      val('fb-numv', det.num, det.num ? '•••• •••• •••• ' + (last4 || '••••') : '—') +
+      val('fb-expv', det.exp, det.exp ? '••/••' : '—') +
+      val('fb-cvvv', det.cvv, det.cvv ? '•••' : '—') +
+      '<button type="button" class="fb-pill" data-reveal="1">Ketuk untuk melihat</button>' +
+    '</div>';
+  }
+  function flipCardHtml(w, customBal, det) {
+    return '<div class="flipc"><div class="flipc-in"><div class="flipc-f">' + staticCardHtml(w, customBal) + '</div>' + flipBackHtml(w, det) + '</div><div class="fb-hint">Ketuk kartu untuk membalik</div></div>';
+  }
+  document.addEventListener('click', function (e) {
+    var tg = e.target;
+    var pill = tg.closest && tg.closest('[data-reveal]');
+    if (pill) {
+      e.stopPropagation();
+      var b = pill.closest('.flipc-b');
+      b.classList.add('rev');
+      b.classList.add('rev'); Array.prototype.forEach.call(b.querySelectorAll('.fb-v[data-real]:not(.fb-bank)'), function (el) { el.textContent = el.getAttribute('data-real'); });
+      return;
+    }
+    var cp = tg.closest && tg.closest('.flipc-b.rev .fb-v');
+    if (cp) {
+      e.stopPropagation();
+      var val = cp.getAttribute('data-copy');
+      if (val) { try { navigator.clipboard.writeText(val); } catch (x) {} toast('Disalin'); }
+      return;
+    }
+    var fl = tg.closest && tg.closest('.flipc');
+    if (fl && tg.closest('.flipc-in')) {
+      fl.classList.toggle('flipped');
+      if (!fl.classList.contains('flipped')) {      // kembali ke depan: sembunyikan lagi detailnya
+        var bk = fl.querySelector('.flipc-b');
+        if (bk) { bk.classList.remove('rev'); Array.prototype.forEach.call(bk.querySelectorAll('.fb-v[data-real]:not(.fb-bank)'), function (el) { el.textContent = el.getAttribute('data-mask'); }); }
+      }
+    }
+  }, true);
+
+  function monthStats(w) {
+    var mk = todayKey().slice(0, 7), inc = 0, out = 0;
+    S.txs.forEach(function (t) {
+      if (String(t.d || '').slice(0, 7) !== mk) return;
+      if (t.t === 'in' && t.w === w.id) inc += t.a;
+      else if (t.t === 'out' && t.w === w.id) out += t.a;
+      else if (t.t === 'tf') {
+        if (t.w === w.id) out += t.a + (Number(t.fee) || 0);
+        if (t.to === w.id) inc += t.a;
+      }
+    });
+    return { inc: inc, out: out, start: bal(w) - inc + out };
+  }
+  var cdSwipe = null;
+  function openCardDetail(id) {
+    var w = walletById(id); if (!w) return;
+    var st = monthStats(w);
+    var list = S.txs.filter(function (t) { return t.w === w.id || t.to === w.id; }).sort(function (a, b) { return b.d.localeCompare(a.d); }).slice(0, 10);
+    openSheet(
+      '<div class="cd-top" id="cd-top"><div class="cd-handle"></div>' +
+        '<div class="cd-nav"><button type="button" class="cd-ic" onclick="A.close()" aria-label="Kembali">‹</button>' +
+        '<button type="button" class="cd-ic" id="cd-more" aria-label="Menu">⋯</button></div></div>' +
+      flipCardHtml(w, undefined, getCardDet(w.id)) +
+      '<div class="cd-sal"><div class="lb"><i class="rb">' + svgIcon('wallet', 16, 'var(--text)') + '</i>Saldo</div><div class="big2"><span>' + rp(bal(w)) + '</span><button type="button" class="ed" onclick="A.setBalSheet(\'' + w.id + '\')" aria-label="Atur saldo">' + svgIcon('edit', 18, 'var(--text)') + '</button></div>' +
+        '<div class="r"><span><i class="rb">' + svgIcon('piggy', 16, 'var(--text)') + '</i>Awal bulan</span><b>' + rp(st.start) + '</b></div><div class="r"><span><i class="rb">' + svgIcon('plus', 16, 'var(--lime)') + '</i>Uang masuk</span><b>' + rp(st.inc) + '</b></div><div class="r"><span><i class="rb">' + svgIcon('creditcard', 16, 'var(--text)') + '</i>Terpakai bulan ini</span><b>' + rp(st.out) + '</b></div></div>' +
+      '<div class="card" style="margin-top:14px">' + (list.length ? txList(list) : '<div class="empty" style="padding:14px 0">Belum ada transaksi</div>') + '</div>' +
+      '<div class="cd-bar" id="cd-bar"><button type="button" class="cd-tf" onclick="A.walletAdd(\'tf\')">→ &nbsp;Transfer</button><button type="button" class="cd-plus" id="cd-plus" aria-label="Aksi cepat">+</button></div>'
+    );
+    var sh = $('#sheet'), top = $('#cd-top');
+    $('#cd-more').onclick = function (e) {
+      e.stopPropagation();
+      var old = $('#cd-menu'); if (old) return old.remove();
+      var m = document.createElement('div'); m.className = 'cd-menu'; m.id = 'cd-menu';
+      m.innerHTML = '<button type="button" onclick="A.w(\'' + w.id + '\')">Ubah Kartu</button><button type="button" onclick="A.setBalSheet(\'' + w.id + '\')">Atur Saldo</button><button type="button" class="dg" id="cd-del">Hapus Kartu</button>';
+      $('.cd-nav').appendChild(m);
+      $('#cd-del').onclick = function () {
+        askConfirm('Hapus dompet', 'Hapus dompet "' + w.n + '" beserta riwayat transaksinya?', function () {
+          S.wallets = S.wallets.filter(function (x) { return x.id !== w.id; });
+          S.txs = S.txs.filter(function (t) { return t.w !== w.id && t.to !== w.id; });
+          try { localStorage.removeItem('cw_carddet_' + w.id); } catch (x) {}
+          if (V.wsel === w.id) V.wsel = S.wallets[0] ? S.wallets[0].id : null;
+          save(); closeSheet(); render(); toast('Dompet dihapus');
+        });
+      };
+    };
+    $('#cd-plus').onclick = function (e) {
+      e.stopPropagation();
+      var btn = e.currentTarget, old = $('#cd-pop');
+      if (old) { old.remove(); btn.classList.remove('open'); return; }
+      btn.classList.add('open');
+      var pop = document.createElement('div'); pop.className = 'cd-pop'; pop.id = 'cd-pop';
+      pop.innerHTML = '<button type="button" onclick="A.walletAdd(\'out\')">Catat pengeluaran</button><button type="button" onclick="A.walletAdd(\'in\')">Catat pemasukan</button><button type="button" onclick="A.walletAdd(\'tf\')">Transfer</button><button type="button" onclick="A.setBalSheet(\'' + w.id + '\')">Atur saldo</button>';
+      $('#cd-bar').appendChild(pop);
+    };
+    sh.onclick = function (e) {
+      if (!e.target.closest('#cd-more') && !e.target.closest('.cd-menu')) { var m = $('#cd-menu'); if (m) m.remove(); }
+      if (!e.target.closest('#cd-plus') && !e.target.closest('.cd-pop')) { var p = $('#cd-pop'); if (p) { p.remove(); var pb = $('#cd-plus'); if (pb) pb.classList.remove('open'); } }
+    };
+    // tarik ke bawah dari handle/header untuk menutup
+    var y0 = null, dy = 0;
+    top.addEventListener('touchstart', function (e) { y0 = e.touches[0].clientY; dy = 0; sh.style.transition = 'none'; }, { passive: true });
+    top.addEventListener('touchmove', function (e) { if (y0 == null) return; dy = Math.max(0, e.touches[0].clientY - y0); sh.style.transform = 'translate3d(0,' + dy + 'px,0)'; }, { passive: true });
+    top.addEventListener('touchend', function () {
+      if (y0 == null) return; y0 = null;
+      sh.style.transition = 'transform .22s ease';
+      if (dy > 110) { sh.style.transform = 'translate3d(0,100%,0)'; setTimeout(function () { closeSheet(); sh.style.transform = ''; sh.style.transition = ''; }, 200); }
+      else { sh.style.transform = ''; setTimeout(function () { sh.style.transition = ''; }, 230); }
+    });
+  }
+
+  /* Geser kiri/kanan pada tumpukan untuk ganti kartu aktif; tap tetap membuka detail. */
+  (function () {
+    var sx = 0, sy = 0, moved = false, tracking = false;
+    document.addEventListener('touchstart', function (e) {
+      var st = e.target.closest && e.target.closest('.stack'); tracking = !!st && !V.wexp;
+      if (!tracking) return; sx = e.touches[0].clientX; sy = e.touches[0].clientY; moved = false;
+    }, { passive: true });
+    document.addEventListener('touchend', function (e) {
+      if (!tracking) return; tracking = false;
+      var dx = e.changedTouches[0].clientX - sx, dyy = e.changedTouches[0].clientY - sy;
+      if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dyy) * 1.4) {
+        moved = true; setTimeout(function () { moved = false; }, 380);
+        var ws = S.wallets, i = ws.findIndex(function (x) { return x.id === V.wsel; });
+        if (i < 0 || ws.length < 2) return;
+        V.wsel = ws[(i + (dx < 0 ? 1 : ws.length - 1)) % ws.length].id; V.wpop = V.wsel; render(); setTimeout(function () { V.wpop = null; }, 600);
+      }
+    }, { passive: true });
+    document.addEventListener('click', function (e) {
+      if (moved && e.target.closest && e.target.closest('.stack')) { e.stopPropagation(); e.preventDefault(); }
+    }, true);
+  })();
   function vWallets() {
     var ws = S.wallets, total = totalIncludedBalance();
     var head = topHeaderHtml('Dompet', '<button class="pill lime" onclick="A.addWalletHub()">+ Tambah</button>');
@@ -3620,7 +3927,7 @@ window.cwFetch = function (url, opts, ms) {
       others.forEach(function (w, i) {
         h += renderCardVisual(w, { H: g.H, top: i * 24, inset: (pk - i) * 8, z: i + 1, onClick: 'A.wcard(\'' + w.id + '\')' });
       });
-      h += renderCardVisual(sel, { H: g.H, top: pk * 24, inset: 0, z: pk + 1, full: true, onClick: 'A.wcard(\'' + sel.id + '\')' });
+      h += renderCardVisual(sel, { H: g.H, top: pk * 24, inset: 0, z: pk + 1, full: true, pop: V.wpop === sel.id, onClick: 'A.wcard(\'' + sel.id + '\')' });
       box = pk * 24 + g.H;
     }
     var list = S.txs.filter(function (t) { return t.w === sel.id || t.to === sel.id; }).sort(function (a, b) { return b.d.localeCompare(a.d); }).slice(0, 15);
@@ -5310,9 +5617,15 @@ window.cwFetch = function (url, opts, ms) {
     // Gambar kustom yang sudah diunggah pengguna tetap dipertahankan.
     if (window.__cwTpl && form.logoId && !form.img) {
       try { window.__cwTpl.apply(form.logoId + '|std', form); } catch (e) {}
+      if (w) { form.bank = w.bank; form.prod = w.prod; if (w.n) form.n = w.n; }
     }
+    if (!form.cardType) {
+      form.cardType = form.kind === 'ewallet' ? 'ewallet' : (form.kind === 'paylater' || form.kind === 'tunai' ? 'lain' : 'debit');
+    }
+    if (form.cardType === 'lain' && !form.subType) form.subType = form.kind === 'tunai' ? 'tunai' : (form.kind === 'paylater' ? 'paylater' : '');
     var liveTargetBal = w ? bal(w) : form.o;
-    var tab = w ? 'tampilan' : 'umum';
+    var panel = '';          // '', 'warna', 'desain', 'foto'
+    var openBox = { det: false, shared: false };
     var rawCardImg = '';
     var tplReady = false, tplScheduled = false;
     function bindTpl() {
@@ -5323,7 +5636,7 @@ window.cwFetch = function (url, opts, ms) {
         btn.onclick = function () { if (window.__cwTpl) window.__cwTpl.setBrand(btn.getAttribute('data-wtplbr')); fillTpl(); };
       });
       Array.prototype.forEach.call(document.querySelectorAll('[data-wtpl]'), function (btn) {
-        btn.onclick = function () { if (window.__cwTpl && window.__cwTpl.apply(btn.getAttribute('data-wtpl'), form)) { rawCardImg = ''; draw(); } };
+        btn.onclick = function () { if (window.__cwTpl && window.__cwTpl.apply(btn.getAttribute('data-wtpl'), form)) { rawCardImg = ''; panel = ''; draw(); } };
       });
     }
     function fillTpl() {
@@ -5343,7 +5656,11 @@ window.cwFetch = function (url, opts, ms) {
     function refreshLivePreview() {
       var prevWrap = $('#wf-livecard');
       if (prevWrap) {
-        prevWrap.innerHTML = staticCardHtml(form, liveTargetBal);
+        var wasFlip = !!prevWrap.querySelector('.flipc.flipped'), wasRev = !!prevWrap.querySelector('.flipc-b.rev');
+        prevWrap.innerHTML = flipCardHtml(form, liveTargetBal, cardDet);
+        var fc = prevWrap.querySelector('.flipc');
+        if (fc && wasFlip) { fc.classList.add('nt', 'flipped'); setTimeout(function () { fc.classList.remove('nt'); }, 60); }
+        if (fc && wasRev) { var rv = fc.querySelector('[data-reveal]'); if (rv) rv.click(); }
       }
     }
 
@@ -5355,185 +5672,176 @@ window.cwFetch = function (url, opts, ms) {
       });
     }
 
-    var cardDet = { num: '', exp: '', cvv: '' };
-    try { var _cd = JSON.parse(localStorage.getItem('cw_carddet_' + (w ? w.id : '')) || 'null'); if (w && _cd) cardDet = { num: _cd.num || '', exp: _cd.exp || '', cvv: _cd.cvv || '' }; } catch (e) {}
+    var cardDet = { num: '', exp: '', cvv: '', acc: '' };
+    try { var _cd = JSON.parse(localStorage.getItem('cw_carddet_' + (w ? w.id : '')) || 'null'); if (w && _cd) cardDet = { num: _cd.num || '', exp: _cd.exp || '', cvv: _cd.cvv || '', acc: _cd.acc || '' }; } catch (e) {}
+    openBox.det = !!(cardDet.num || cardDet.exp || cardDet.cvv || cardDet.acc);
+
+    function isCredit() { return form.cardType === 'kredit' || (form.cardType === 'lain' && (form.subType === 'paylater' || form.subType === 'pinjaman')); }
+    function setSub(sb) { form.subType = sb; form.kind = sb === 'tunai' ? 'tunai' : 'paylater'; if (sb !== 'tunai') form.allowNegative = true; }
+    function numSel(id, cur, from, to, suffix) {
+      var o = '';
+      for (var i = from; i <= to; i++) o += '<option value="' + i + '"' + (+cur === i ? ' selected' : '') + '>' + (suffix ? i + ' ' + suffix : 'Tanggal ' + i) + '</option>';
+      return '<select class="wf-sel" id="' + id + '">' + o + '</select>';
+    }
+    function bpVals() { var bp = cardBankProd(form); return { bank: form.bank != null ? form.bank : bp.bank, prod: form.prod != null ? form.prod : bp.prod }; }
 
     function draw() {
-      var seg = '<div class="seg">' +
-        '<button type="button" id="wf-tab-u" class="' + (tab === 'umum' ? 'on' : '') + '">Umum</button>' +
-        '<button type="button" id="wf-tab-t" class="' + (tab === 'tampilan' ? 'on' : '') + '">Tampilan</button>' +
-      '</div>';
+      var ewl = form.cardType === 'ewallet';
+      var bpv = bpVals();
+      var cats = [['kredit', 'Kredit'], ['debit', 'Debit'], ['ewallet', 'E-wallet'], ['lain', 'Lainnya']].map(function (t) {
+        return '<button type="button" class="wf-pill' + (form.cardType === t[0] ? ' on' : '') + '" data-wctype="' + t[0] + '">' + t[1] + '</button>';
+      }).join('');
+      var subs = form.cardType === 'lain' ? '<div class="wf-pills" style="margin-top:8px">' + [['paylater', 'PayLater'], ['pinjaman', 'Pinjaman'], ['tunai', 'Tunai']].map(function (t) {
+        return '<button type="button" class="wf-pill sm' + (form.subType === t[0] ? ' on' : '') + '" data-wsub="' + t[0] + '">' + t[1] + '</button>';
+      }).join('') + '</div>' : '';
 
-      var bodyHtml = '';
-      if (tab === 'umum') {
-        var kinds = [['bank', 'Bank'], ['ewallet', 'E-Wallet'], ['tunai', 'Tunai'], ['paylater', 'Paylater']].map(function (k) {
-          return '<button type="button" class="' + (form.kind === k[0] ? 'on' : '') + '" data-wkind="' + k[0] + '">' + k[1] + '</button>';
-        }).join('');
-
-        bodyHtml =
-          '<div class="row"><label style="margin:4px 0">Nama Dompet / Rekening</label><small id="wf-ncount">' + (form.n || '').length + '/40</small></div>' +
-          '<input id="wf-name" maxlength="40" value="' + esc(form.n) + '" placeholder="mis. blu by BCA, SeaBank, DANA, Tunai">' +
-          '<label>Jenis</label><div class="seg">' + kinds + '</div>' +
-          '<div class="card" style="margin-top:12px;background:var(--card2)">' +
-            '<label style="margin-top:0">Saldo Saat Ini (Rp)</label>' +
-            '<input id="wf-curbal" class="amt" inputmode="numeric" placeholder="Rp 0" value="' + (liveTargetBal ? fmtNum(liveTargetBal) : '') + '">' +
-            '<small style="text-align:center;margin-top:4px">Atur langsung saldo dompet ini sesuai rekening aslimu</small>' +
-          '</div>' +
-          '<label>Tipe kartu</label><div class="seg">' +
-            [['kredit', 'Kredit'], ['debit', 'Debit'], ['ewallet', 'E-wallet'], ['lain', 'Lainnya']].map(function (t) {
-              return '<button type="button" class="' + ((form.cardType || '') === t[0] ? 'on' : '') + '" data-wctype="' + t[0] + '">' + t[1] + '</button>';
-            }).join('') + '</div>' +
-          '<div class="card" style="margin-top:12px;background:var(--card2)">' +
-            '<label style="margin-top:0">Detail Kartu Lengkap · Opsional</label>' +
-            '<input id="wf-cnum" inputmode="numeric" autocomplete="off" maxlength="19" value="' + esc(cardDet.num) + '" placeholder="0000 0000 0000 0000">' +
-            '<div class="row" style="gap:8px;margin-top:8px">' +
-              '<input id="wf-cexp" inputmode="numeric" autocomplete="off" maxlength="5" value="' + esc(cardDet.exp) + '" placeholder="BB/TT">' +
-              '<input id="wf-ccvv" type="password" inputmode="numeric" autocomplete="off" maxlength="4" value="' + esc(cardDet.cvv) + '" placeholder="CVV">' +
-            '</div>' +
-            '<small style="white-space:normal;margin-top:6px">Hanya untuk memudahkan salin. Tersimpan di ponsel ini, tidak ikut backup.</small>' +
-          '</div>' +
-          '<label class="chk-row"><span>Hitung di total saldo</span><input id="wf-inc" type="checkbox"' + (form.includeTotal !== false ? ' checked' : '') + '></label>' +
-          '<label class="chk-row"><span>Dana darurat</span><input id="wf-emg" type="checkbox"' + (form.emergency ? ' checked' : '') + '></label>' +
-          '<label class="chk-row"><span>Izinkan saldo negatif (Paylater / Kartu Kredit)</span><input id="wf-neg" type="checkbox"' + (form.allowNegative ? ' checked' : '') + '></label>';
-      } else {
-        var colorOpts = COLORS.map(function (col) {
-          return '<button type="button" class="cc ' + (form.c === col ? 'on' : '') + '" style="background:' + col + '" data-wcol="' + col + '"></button>';
-        }).join('');
-
-        var txtModes = [['auto', 'Otomatis'], ['light', 'Terang'], ['dark', 'Gelap']].map(function (tm) {
-          return '<button type="button" class="' + (form.textMode === tm[0] ? 'on' : '') + '" data-wtm="' + tm[0] + '">' + tm[1] + '</button>';
-        }).join('');
-
+      var panelHtml = '';
+      if (panel === 'desain') {
+        panelHtml = '<div class="wf-panel"><div id="wf-tplbox" style="min-height:260px"></div></div>';
+      } else if (panel === 'foto') {
         var cropControls = rawCardImg ?
-          '<div class="card" style="margin-top:10px;background:var(--card2)">' +
-            '<small style="margin:0 0 8px;color:var(--lime)">Geser & Zoom saat memotong foto kartu</small>' +
+          '<div style="margin-top:10px">' +
             '<div class="row"><small style="margin:0">Zoom (' + Math.round(cropZoom * 100) + '%)</small><input id="cr-zoom" type="range" min="100" max="240" value="' + Math.round(cropZoom * 100) + '" style="width:65%"></div>' +
             '<div class="row" style="margin-top:8px"><small style="margin:0">Geser Kiri/Kanan</small><input id="cr-x" type="range" min="-100" max="100" value="' + cropPanX + '" style="width:65%"></div>' +
             '<div class="row" style="margin-top:8px"><small style="margin:0">Geser Atas/Bawah</small><input id="cr-y" type="range" min="-100" max="100" value="' + cropPanY + '" style="width:65%"></div>' +
           '</div>' : '';
-
-        bodyHtml =
-          '<div id="wf-livecard" style="margin-bottom:14px">' + staticCardHtml(form, liveTargetBal) + '</div>' +
-          '<label style="margin-top:4px">Gambar kartu (foto sendiri atau desain)</label>' +
-          '<div class="btnrow" style="margin-top:4px">' +
-            '<label class="btn ghost sm" style="cursor:pointer;flex:1">Pilih Foto Kartu<input id="wf-cardfile" type="file" accept="image/*" hidden></label>' +
-            (form.img ? '<button type="button" class="btn danger sm" id="wf-rmcard">✕ Hapus Gambar</button>' : '') +
-          '</div>' +
-          cropControls +
-          '<div id="wf-tplbox"' + (tplReady ? '' : ' style="min-height:420px"') + '>' + (tplReady && window.__cwTpl ? window.__cwTpl.html(form) : '') + '</div>' +
-          '<label>Warna kartu</label><div class="colors">' + colorOpts + '</div>' +
-          '<label>Warna teks</label><div class="seg">' + txtModes + '</div>' +
-          '<label class="chk-row"><span>Tampilkan nama kartu (kiri atas)</span><input id="wf-sname" type="checkbox"' + (form.showName !== false ? ' checked' : '') + '></label>' +
-          (form.showName !== false ? '<input id="wf-clabel" maxlength="28" style="margin-top:8px" value="' + esc(form.cardLabel != null ? form.cardLabel : form.n) + '" placeholder="Teks nama di kartu (mis. DANA, SeaBank)">' : '') +
-          '<label class="chk-row"><span>Tampilkan logo di kartu</span><input id="wf-slogo" type="checkbox"' + (form.showLogo !== false ? ' checked' : '') + '></label>' +
-          '<label class="chk-row"><span>Tampilkan nama pemilik (kiri bawah)</span><input id="wf-sholder" type="checkbox"' + (form.showHolder !== false ? ' checked' : '') + '></label>' +
-          (form.showHolder !== false ? '<input id="wf-holder" maxlength="28" style="margin-top:8px" value="' + esc(form.holderName != null ? form.holderName : defaultHolder) + '" placeholder="Nama pemilik kartu (nama kamu)">' : '') +
-          '<label>Posisi saldo di kartu</label><div class="chips" style="padding-bottom:6px">' +
-            [['tr', 'Kanan atas'], ['mr', 'Tengah kanan'], ['hide', 'Sembunyikan']].map(function (o) {
-              var cur = form.balPos === 'hide' ? 'hide' : (form.balPos === 'mr' ? 'mr' : 'tr');
-              return '<button type="button" class="chip ' + (cur === o[0] ? 'on' : '') + '" data-wbal="' + o[0] + '">' + o[1] + '</button>';
-            }).join('') + '</div><small style="white-space:normal;margin-top:0">Kanan atas = pojok kartu. Pilih tengah kanan kalau menimpa logo bank.</small>' +
-          '<label class="chk-row"><span>Tampilkan label kanan bawah (brand)</span><input id="wf-sbrand" type="checkbox"' + (form.showBrand !== false ? ' checked' : '') + '></label>' +
-          (form.showBrand !== false ? '<input id="wf-brand" maxlength="24" style="margin-top:8px" value="' + esc(form.brandLabel != null ? form.brandLabel : '') + '" placeholder="Label kanan bawah (mis. @usernamekamu)">' : '');
+        panelHtml = '<div class="wf-panel"><div class="btnrow" style="margin-top:0">' +
+          '<label class="btn ghost sm" style="cursor:pointer;flex:1">Pilih Foto Kartu<input id="wf-cardfile" type="file" accept="image/*" hidden></label>' +
+          (form.img ? '<button type="button" class="btn danger sm" id="wf-rmcard">✕ Hapus</button>' : '') +
+        '</div>' + cropControls + '</div>';
       }
 
+      var credit = isCredit();
+      var peers = S.wallets.filter(function (x) { return x.id !== form.id; });
+      var payOpts = '<option value="">Pilih tiap kali</option>' + peers.map(function (x) {
+        return '<option value="' + esc(x.id) + '"' + (form.payFrom === x.id ? ' selected' : '') + '>' + esc(x.n) + '</option>';
+      }).join('');
+      var grpOpts = ['', 'Harian', 'Tabungan', 'Investasi', 'Bisnis', 'Keluarga'].map(function (g) {
+        return '<option value="' + g + '"' + ((form.group || '') === g ? ' selected' : '') + '>' + (g || 'Tanpa kelompok') + '</option>';
+      }).join('');
+      var sharedOpts = '<option value="">Tidak berbagi</option>' + peers.map(function (x) {
+        return '<option value="' + esc(x.id) + '"' + (form.sharedWith === x.id ? ' selected' : '') + '>' + esc(x.n) + '</option>';
+      }).join('');
+
+      var creditHtml = credit ?
+        '<div class="wf-grp"><div class="wf-r"><span>Limit kredit</span><input id="wf-limit" class="wf-in" inputmode="numeric" placeholder="Rp 0" value="' + (form.limit ? fmtNum(form.limit) : '') + '"></div></div>' : '';
+      var billHtml = credit ?
+        '<div class="wf-grp">' +
+          '<div class="wf-r"><span>Bayar dari</span>' + '<select class="wf-sel" id="wf-payfrom">' + payOpts + '</select></div>' +
+          '<div class="wf-r"><span>Jatuh tempo</span>' + numSel('wf-due', form.dueDay || 1, 1, 31) + '</div>' +
+          '<div class="wf-r"><span>Tanggal cetak tagihan</span>' + numSel('wf-bill', form.billDay || 1, 1, 31) + '</div>' +
+          '<div class="wf-r"><span>Ditagih setelah</span>' + numSel('wf-dun', form.dunDays != null ? form.dunDays : 3, 0, 14, 'hari') + '</div>' +
+        '</div>' : '';
+
+      var balPos = form.balPos === 'hide' ? 'hide' : (form.balPos === 'mr' ? 'mr' : 'tr');
+      var detBox = openBox.det ?
+        '<div class="wf-panel" id="wf-detbox"><label style="margin-top:0">Detail Kartu Lengkap · Opsional</label>' +
+          '<input id="wf-cnum" inputmode="numeric" autocomplete="off" maxlength="19" value="' + esc(cardDet.num) + '" placeholder="Nomor kartu 0000 0000 0000 0000">' +
+          '<input id="wf-cacc" inputmode="numeric" autocomplete="off" maxlength="20" style="margin-top:8px" value="' + esc(cardDet.acc) + '" placeholder="Nomor rekening (opsional)">' +
+          '<div class="row" style="gap:8px;margin-top:8px">' +
+            '<input id="wf-cexp" inputmode="numeric" autocomplete="off" maxlength="5" value="' + esc(cardDet.exp) + '" placeholder="BB/TT">' +
+            '<input id="wf-ccvv" type="password" inputmode="numeric" autocomplete="off" maxlength="4" value="' + esc(cardDet.cvv) + '" placeholder="CVV">' +
+          '</div>' +
+          '<small style="white-space:normal;margin-top:6px">Hanya untuk memudahkan salin. Tersimpan di ponsel ini, tidak disinkronkan.</small></div>' : '';
+      var sharedBox = openBox.shared ?
+        '<div class="wf-panel"><label style="margin-top:0">Limit bersama dengan</label><select class="wf-sel" id="wf-shared" style="width:100%">' + sharedOpts + '</select></div>' : '';
       openSheet(
-        '<div class="sh-h"><b>' + (w ? 'Edit dompet' : 'Dompet baru') + '</b><button class="x" onclick="A.close()">✕</button></div>' +
-        seg + bodyHtml +
-        '<div class="btnrow">' +
-          (w ? '<button type="button" class="btn danger" id="wf-del">Hapus</button>' : '') +
-          '<button type="button" class="btn" id="wf-save">Simpan</button>' +
-        '</div>'
+        '<div class="wf-hd"><button type="button" class="wf-rb" onclick="A.close()" aria-label="Tutup">✕</button><b>' + (w ? 'Ubah Kartu' : 'Tambah Kartu') + '</b><button type="button" class="wf-rb ok" id="wf-save" aria-label="Simpan">✓</button></div>' +
+        '<div id="wf-livecard">' + flipCardHtml(form, liveTargetBal, cardDet) + '</div>' +
+        '<div class="wf-pills wf-bar">' +
+          '<button type="button" class="wf-pill' + (panel === 'desain' ? ' on' : '') + '" data-wpanel="desain">▭ Desain</button>' +
+          '<button type="button" class="wf-pill' + (panel === 'foto' ? ' on' : '') + '" data-wpanel="foto">🖼 Foto</button>' +
+        '</div>' + panelHtml +
+        '<div class="wf-grp" style="margin-top:14px">' +
+          '<div class="wf-r"><span>' + (ewl ? 'Penyedia' : 'Bank') + '</span><input id="wf-bank" class="wf-in" maxlength="24" value="' + esc(bpv.bank) + '" placeholder="' + (ewl ? 'mis. DANA' : 'mis. BCA') + '"></div>' +
+          '<div class="wf-r"><span>' + (ewl ? 'Nama (Opsional)' : 'Nama Produk') + '</span><input id="wf-prod" class="wf-in" maxlength="24" value="' + esc(bpv.prod) + '" placeholder="' + (ewl ? 'Opsional' : 'mis. Black Card') + '"></div>' +
+        '</div>' +
+        '<div class="wf-pills" style="margin-top:12px">' + cats + '</div>' + subs +
+        '<div class="wf-grp" style="margin-top:12px">' +
+          '<div class="wf-r"><span>Mata uang</span><b class="wf-cur">IDR · Rupiah</b></div>' +
+          '<div class="wf-r"><span>' + (w ? 'Saldo saat ini' : 'Saldo awal') + '</span><input id="wf-curbal" class="wf-in" inputmode="numeric" placeholder="Rp 0" value="' + (liveTargetBal ? fmtNum(liveTargetBal) : '') + '"></div>' +
+        '</div>' + creditHtml + billHtml +
+        '<label class="chk-row"><span>Pakai untuk Belanja</span><input id="wf-spend" type="checkbox"' + (form.spend !== false ? ' checked' : '') + '></label>' +
+        '<div class="wf-grp" style="margin-top:10px"><div class="wf-r"><span>Kelompok</span><select class="wf-sel" id="wf-group">' + grpOpts + '</select></div></div>' +
+        '<div class="wf-dash">' +
+          (credit ? '<button type="button" class="wf-dashbtn' + (openBox.shared || form.sharedWith ? ' on' : '') + '" data-wbox="shared">+ Limit bersama</button>' : '') +
+          '<button type="button" class="wf-dashbtn' + (openBox.det ? ' on' : '') + '" data-wbox="det">+ Detail kartu</button>' +
+        '</div>' + sharedBox + detBox +
+        (w ? '<button type="button" class="btn danger full" id="wf-del" style="margin-top:18px">Hapus Kartu</button>' : '')
       );
 
-      $('#wf-tab-u').onclick = function () { tab = 'umum'; draw(); };
-      $('#wf-tab-t').onclick = function () { tab = 'tampilan'; draw(); };
-
-      if (tab === 'umum') {
-        $('#wf-name').oninput = function (e) {
-          var prevN = form.n;
-          form.n = e.target.value;
-          if (!form.cardLabel || form.cardLabel === prevN) form.cardLabel = form.n;
-          $('#wf-ncount').textContent = form.n.length + '/40';
+      Array.prototype.forEach.call(document.querySelectorAll('[data-wpanel]'), function (btn) {
+        btn.onclick = function () { var k = btn.getAttribute('data-wpanel'); panel = panel === k ? '' : k; draw(); };
+      });
+      Array.prototype.forEach.call(document.querySelectorAll('[data-wbox]'), function (btn) {
+        btn.onclick = function () { var k = btn.getAttribute('data-wbox'); openBox[k] = !openBox[k]; draw(); };
+      });
+      Array.prototype.forEach.call(document.querySelectorAll('[data-wctype]'), function (btn) {
+        btn.onclick = function () {
+          var t = btn.getAttribute('data-wctype'); form.cardType = t;
+          if (t === 'kredit') { form.kind = 'bank'; form.allowNegative = true; form.subType = ''; }
+          else if (t === 'debit') { form.kind = 'bank'; form.subType = ''; }
+          else if (t === 'ewallet') { form.kind = 'ewallet'; form.subType = ''; }
+          else setSub(form.subType || 'paylater');
+          draw();
         };
+      });
+      Array.prototype.forEach.call(document.querySelectorAll('[data-wsub]'), function (btn) {
+        btn.onclick = function () { setSub(btn.getAttribute('data-wsub')); draw(); };
+      });
+      function syncName() {
+        var prevN = form.n;
+        form.n = [form.bank, form.prod].filter(function (x) { return x && String(x).trim(); }).join(' ').trim();
+        if (!form.cardLabel || form.cardLabel === prevN) form.cardLabel = form.n;
+        refreshLivePreview();
+      }
+      $('#wf-bank').oninput = function (e) { form.bank = e.target.value; if (form.prod == null) form.prod = bpv.prod; syncName(); };
+      $('#wf-prod').oninput = function (e) { form.prod = e.target.value; if (form.bank == null) form.bank = bpv.bank; syncName(); };
+      bindAmt($('#wf-curbal'), function (v) { liveTargetBal = v; refreshLivePreview(); });
+      if ($('#wf-limit')) bindAmt($('#wf-limit'), function (v) { form.limit = v; });
+      if ($('#wf-payfrom')) $('#wf-payfrom').onchange = function (e) { form.payFrom = e.target.value; };
+      if ($('#wf-due')) $('#wf-due').onchange = function (e) { form.dueDay = +e.target.value; };
+      if ($('#wf-bill')) $('#wf-bill').onchange = function (e) { form.billDay = +e.target.value; };
+      if ($('#wf-dun')) $('#wf-dun').onchange = function (e) { form.dunDays = +e.target.value; };
+      $('#wf-spend').onchange = function (e) { form.spend = e.target.checked; };
+      $('#wf-group').onchange = function (e) { form.group = e.target.value; };
+      if ($('#wf-shared')) $('#wf-shared').onchange = function (e) { form.sharedWith = e.target.value; };
+
+      if ($('#wf-cnum')) {
         $('#wf-cnum').oninput = function (e) {
           var d = e.target.value.replace(/\D/g, '').slice(0, 16);
           cardDet.num = d.replace(/(.{4})/g, '$1 ').trim();
-          e.target.value = cardDet.num;
+          e.target.value = cardDet.num; refreshLivePreview();
         };
         $('#wf-cexp').oninput = function (e) {
           var d = e.target.value.replace(/\D/g, '').slice(0, 4);
           cardDet.exp = d.length > 2 ? d.slice(0, 2) + '/' + d.slice(2) : d;
-          e.target.value = cardDet.exp;
+          e.target.value = cardDet.exp; refreshLivePreview();
         };
-        $('#wf-ccvv').oninput = function (e) { cardDet.cvv = e.target.value.replace(/\D/g, '').slice(0, 4); e.target.value = cardDet.cvv; };
-        Array.prototype.forEach.call(document.querySelectorAll('[data-wctype]'), function (btn) {
-          btn.onclick = function () { form.cardType = btn.getAttribute('data-wctype'); draw(); };
-        });
-        bindAmt($('#wf-curbal'), function (v) { liveTargetBal = v; });
-        $('#wf-inc').onchange = function (e) { form.includeTotal = e.target.checked; };
-        $('#wf-emg').onchange = function (e) { form.emergency = e.target.checked; };
-        $('#wf-neg').onchange = function (e) { form.allowNegative = e.target.checked; };
-        Array.prototype.forEach.call(document.querySelectorAll('[data-wkind]'), function (btn) {
-          btn.onclick = function () { form.kind = btn.getAttribute('data-wkind'); draw(); };
-        });
-      } else {
-        if ($('#wf-cardfile')) {
-          $('#wf-cardfile').onchange = function (e) {
-            if (e.target.files && e.target.files[0]) {
-              var fr = new FileReader();
-              fr.onload = function () {
-                rawCardImg = fr.result;
-                form.referenceArt = false;   // foto sendiri: isi penuh (cover), bukan mode desain referensi
-                form.tpl = '';               // foto custom tidak diganti aset template
-                cropZoom = 1.0; cropPanX = 0; cropPanY = 0;
-                renderCroppedCard(rawCardImg, cropZoom, cropPanX, cropPanY, function (croppedUrl) {
-                  form.img = croppedUrl;
-                  draw();
-                });
-              };
-              fr.readAsDataURL(e.target.files[0]);
-            }
-          };
-        }
-        if ($('#wf-rmcard')) $('#wf-rmcard').onclick = function () { form.img = ''; form.referenceArt = false; form.tpl = ''; rawCardImg = ''; draw(); };
-        if (tplReady) bindTpl();
-        if ($('#cr-zoom')) {
-          $('#cr-zoom').oninput = function (e) { cropZoom = (+e.target.value) / 100; updateCropPreview(); };
-          $('#cr-x').oninput = function (e) { cropPanX = +e.target.value; updateCropPreview(); };
-          $('#cr-y').oninput = function (e) { cropPanY = +e.target.value; updateCropPreview(); };
-        }
-        Array.prototype.forEach.call(document.querySelectorAll('[data-wlogo]'), function (btn) {
-          btn.onclick = function () { form.logoImg = ''; form.logoId = btn.getAttribute('data-wlogo'); draw(); };
-        });
-        if ($('#wf-logofile')) {
-          $('#wf-logofile').onchange = function (e) {
-            if (e.target.files && e.target.files[0]) {
-              compressImage(e.target.files[0], 140, 140, true, 0.85, function (dataUrl) {
-                form.logoImg = dataUrl;
-                draw();
-              });
-            }
-          };
-        }
-        if ($('#wf-rmlogo')) $('#wf-rmlogo').onclick = function () { form.logoImg = ''; draw(); };
-        Array.prototype.forEach.call(document.querySelectorAll('[data-wcol]'), function (btn) {
-          btn.onclick = function () { form.c = btn.getAttribute('data-wcol'); draw(); };
-        });
-        Array.prototype.forEach.call(document.querySelectorAll('[data-wtm]'), function (btn) {
-          btn.onclick = function () { form.textMode = btn.getAttribute('data-wtm'); draw(); };
-        });
-        $('#wf-sname').onchange = function (e) { form.showName = e.target.checked; draw(); };
-        if ($('#wf-clabel')) $('#wf-clabel').oninput = function (e) { form.cardLabel = e.target.value; refreshLivePreview(); };
-        $('#wf-slogo').onchange = function (e) { form.showLogo = e.target.checked; draw(); };
-        $('#wf-sholder').onchange = function (e) { form.showHolder = e.target.checked; draw(); };
-        if ($('#wf-holder')) $('#wf-holder').oninput = function (e) { form.holderName = e.target.value; refreshLivePreview(); };
-        $('#wf-sbrand').onchange = function (e) { form.showBrand = e.target.checked; draw(); };
-        Array.prototype.forEach.call(document.querySelectorAll('[data-wbal]'), function (btn) {
-          btn.onclick = function () { form.balPos = btn.getAttribute('data-wbal'); draw(); };
-        });
-        if ($('#wf-brand')) $('#wf-brand').oninput = function (e) { form.brandLabel = e.target.value; refreshLivePreview(); };
+        $('#wf-cacc').oninput = function (e) { cardDet.acc = e.target.value.replace(/\D/g, '').slice(0, 20); e.target.value = cardDet.acc; refreshLivePreview(); };
+        $('#wf-ccvv').oninput = function (e) { cardDet.cvv = e.target.value.replace(/\D/g, '').slice(0, 4); e.target.value = cardDet.cvv; refreshLivePreview(); };
       }
+      if ($('#wf-cardfile')) {
+        $('#wf-cardfile').onchange = function (e) {
+          if (e.target.files && e.target.files[0]) {
+            var fr = new FileReader();
+            fr.onload = function () {
+              rawCardImg = fr.result;
+              form.referenceArt = false; form.tpl = '';
+              cropZoom = 1.0; cropPanX = 0; cropPanY = 0;
+              renderCroppedCard(rawCardImg, cropZoom, cropPanX, cropPanY, function (croppedUrl) { form.img = croppedUrl; draw(); });
+            };
+            fr.readAsDataURL(e.target.files[0]);
+          }
+        };
+      }
+      if ($('#wf-rmcard')) $('#wf-rmcard').onclick = function () { form.img = ''; form.referenceArt = false; form.tpl = ''; rawCardImg = ''; draw(); };
+      if ($('#cr-zoom')) {
+        $('#cr-zoom').oninput = function (e) { cropZoom = (+e.target.value) / 100; updateCropPreview(); };
+        $('#cr-x').oninput = function (e) { cropPanX = +e.target.value; updateCropPreview(); };
+        $('#cr-y').oninput = function (e) { cropPanY = +e.target.value; updateCropPreview(); };
+      }
+      if (panel === 'desain') fillTpl();
 
       var delBtn = $('#wf-del');
       if (delBtn) {
@@ -5547,14 +5855,11 @@ window.cwFetch = function (url, opts, ms) {
         };
       }
 
-      if (!tplReady && !tplScheduled) {
-        tplScheduled = true;
-        setTimeout(function () { fillTpl(); }, 320);
-      }
       $('#wf-save').onclick = function () {
         var nameVal = (form.n || '').trim();
-        if (!nameVal) return toast('Nama dompet wajib diisi');
+        if (!nameVal) return toast('Isi nama bank atau produk dulu');
         form.n = nameVal;
+        if (!isCredit()) { delete form.limit; delete form.payFrom; delete form.dueDay; delete form.billDay; delete form.dunDays; }
         if (form.cardLabel == null) form.cardLabel = nameVal;
         if (form.holderName == null) form.holderName = (S.profile.name || '').toUpperCase();
         if (form.brandLabel == null) form.brandLabel = '';
@@ -5573,7 +5878,7 @@ window.cwFetch = function (url, opts, ms) {
         }
         try {
           var _id = w ? w.id : V.wsel;
-          if (cardDet.num || cardDet.exp || cardDet.cvv) localStorage.setItem('cw_carddet_' + _id, JSON.stringify(cardDet));
+          if (cardDet.num || cardDet.exp || cardDet.cvv || cardDet.acc) localStorage.setItem('cw_carddet_' + _id, JSON.stringify(cardDet));
           else localStorage.removeItem('cw_carddet_' + _id);
         } catch (e) {}
         save(); closeSheet(); render(); toast('Dompet tersimpan');
@@ -6648,28 +6953,66 @@ window.cwFetch = function (url, opts, ms) {
   /* ================= NOTIFICATIONS, EXPORT (PDF/CSV/JSON) & ABOUT ================= */
   function openNotifSettings() {
     var st = JSON.parse(JSON.stringify(S.settings));
-    openSheet(
-      '<div class="sh-h"><b>Notifikasi & Pengingat</b><button class="x" onclick="A.close()">✕</button></div>' +
-      '<label class="chk-row"><span>Tampilkan sambutan otomatis saat buka app</span><input id="ns-sp" type="checkbox"' + (st.splashAuto !== false ? ' checked' : '') + '></label>' +
-      '<label class="chk-row"><span>Aktifkan pengingat catat pengeluaran</span><input id="ns-on" type="checkbox"' + (st.reminderOn ? ' checked' : '') + '></label>' +
-      '<label>Jam pengingat harian</label>' +
-      '<input id="ns-tm" type="time" value="' + esc(st.reminderTime || '20:00') + '">' +
-      '<label>Pesan pengingat</label>' +
-      '<input id="ns-tx" maxlength="80" value="' + esc(st.reminderText || '') + '">' +
-      '<div class="btnrow"><button type="button" class="btn" id="ns-save">Simpan Pengaturan</button></div>' +
-      (window.ChaNative ? ChaNative.settingsHtml() : '')
-    );
-    try { if (window.ChaNative) ChaNative.bindSettings(); } catch (e) {}
-    $('#ns-save').onclick = function () {
-      st.splashAuto = $('#ns-sp').checked;
-      st.reminderOn = $('#ns-on').checked;
-      st.reminderTime = $('#ns-tm').value || '20:00';
-      st.reminderText = ($('#ns-tx').value || '').trim() || 'Jangan lupa catat pengeluaran hari ini ya!';
-      S.settings = st;
-      V.dismissedRem = false;
-      save(); closeSheet(); render(); toast('Pengaturan notifikasi disimpan');
-      try { if (window.ChaNative) ChaNative.onSettingsSaved(S.settings); } catch (e) {}
-    };
+    st.nt = st.nt || {};
+    st.nt.items = st.nt.items || {};
+    st.nt.custom = st.nt.custom || [];
+    var cfg = function () { return window.ChaNative && ChaNative._ntCfg ? ChaNative._ntCfg(st) : { on: true, items: [], custom: [] }; };
+    function draw() {
+      var c = cfg();
+      var rows = c.items.map(function (it) {
+        return '<div class="nt-row"><label class="nt-l"><input type="checkbox" data-nt-on="' + it.k + '"' + (it.on ? ' checked' : '') + '><span>' + esc(it.label) + '</span></label>' +
+          '<input type="time" class="nt-t" data-nt-t="' + it.k + '" value="' + esc(it.t.length === 4 ? '0' + it.t : it.t) + '"></div>';
+      }).join('');
+      var cust = c.custom.map(function (it, i) {
+        return '<div class="nt-cu"><div class="nt-row"><label class="nt-l"><input type="checkbox" data-nc-on="' + i + '"' + (it.on ? ' checked' : '') + '><span>Pengingat ' + (i + 1) + '</span></label>' +
+          '<input type="time" class="nt-t" data-nc-t="' + i + '" value="' + esc(it.t.length === 4 ? '0' + it.t : it.t) + '"></div>' +
+          '<input data-nc-title="' + i + '" maxlength="60" value="' + esc(it.title) + '" placeholder="Judul">' +
+          '<input data-nc-body="' + i + '" maxlength="140" style="margin-top:6px" value="' + esc(it.body) + '" placeholder="Isi pesan">' +
+          '<button type="button" class="btn danger sm" data-nc-del="' + i + '" style="margin-top:6px">Hapus</button></div>';
+      }).join('');
+      openSheet(
+        '<div class="sh-h"><b>Notifikasi & Pengingat</b><button class="x" onclick="A.close()">✕</button></div>' +
+        '<label class="chk-row"><span>Tampilkan sambutan otomatis saat buka app</span><input id="ns-sp" type="checkbox"' + (st.splashAuto !== false ? ' checked' : '') + '></label>' +
+        '<label>Pengingat buatanmu</label>' + cust +
+        '<button type="button" class="btn ghost full" id="nt-add" style="margin-top:10px">+ Tambah pengingat</button>' +
+        '<div class="btnrow"><button type="button" class="btn" id="ns-save">Simpan Pengaturan</button></div>' +
+        (window.ChaNative ? ChaNative.settingsHtml() : '')
+      );
+      try { if (window.ChaNative) ChaNative.bindSettings(); } catch (e) {}
+      $('#ns-sp').onchange = function (e) { st.splashAuto = e.target.checked; };
+      st.nt.on = true; st.nt.items = {};
+      Array.prototype.forEach.call(document.querySelectorAll('[data-nt-on]'), function (el) {
+        el.onchange = function () { var k = el.getAttribute('data-nt-on'); st.nt.items[k] = Object.assign(st.nt.items[k] || {}, { on: el.checked }); };
+      });
+      Array.prototype.forEach.call(document.querySelectorAll('[data-nt-t]'), function (el) {
+        el.onchange = function () { var k = el.getAttribute('data-nt-t'); if (el.value) st.nt.items[k] = Object.assign(st.nt.items[k] || {}, { t: el.value }); };
+      });
+      function cu(attr, key, ev) {
+        Array.prototype.forEach.call(document.querySelectorAll('[' + attr + ']'), function (el) {
+          el[ev] = function () { var i = +el.getAttribute(attr); if (st.nt.custom[i]) st.nt.custom[i][key] = key === 'on' ? el.checked : el.value; };
+        });
+      }
+      cu('data-nc-on', 'on', 'onchange'); cu('data-nc-t', 't', 'onchange'); cu('data-nc-title', 'title', 'oninput'); cu('data-nc-body', 'body', 'oninput');
+      Array.prototype.forEach.call(document.querySelectorAll('[data-nc-del]'), function (el) {
+        el.onclick = function () { st.nt.custom.splice(+el.getAttribute('data-nc-del'), 1); draw(); };
+      });
+      $('#nt-add').onclick = function () {
+        if (st.nt.custom.length >= 20) return toast('Maksimal 20 pengingat');
+        st.nt.custom.push({ t: '12:00', title: 'ChaWallet \u2022 Pengingat', body: '', on: true });
+        draw();
+      };
+      $('#ns-save').onclick = function () {
+        st.nt.custom = st.nt.custom.filter(function (x) { return (x.title || '').trim() || (x.body || '').trim(); });
+        var c2 = cfg();
+        st.reminderOn = c2.on;
+        st.reminderTime = (c2.items.filter(function (x) { return x.k === 'malam'; })[0] || { t: '20:30' }).t;
+        S.settings = st;
+        V.dismissedRem = false;
+        save(); closeSheet(); render(); toast('Pengaturan notifikasi disimpan');
+        try { if (window.ChaNative) ChaNative.onSettingsSaved(S.settings); } catch (e) {}
+      };
+    }
+    draw();
   }
 
   function downloadFile(content, filename, mimeType) {
@@ -9185,9 +9528,8 @@ window.cwFetch = function (url, opts, ms) {
     q: function (v) { V.q = v; V.lim = 50; $('#txl').innerHTML = txBlock(); },
     wtoggle: function () { V.wexp = !V.wexp; render(); },
     wcard: function (id) {
-      if (V.wexp) { V.wsel = id; V.wexp = false; render(); }
-      else if (V.wsel === id) walletForm(walletById(id));
-      else { V.wsel = id; render(); }
+      V.wsel = id; V.wexp = false; V.wpop = null; render();
+      openCardDetail(id);
     },
     addWalletHub: openAddWalletHub,
     pickWalletPreset: function (pid) {
@@ -10612,11 +10954,15 @@ window.cwFetch = function (url, opts, ms) {
       form.logoImg = '';
       form.textMode = 'light';
       form.cardLabel = b[1] + (!isPh && (p[1] === 'std' || p[1] === 'dark') ? '' : ' ' + tn[1]);
+      form.bank = b[1];
+      form.prod = (!isPh && (p[1] === 'std' || p[1] === 'dark')) ? '' : tn[1];
+      if (!form.n) form.n = form.cardLabel;
       return true;
     } catch (e) { return false; }
   }
   window.__cwTpl = {
     html: html, apply: apply,
+    brandName: function (id) { var b = brand(id); return b ? b[1] : ''; },
     setGrp: function (g) { sel.grp = g; var f = B.filter(function (x) { return x[5] === g; })[0]; if (f) sel.brand = f[0]; },
     setBrand: function (id) { sel.brand = id; }
   };

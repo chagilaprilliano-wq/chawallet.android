@@ -27,7 +27,7 @@
 <body>
 <div class="wrap">
   <h1>ChaWallet</h1>
-  <div class="muted">Kebijakan Privasi / Privacy Policy &middot; Terakhir diperbarui / Last updated: 19 Desember 2026 (19 December 2026)</div>
+  <div class="muted">Kebijakan Privasi / Privacy Policy &middot; Terakhir diperbarui / Last updated: 22 Desember 2026 (22 December 2026)</div>
   <div class="lang"><a href="#id">Bahasa Indonesia</a><a href="#en">English</a></div>
 
   <section id="id" class="card">
@@ -37,12 +37,14 @@
     <h2>1. Data yang disimpan di perangkatmu</h2>
     <p>Transaksi, dompet, kategori, anggaran, target tabungan, catatan, aset, catatan motor, foto bukti, dan pengaturan disimpan secara lokal di penyimpanan aplikasi (localStorage dan IndexedDB). Data ini tidak dikirim ke server kami. Jika kamu menghapus aplikasi atau data aplikasi, data lokal ikut terhapus kecuali kamu sudah membuat cadangan.</p>
 
+    <p><b>Detail kartu (opsional):</b> jika kamu mengisi nomor kartu, nomor rekening, masa berlaku, atau CVV pada fitur kartu, data itu disimpan hanya di penyimpanan lokal perangkatmu (tidak dienkripsi oleh aplikasi, tidak disinkronkan, dan tidak dikirim ke server mana pun). Data ini tidak ikut dalam file cadangan JSON. Isi hanya bila kamu nyaman menyimpannya di HP ini; kami menyarankan memakai kunci layar. Menghapus kartu atau aplikasi menghapus data tersebut.</p>
+
     <h2>2. Cadangan dan ekspor</h2>
     <p>Fitur ekspor (JSON, CSV, Excel, PDF) membuat file di perangkatmu lalu membuka menu bagikan Android. Kamu sendiri yang memilih tujuan file tersebut (misalnya Drive, WhatsApp, atau folder HP). Kami tidak menerima file itu.</p>
 
     <h2>3. Notifikasi</h2>
     <ul>
-      <li><b>Pengingat lokal:</b> dijadwalkan di perangkatmu untuk mengingatkan mencatat pengeluaran dan menjaga streak. Tidak membutuhkan internet dan tidak mengirim data apa pun.</li>
+      <li><b>Pengingat lokal:</b> dijadwalkan di perangkatmu (pagi, siang, malam, peringatan streak, backup mingguan, serta pengingat buatanmu sendiri) untuk mengingatkan mencatat pengeluaran dan menjaga streak. Tidak membutuhkan internet dan tidak mengirim data apa pun.</li>
       <li><b>Notifikasi online (opsional):</b> aplikasi dapat menerima pengumuman melalui Firebase Cloud Messaging (Google). Untuk itu aplikasi membuat <i>token perangkat</i> acak yang dipakai khusus untuk mengirim notifikasi. Token tidak berisi data keuanganmu. Kamu dapat mematikan notifikasi kapan saja lewat Pengaturan HP.</li>
     </ul>
 
@@ -59,8 +61,11 @@
       <li>Notifikasi (Android 13+): menampilkan pengingat dan pengumuman.</li>
       <li>Getar: umpan balik haptik dan notifikasi.</li>
       <li>Mulai ulang perangkat: memulihkan jadwal pengingat setelah HP restart.</li>
+      <li>Mikrofon: hanya untuk input suara dan mengobrol dengan Bunglon, saat kamu menekan tombol suara.</li>
+      <li>Kamera: hanya untuk memotret kartu atau struk, saat kamu memilihnya.</li>
+      <li>Foto dan media: untuk memilih gambar kartu atau bukti dari galeri.</li>
     </ul>
-    <p>Aplikasi <b>tidak</b> meminta akses lokasi, kontak, SMS, kamera, atau mikrofon. Foto bukti dipilih melalui pemilih file sistem Android.</p>
+    <p>Aplikasi <b>tidak</b> meminta akses lokasi, kontak, atau SMS. Izin mikrofon, kamera, dan foto diminta hanya saat fitur terkait dipakai, dan hasilnya diproses di perangkatmu kecuali kamu mengaktifkan asisten AI (lihat bagian 4).</p>
 
     <h2>6. Anak-anak</h2>
     <p>ChaWallet tidak ditujukan untuk anak di bawah 13 tahun dan tidak dengan sengaja mengumpulkan data dari mereka.</p>
@@ -84,12 +89,14 @@
     <h2>1. Data stored on your device</h2>
     <p>Transactions, wallets, categories, budgets, savings goals, notes, assets, vehicle logs, proof photos, and settings are stored locally in the app's storage (localStorage and IndexedDB). This data is not sent to our servers. Uninstalling the app or clearing its data removes it unless you made a backup.</p>
 
+    <p><b>Card details (optional):</b> if you enter a card number, account number, expiry date, or CVV in the card feature, it is stored only in your device's local storage (not encrypted by the app, not synced, and never sent to any server). It is not included in the JSON backup file. Enter it only if you are comfortable keeping it on this phone; we recommend a screen lock. Deleting the card or the app removes this data.</p>
+
     <h2>2. Backup and export</h2>
     <p>Export features (JSON, CSV, Excel, PDF) create a file on your device and open the Android share sheet. You choose where the file goes (for example Drive, WhatsApp, or a phone folder). We do not receive these files.</p>
 
     <h2>3. Notifications</h2>
     <ul>
-      <li><b>Local reminders:</b> scheduled on your device to remind you to log expenses and keep your streak. They need no internet and send no data.</li>
+      <li><b>Local reminders:</b> scheduled on your device (morning, afternoon, evening, streak warning, weekly backup, and reminders you create yourself) to remind you to log expenses and keep your streak. They need no internet and send no data.</li>
       <li><b>Online notifications (optional):</b> the app can receive announcements through Firebase Cloud Messaging (Google). For this, the app generates a random <i>device token</i> used only to deliver notifications. The token contains none of your financial data. You can turn notifications off anytime in your phone settings.</li>
     </ul>
 
@@ -106,8 +113,11 @@
       <li>Notifications (Android 13+): showing reminders and announcements.</li>
       <li>Vibration: haptic feedback and notifications.</li>
       <li>Boot completed: restoring reminder schedules after a phone restart.</li>
+      <li>Microphone: only for voice input and chatting with Bunglon, when you press the voice button.</li>
+      <li>Camera: only to photograph a card or receipt, when you choose to.</li>
+      <li>Photos and media: to pick card or proof images from your gallery.</li>
     </ul>
-    <p>The app does <b>not</b> request location, contacts, SMS, camera, or microphone access. Proof photos are chosen through the Android system file picker.</p>
+    <p>The app does <b>not</b> request location, contacts, or SMS access. Microphone, camera, and photo permissions are requested only when the related feature is used, and the results are processed on your device unless you enable the AI assistant (see section 4).</p>
 
     <h2>6. Children</h2>
     <p>ChaWallet is not directed to children under 13 and does not knowingly collect data from them.</p>

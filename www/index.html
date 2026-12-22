@@ -7,6 +7,7 @@
 <meta name="color-scheme" content="dark">
 <script src="cw-bridge.js"></script>
 <script src="cw-build.js"></script>
+<script src="cw-scan.js"></script>
 <title>chawallet v6.9</title>
 <link id="favicon" rel="icon" type="image/svg+xml" href="">
 <style>
@@ -905,7 +906,7 @@
     color: var(--ink);
     box-shadow: 0 4px 16px rgba(198, 244, 50, .35);
   }
-  #nav .fab svg { stroke-width: 2.6; width: 24px; height: 24px; }
+  #nav .fab svg { stroke-width: 2.1; width: 27px; height: 27px; color: #0d0d0d; }
 
   /* ================= BOTTOM SHEETS, LIGHTBOX & TOAST ================= */
   .sheet-bg {
@@ -2138,6 +2139,7 @@ window.cwFetch = function (url, opts, ms) {
   var ICON = {
     home: '<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
     wallet: '<path d="M3 7a2 2 0 0 1 2-2h13v4"/><path d="M3 7v11a2 2 0 0 0 2 2h15V9H5a2 2 0 0 1-2-2z"/><circle cx="16" cy="14.5" r="1.2"/>',
+    scan: '<path d="M7 3.5h10a1 1 0 0 1 1 1V20l-2-1.3-2 1.3-2-1.3-2 1.3-2-1.3L6 20V4.5a1 1 0 0 1 1-1z"/><path d="M9 8h6M9 15h4"/><path d="M2.5 11.5h19" stroke-width="2.4"/>',
     plus: '<path d="M12 5v14M5 12h14"/>',
     chart: '<path d="M4 20V11M10 20V4M16 20v-6M22 20H2"/>',
     more: '<rect x="4" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6"/>'
@@ -2197,6 +2199,7 @@ window.cwFetch = function (url, opts, ms) {
     trash: '<polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/>',
     info: '<circle cx="12" cy="12" r="9"/><path d="M12 16v-4"/><circle cx="12" cy="8.5" r="1" fill="currentColor" stroke="none"/>',
     user: '<circle cx="12" cy="8" r="4"/><path d="M4 20c0-3.5 3.6-6 8-6s8 2.5 8 6"/>',
+    scan: '<path d="M7 3.5h10a1 1 0 0 1 1 1V20l-2-1.3-2 1.3-2-1.3-2 1.3-2-1.3L6 20V4.5a1 1 0 0 1 1-1z"/><path d="M9 8h6M9 15h4"/><path d="M2.5 11.5h19" stroke-width="2.4"/>',
     plus: '<path d="M12 5v14M5 12h14"/>',
     swap: '<path d="M7 16V4m0 0L3 8m4-4l4 4"/><path d="M17 8v12m0 0l4-4m-4 4l-4-4"/>',
     edit: '<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>',
@@ -5146,12 +5149,12 @@ window.cwFetch = function (url, opts, ms) {
   function nav() {
     function b(id, label, icon, cls) {
       var active = (V.tab === id) || (id === 'more' && V.sub);
-      return '<button class="' + (cls || '') + (active ? ' on' : '') + '" onclick="' + (id === 'add' ? 'A.add()' : 'A.go(\'' + id + '\')') + '" aria-label="' + label + '"><svg viewBox="0 0 24 24">' + ICON[icon] + '</svg>' + (id === 'add' ? '' : (active ? '<span>' + label + '</span>' : '')) + '</button>';
+      return '<button class="' + (cls || '') + (active ? ' on' : '') + '" onclick="' + (id === 'add' ? 'A.scan()' : 'A.go(\'' + id + '\')') + '" aria-label="' + (id === 'add' ? 'Scan Struk' : label) + '"><svg viewBox="0 0 24 24">' + ICON[icon] + '</svg>' + (id === 'add' ? '' : (active ? '<span>' + label + '</span>' : '')) + '</button>';
     }
     $('#nav').innerHTML =
       b('home', 'Beranda', 'home') +
       b('wallets', 'Dompet', 'wallet') +
-      b('add', 'Catat', 'plus', 'fab') +
+      b('add', 'Catat', 'scan', 'fab') +
       b('rep', 'Laporan', 'chart') +
       b('more', 'Jelajah', 'more');
   }
@@ -5234,6 +5237,102 @@ window.cwFetch = function (url, opts, ms) {
   }
 
   /* ================= TRANSACTION DETAIL, CREATE, EDIT, DUPLICATE & DELETE ================= */
+  /* ================= SCAN STRUK (OCR lokal) ================= */
+  function scanDefaultWallet() {
+    var last = null;
+    S.txs.forEach(function (x) { if (x.t === 'out' && x.w && walletById(x.w) && (!last || String(x.d) > String(last.d))) last = x; });
+    if (last) return { id: last.w, why: 'dompet terakhir dipakai' };
+    var cash = S.wallets.filter(function (x) { return x.kind === 'tunai'; })[0];
+    if (cash) return { id: cash.id, why: 'dompet tunai' };
+    return S.wallets[0] ? { id: S.wallets[0].id, why: 'dompet pertama' } : { id: null, why: '' };
+  }
+  function openScan() {
+    if (!S.wallets.length) return toast('Tambah dompet dulu');
+    openSheet(
+      '<div class="sh-h"><b>Scan Struk</b><button class="x" onclick="A.close()">✕</button></div>' +
+      '<div style="display:flex;flex-direction:column;gap:10px">' +
+        '<label class="btn full" style="cursor:pointer;text-align:center">' + 'Ambil Foto Struk<input id="sc-cam" type="file" accept="image/*" capture="environment" hidden></label>' +
+        '<label class="btn ghost full" style="cursor:pointer;text-align:center">Pilih dari Galeri<input id="sc-gal" type="file" accept="image/*" hidden></label>' +
+        '<button type="button" class="btn ghost full" id="sc-man">Catat Manual</button>' +
+      '</div>' +
+      '<small style="display:block;margin-top:10px;white-space:normal">Dibaca langsung di HP (tanpa internet). Hasilnya diperiksa dulu sebelum disimpan.</small>'
+    );
+    function pick(e) { var f = e.target.files && e.target.files[0]; if (f) scanRun(f); }
+    $('#sc-cam').onchange = pick; $('#sc-gal').onchange = pick;
+    $('#sc-man').onclick = function () { closeSheet(); setTimeout(function () { openAdd(); }, 200); };
+  }
+  function scanRun(file) {
+    var cancelled = false;
+    openSheet(
+      '<div class="sh-h"><b>Membaca struk…</b></div>' +
+      '<div style="height:8px;border-radius:6px;background:var(--card2);overflow:hidden;margin:14px 0"><div id="sc-bar" style="height:100%;width:6%;background:var(--lime);transition:width .2s"></div></div>' +
+      '<small id="sc-st" style="display:block;white-space:normal">Menyiapkan mesin baca (pertama kali agak lama)…</small>' +
+      '<div class="btnrow"><button type="button" class="btn ghost" id="sc-cancel">Batal</button><button type="button" class="btn ghost" id="sc-man2">Catat Manual</button></div>'
+    );
+    function toManual() { cancelled = true; closeSheet(); setTimeout(function () { openAdd(); }, 200); }
+    $('#sc-cancel').onclick = function () { cancelled = true; closeSheet(); };
+    $('#sc-man2').onclick = toManual;
+    var t0 = Date.now();
+    window.CwScan.recognize(file, function (p) {
+      var bar = $('#sc-bar'), st = $('#sc-st');
+      if (bar) bar.style.width = Math.max(8, Math.round(p * 100)) + '%';
+      if (st) st.textContent = 'Membaca teks… ' + Math.round(p * 100) + '%';
+    }).then(function (text) {
+      if (cancelled) return;
+      scanResult(window.CwScan.parse(text, new Date()), file, text);
+    }, function (err) {
+      if (cancelled) return;
+      closeSheet();
+      toast('Struk gagal dibaca: ' + ((err && err.message) || 'coba lagi'));
+      setTimeout(function () { scanFail(); }, 250);
+    });
+  }
+  function scanFail() {
+    openSheet(
+      '<div class="sh-h"><b>Struk tidak terbaca</b><button class="x" onclick="A.close()">✕</button></div>' +
+      '<small style="display:block;white-space:normal;margin-bottom:12px">Coba foto ulang dengan cahaya cukup dan struk rata, atau catat manual.</small>' +
+      '<div class="btnrow"><button type="button" class="btn ghost" id="sc-retry">Foto Ulang</button><button type="button" class="btn" id="sc-man3">Catat Manual</button></div>'
+    );
+    $('#sc-retry').onclick = function () { openScan(); };
+    $('#sc-man3').onclick = function () { closeSheet(); setTimeout(function () { openAdd(); }, 200); };
+  }
+  function scanResult(r, file, rawText) {
+    var dw = scanDefaultWallet();
+    var chosen = r.amount || 0;
+    var chips = function () {
+      return (r.candidates.length ? r.candidates : []).map(function (v) {
+        return '<button type="button" class="chip ' + (v === chosen ? 'on' : '') + '" data-sc-amt="' + v + '">' + rp(v) + '</button>';
+      }).join('');
+    };
+    function draw() {
+      var dtxt = r.date ? r.date.replace('T', ' ') : 'tidak terbaca (pakai sekarang)';
+      var cat = r.cat ? (findParentCat('out', r.cat.c) || {}).n : '';
+      openSheet(
+        '<div class="sh-h"><b>Hasil Scan</b><button class="x" onclick="A.close()">✕</button></div>' +
+        '<div class="wf-grp"><div class="wf-r"><span>Nominal</span><b style="font-size:20px">' + (chosen ? rp(chosen) : '—') + '</b></div>' +
+        '<div class="wf-r"><span>Toko</span><b>' + esc(r.store || '—') + '</b></div>' +
+        '<div class="wf-r"><span>Tanggal</span><b>' + esc(dtxt) + '</b></div>' +
+        (cat ? '<div class="wf-r"><span>Kategori</span><b>' + esc(cat) + '</b></div>' : '') +
+        '<div class="wf-r"><span>Dompet</span><b>' + esc(dw.id ? wName(dw.id) : '—') + '</b></div></div>' +
+        '<small style="display:block;white-space:normal;margin:6px 0">Dompet: ' + esc(dw.why) + '. Bisa diganti di layar berikutnya.' + (r.strong ? '' : ' Nominal tidak ditemukan pasti, periksa dengan teliti.') + '</small>' +
+        (r.candidates.length > 1 ? '<label>Nominal lain yang terbaca</label><div class="chips" style="padding-bottom:6px">' + chips() + '</div>' : '') +
+        '<div class="btnrow"><button type="button" class="btn ghost" id="sc-man4">Catat Manual</button><button type="button" class="btn" id="sc-go">Lanjut, Periksa</button></div>'
+      );
+      Array.prototype.forEach.call(document.querySelectorAll('[data-sc-amt]'), function (b) {
+        b.onclick = function () { chosen = +b.getAttribute('data-sc-amt'); draw(); };
+      });
+      $('#sc-man4').onclick = function () { closeSheet(); setTimeout(function () { openAdd(); }, 200); };
+      $('#sc-go').onclick = function () {
+        var pre = { t: 'out', a: chosen || 0, desc: r.store || '', w: dw.id };
+        if (r.date) pre.d = r.date;
+        if (r.cat) { pre.c = r.cat.c; pre.sub = r.cat.sub; }
+        closeSheet();
+        setTimeout(function () { openAdd(null, pre); }, 200);
+      };
+    }
+    draw();
+  }
+
   function openAdd(id, pre) {
     var ex = id ? S.txs.filter(function (x) { return x.id === id; })[0] : null;
     var defaultW = S.wallets[0] ? S.wallets[0].id : null;
@@ -9533,6 +9632,7 @@ window.cwFetch = function (url, opts, ms) {
     setNoteQ: function (v) { V.noteQ = v; render(); },
     setNoteFilter: function (f) { V.noteFilter = f; render(); },
     noteForm: function (id) { openNoteForm(id || null); },
+    scan: function () { openScan(); },
     add: function (preType) { openAdd(null, preType ? { t: preType } : null); },
     walletAdd: function (t) { openAdd(null, { t: t, w: V.wsel }); },
     edit: function (id) { openAdd(id); },

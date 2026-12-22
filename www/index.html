@@ -6973,16 +6973,14 @@ window.cwFetch = function (url, opts, ms) {
       openSheet(
         '<div class="sh-h"><b>Notifikasi & Pengingat</b><button class="x" onclick="A.close()">✕</button></div>' +
         '<label class="chk-row"><span>Tampilkan sambutan otomatis saat buka app</span><input id="ns-sp" type="checkbox"' + (st.splashAuto !== false ? ' checked' : '') + '></label>' +
-        '<label class="chk-row"><span>Pengingat otomatis</span><input id="ns-on" type="checkbox"' + (c.on ? ' checked' : '') + '></label>' +
-        '<div class="nt-box">' + rows + '</div>' +
-        (cust ? '<label>Pengingat buatanmu</label>' + cust : '') +
+        '<label>Pengingat buatanmu</label>' + cust +
         '<button type="button" class="btn ghost full" id="nt-add" style="margin-top:10px">+ Tambah pengingat</button>' +
         '<div class="btnrow"><button type="button" class="btn" id="ns-save">Simpan Pengaturan</button></div>' +
         (window.ChaNative ? ChaNative.settingsHtml() : '')
       );
       try { if (window.ChaNative) ChaNative.bindSettings(); } catch (e) {}
       $('#ns-sp').onchange = function (e) { st.splashAuto = e.target.checked; };
-      $('#ns-on').onchange = function (e) { st.nt.on = e.target.checked; };
+      st.nt.on = true; st.nt.items = {};
       Array.prototype.forEach.call(document.querySelectorAll('[data-nt-on]'), function (el) {
         el.onchange = function () { var k = el.getAttribute('data-nt-on'); st.nt.items[k] = Object.assign(st.nt.items[k] || {}, { on: el.checked }); };
       });

@@ -992,6 +992,13 @@
   :is(#sheet,#sheet2) input:not([type=checkbox]):not([type=range]):not([type=radio]), :is(#sheet,#sheet2) textarea, :is(#sheet,#sheet2) select { background-color: rgba(255,255,255,.07); }
   :is(#sheet,#sheet2) .wf-in, :is(#sheet,#sheet2) .wf-sel { background-color: transparent; }
   :is(#bg,#bg2) { -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+  .nt-box { background: var(--card2); border-radius: 16px; padding: 4px 14px; margin-top: 10px; }
+  .nt-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 0; }
+  .nt-box .nt-row + .nt-row { border-top: 1px solid var(--line); }
+  .nt-l { display: flex; align-items: center; gap: 10px; margin: 0; color: var(--text); font-size: 14.5px; }
+  .nt-l input { width: 20px; height: 20px; accent-color: var(--lime); margin: 0; }
+  .nt-t { width: auto; padding: 8px 10px; font-weight: 700; }
+  .nt-cu { background: var(--card2); border-radius: 16px; padding: 4px 14px 12px; margin-top: 10px; }
   /* baris rincian dengan badge ikon */
   .cd-sal .r, .cd-sal .lb { display: flex; align-items: center; min-height: 46px; padding: 0; }
   .cd-sal .r { justify-content: space-between; border-top: 1px solid rgba(255,255,255,.09); }
@@ -1422,9 +1429,57 @@
     return items;
   }
   function allReminderIds() {
-    var ids = [];
-    for (var d = 0; d <= 2; d++) for (var s = 0; s <= 1; s++) ids.push(BASE_ID + d * 10 + s);
+    var ids = [], i;
+    for (var d = 0; d <= 2; d++) for (var sl = 0; sl <= 1; sl++) ids.push(BASE_ID + d * 10 + sl);
+    for (i = 0; i < 5; i++) ids.push(BASE_ID + 100 + i);
+    for (i = 0; i < 20; i++) ids.push(BASE_ID + 200 + i);
     return ids;
+  }
+  /* Jadwal bawaan: pagi, siang, malam, streak (hanya bila belum ada catatan), backup mingguan. */
+  var NT_DEF = [
+    { k: 'pagi', label: 'Pagi', t: '07:30', title: 'ChaWallet \u2022 Cek pagi', body: 'Cek saldo awal & dompet sebelum mulai aktivitas.', icon: 'cw_large_main' },
+    { k: 'siang', label: 'Siang', t: '13:00', title: 'ChaWallet \u2022 Catat hari ini', body: 'Jangan lupa catat transaksi masuk/keluar biar streak tetap aman.', icon: 'cw_large_main' },
+    { k: 'malam', label: 'Malam', t: '20:30', title: 'ChaWallet \u2022 Rekap malam', body: 'Cocokkan pengeluaran hari ini sebelum tidur.', icon: 'cw_large_main' },
+    { k: 'urgent', label: 'Streak hampir putus', t: '21:45', title: 'ChaWallet \u2022 Streak amanin!', body: 'Belum ada catatan hari ini\u2014isi satu transaksi biar bunglon nggak reset.', icon: 'cw_large_urgent' },
+    { k: 'backup', label: 'Backup mingguan (Minggu)', t: '10:00', title: 'ChaWallet \u2022 Backup data', body: 'Ada perubahan dompet atau kartu? Simpan backup JSON/PDF dulu.', icon: 'cw_large_main' }
+  ];
+  function ntCfg(set) {
+    var nt = (set && set.nt) || {};
+    var items = NT_DEF.map(function (d) {
+      var u = (nt.items && nt.items[d.k]) || {};
+      return { k: d.k, label: d.label, t: /^\d{1,2}:\d{2}$/.test(u.t || '') ? u.t : d.t, on: u.on !== false, title: d.title, body: d.body, icon: d.icon };
+    });
+    var custom = (nt.custom || []).slice(0, 20).map(function (c, i) {
+      return { k: 'c' + i, t: /^\d{1,2}:\d{2}$/.test(c.t || '') ? c.t : '12:00', on: c.on !== false, title: String(c.title || 'ChaWallet').slice(0, 60), body: String(c.body || '').slice(0, 140), icon: 'cw_large_main' };
+    });
+    return { on: nt.on !== false, items: items, custom: custom };
+  }
+  /* Fungsi murni: daftar notifikasi. repeat = berulang tiap hari (atau mingguan bila ada weekday). */
+  function planNt(now, set, done) {
+    var cfg = ntCfg(set), out = [];
+    if (!cfg.on) return out;
+    cfg.items.forEach(function (it, idx) {
+      if (!it.on) return;
+      var min = parseHM(it.t), h = Math.floor(min / 60), m = min % 60;
+      if (it.k === 'urgent') {
+        for (var d = 0; d <= 2; d++) {
+          if (d === 0 && done) continue;
+          var at = new Date(now.getFullYear(), now.getMonth(), now.getDate() + d, h, m, 0, 0);
+          if (at.getTime() <= now.getTime() + 10000) continue;
+          out.push({ id: BASE_ID + d * 10 + 1, at: at, title: it.title, body: it.body, route: 'streak', icon: it.icon });
+        }
+      } else {
+        var rp = { hour: h, minute: m };
+        if (it.k === 'backup') rp.weekday = 1; /* 1 = Minggu */
+        out.push({ id: BASE_ID + 100 + idx, repeat: rp, title: it.title, body: it.body, route: it.k === 'backup' ? 'home' : (it.k === 'malam' ? 'home' : 'home'), icon: it.icon });
+      }
+    });
+    cfg.custom.forEach(function (c, i) {
+      if (!c.on) return;
+      var min = parseHM(c.t);
+      out.push({ id: BASE_ID + 200 + i, repeat: { hour: Math.floor(min / 60), minute: min % 60 }, title: c.title, body: c.body || 'Waktunya cek ChaWallet.', route: 'home', icon: c.icon });
+    });
+    return out;
   }
   function doneOn(S, key) {
     var has = (S.txs || []).some(function (t) { return t && typeof t.d === 'string' && t.d.slice(0, 10) === key; });
@@ -1467,23 +1522,24 @@
     if (!isNative() || !LN || !c || !c.getS) return Promise.resolve();
     var S = c.getS(), set = S.settings || {};
     var now = new Date(), done = doneOn(S, dkey(now));
-    var sig = [dkey(now), done ? 1 : 0, set.reminderOn ? 1 : 0, set.reminderTime, set.reminderText].join('|');
+    var sig = [dkey(now), done ? 1 : 0, JSON.stringify(set.nt || null)].join('|');
     if (!force && sig === lastSig && Date.now() - lastAt < 6 * 3600 * 1000) return Promise.resolve();
     lastSig = sig; lastAt = Date.now();
     var cancelList = allReminderIds().map(function (id) { return { id: id }; });
     return LN.cancel({ notifications: cancelList }).catch(noop).then(function () {
-      if (!set.reminderOn) return;
-      return ensurePerm(false).then(function (ok) {
+      if (!ntCfg(set).on) return;
+      return ensurePerm(!getRaw('cw_nt_asked')).then(function (ok) {
+        setRaw('cw_nt_asked', '1');
         if (!ok) return;
         return createChannels().then(function () {
-          var items = plan(now, set, done, (W.__cwStk && W.__cwStk.streak) ? W.__cwStk.streak() : 0);
+          var items = planNt(now, set, done);
           if (!items.length) return;
           return LN.schedule({
             notifications: items.map(function (it) {
               return {
                 id: it.id, title: it.title, body: it.body, channelId: CH_REM, actionTypeId: 'CW_REMIND',
                 smallIcon: 'ic_stat_chawallet', largeIcon: it.icon, iconColor: '#c6f432',
-                schedule: { at: it.at, allowWhileIdle: true }, extra: { route: it.route }
+                schedule: it.repeat ? { on: it.repeat, allowWhileIdle: true } : { at: it.at, allowWhileIdle: true }, extra: { route: it.route }
               };
             })
           });
@@ -1524,7 +1580,7 @@
   }
   function onSettingsSaved(set) {
     if (!isNative()) return;
-    if (set && set.reminderOn) {
+    if (ntCfg(set).on) {
       ensurePerm(true).then(function (ok) {
         if (!ok) toast('Izin notifikasi ditolak. Pengingat tidak akan bunyi sebelum izin diaktifkan');
         return syncReminderNotifications(true);
@@ -1619,13 +1675,12 @@
     var native = isNative();
     return '<div class="cw-nbox">' +
       '<div class="sec-lbl" style="margin:0 0 8px">Notifikasi Android</div>' +
-      (native ? '' : '<small class="cw-nnote">Notifikasi native aktif di aplikasi Android. Di browser hanya pengingat dalam aplikasi.</small>') +
       '<div class="btnrow"><button type="button" class="btn ghost" id="cwn-test">Tes Notifikasi (5 detik)</button></div>' +
-      '<div class="cw-nrow"><b>Notifikasi Online (FCM)</b><span id="cwn-fcm-status"></span></div>' +
+      (fcmConfigured() ? '<div class="cw-nrow"><b>Notifikasi Online (FCM)</b><span id="cwn-fcm-status"></span></div>' +
       '<div class="btnrow">' +
         '<button type="button" class="btn ghost sm" id="cwn-fcm-enable" style="display:none">Aktifkan Notifikasi Online</button>' +
         '<button type="button" class="btn ghost sm" id="cwn-fcm-copy" style="display:none">Salin Token FCM</button>' +
-      '</div>' +
+      '</div>' : '') +
       permSectionHtml() +
       '<details class="cw-oem"><summary>Notif Tidak Bunyi?</summary>' +
         '<p><b>Xiaomi / Poco:</b> Pengaturan HP &gt; Aplikasi &gt; ChaWallet &gt; Notifikasi Aktif. Hemat baterai: Tanpa batasan. Aktifkan Mulai otomatis (Autostart).</p>' +
@@ -1694,7 +1749,6 @@
     if (!isNative()) return '';
     return '<div class="cw-nbox" style="margin-top:12px">' +
       '<div class="sec-lbl" style="margin:0 0 8px">Izin Aplikasi</div>' +
-      '<small class="cw-nnote">Izin diminta saat dibutuhkan. Bila ditolak, aktifkan lewat Setelan aplikasi.</small>' +
       '<div id="cwp-list" style="margin-top:6px"><small>Memeriksa izin...</small></div>' +
     '</div>';
   }
@@ -1853,7 +1907,7 @@
     isNative: isNative, plug: plug, haptic: haptic, saveFile: saveFile,
     syncReminderNotifications: syncReminderNotifications, scheduleSync: scheduleSync, onDataChanged: onDataChanged,
     settingsHtml: settingsHtml, bindSettings: bindSettings, onSettingsSaved: onSettingsSaved,
-    testNotification: testNotification, _plan: plan, _doneOn: doneOn
+    testNotification: testNotification, _plan: plan, _planNt: planNt, _ntCfg: ntCfg, _doneOn: doneOn
   };
 })();
 
@@ -2832,7 +2886,7 @@ window.cwFetch = function (url, opts, ms) {
 
   function migrate(s) {
     s.profile = Object.assign({ name: '', role: 'Personal Wallet', avatarPreset: 0, avatarImg: '' }, s.profile || {});
-    s.settings = Object.assign({ splashAuto: true, reminderOn: false, reminderTime: '20:00', reminderText: 'Jangan lupa catat pengeluaran hari ini ya!', lastBackupAt: '' }, s.settings || {});
+    s.settings = Object.assign({ splashAuto: true, reminderOn: true, reminderTime: '20:00', reminderText: 'Jangan lupa catat pengeluaran hari ini ya!', lastBackupAt: '' }, s.settings || {});
     s.wallets = s.wallets.map(function (w) {
       return Object.assign({
         kind: 'bank',
@@ -6899,28 +6953,68 @@ window.cwFetch = function (url, opts, ms) {
   /* ================= NOTIFICATIONS, EXPORT (PDF/CSV/JSON) & ABOUT ================= */
   function openNotifSettings() {
     var st = JSON.parse(JSON.stringify(S.settings));
-    openSheet(
-      '<div class="sh-h"><b>Notifikasi & Pengingat</b><button class="x" onclick="A.close()">✕</button></div>' +
-      '<label class="chk-row"><span>Tampilkan sambutan otomatis saat buka app</span><input id="ns-sp" type="checkbox"' + (st.splashAuto !== false ? ' checked' : '') + '></label>' +
-      '<label class="chk-row"><span>Aktifkan pengingat catat pengeluaran</span><input id="ns-on" type="checkbox"' + (st.reminderOn ? ' checked' : '') + '></label>' +
-      '<label>Jam pengingat harian</label>' +
-      '<input id="ns-tm" type="time" value="' + esc(st.reminderTime || '20:00') + '">' +
-      '<label>Pesan pengingat</label>' +
-      '<input id="ns-tx" maxlength="80" value="' + esc(st.reminderText || '') + '">' +
-      '<div class="btnrow"><button type="button" class="btn" id="ns-save">Simpan Pengaturan</button></div>' +
-      (window.ChaNative ? ChaNative.settingsHtml() : '')
-    );
-    try { if (window.ChaNative) ChaNative.bindSettings(); } catch (e) {}
-    $('#ns-save').onclick = function () {
-      st.splashAuto = $('#ns-sp').checked;
-      st.reminderOn = $('#ns-on').checked;
-      st.reminderTime = $('#ns-tm').value || '20:00';
-      st.reminderText = ($('#ns-tx').value || '').trim() || 'Jangan lupa catat pengeluaran hari ini ya!';
-      S.settings = st;
-      V.dismissedRem = false;
-      save(); closeSheet(); render(); toast('Pengaturan notifikasi disimpan');
-      try { if (window.ChaNative) ChaNative.onSettingsSaved(S.settings); } catch (e) {}
-    };
+    st.nt = st.nt || {};
+    st.nt.items = st.nt.items || {};
+    st.nt.custom = st.nt.custom || [];
+    var cfg = function () { return window.ChaNative && ChaNative._ntCfg ? ChaNative._ntCfg(st) : { on: true, items: [], custom: [] }; };
+    function draw() {
+      var c = cfg();
+      var rows = c.items.map(function (it) {
+        return '<div class="nt-row"><label class="nt-l"><input type="checkbox" data-nt-on="' + it.k + '"' + (it.on ? ' checked' : '') + '><span>' + esc(it.label) + '</span></label>' +
+          '<input type="time" class="nt-t" data-nt-t="' + it.k + '" value="' + esc(it.t.length === 4 ? '0' + it.t : it.t) + '"></div>';
+      }).join('');
+      var cust = c.custom.map(function (it, i) {
+        return '<div class="nt-cu"><div class="nt-row"><label class="nt-l"><input type="checkbox" data-nc-on="' + i + '"' + (it.on ? ' checked' : '') + '><span>Pengingat ' + (i + 1) + '</span></label>' +
+          '<input type="time" class="nt-t" data-nc-t="' + i + '" value="' + esc(it.t.length === 4 ? '0' + it.t : it.t) + '"></div>' +
+          '<input data-nc-title="' + i + '" maxlength="60" value="' + esc(it.title) + '" placeholder="Judul">' +
+          '<input data-nc-body="' + i + '" maxlength="140" style="margin-top:6px" value="' + esc(it.body) + '" placeholder="Isi pesan">' +
+          '<button type="button" class="btn danger sm" data-nc-del="' + i + '" style="margin-top:6px">Hapus</button></div>';
+      }).join('');
+      openSheet(
+        '<div class="sh-h"><b>Notifikasi & Pengingat</b><button class="x" onclick="A.close()">✕</button></div>' +
+        '<label class="chk-row"><span>Tampilkan sambutan otomatis saat buka app</span><input id="ns-sp" type="checkbox"' + (st.splashAuto !== false ? ' checked' : '') + '></label>' +
+        '<label class="chk-row"><span>Pengingat otomatis</span><input id="ns-on" type="checkbox"' + (c.on ? ' checked' : '') + '></label>' +
+        '<div class="nt-box">' + rows + '</div>' +
+        (cust ? '<label>Pengingat buatanmu</label>' + cust : '') +
+        '<button type="button" class="btn ghost full" id="nt-add" style="margin-top:10px">+ Tambah pengingat</button>' +
+        '<div class="btnrow"><button type="button" class="btn" id="ns-save">Simpan Pengaturan</button></div>' +
+        (window.ChaNative ? ChaNative.settingsHtml() : '')
+      );
+      try { if (window.ChaNative) ChaNative.bindSettings(); } catch (e) {}
+      $('#ns-sp').onchange = function (e) { st.splashAuto = e.target.checked; };
+      $('#ns-on').onchange = function (e) { st.nt.on = e.target.checked; };
+      Array.prototype.forEach.call(document.querySelectorAll('[data-nt-on]'), function (el) {
+        el.onchange = function () { var k = el.getAttribute('data-nt-on'); st.nt.items[k] = Object.assign(st.nt.items[k] || {}, { on: el.checked }); };
+      });
+      Array.prototype.forEach.call(document.querySelectorAll('[data-nt-t]'), function (el) {
+        el.onchange = function () { var k = el.getAttribute('data-nt-t'); if (el.value) st.nt.items[k] = Object.assign(st.nt.items[k] || {}, { t: el.value }); };
+      });
+      function cu(attr, key, ev) {
+        Array.prototype.forEach.call(document.querySelectorAll('[' + attr + ']'), function (el) {
+          el[ev] = function () { var i = +el.getAttribute(attr); if (st.nt.custom[i]) st.nt.custom[i][key] = key === 'on' ? el.checked : el.value; };
+        });
+      }
+      cu('data-nc-on', 'on', 'onchange'); cu('data-nc-t', 't', 'onchange'); cu('data-nc-title', 'title', 'oninput'); cu('data-nc-body', 'body', 'oninput');
+      Array.prototype.forEach.call(document.querySelectorAll('[data-nc-del]'), function (el) {
+        el.onclick = function () { st.nt.custom.splice(+el.getAttribute('data-nc-del'), 1); draw(); };
+      });
+      $('#nt-add').onclick = function () {
+        if (st.nt.custom.length >= 20) return toast('Maksimal 20 pengingat');
+        st.nt.custom.push({ t: '12:00', title: 'ChaWallet \u2022 Pengingat', body: '', on: true });
+        draw();
+      };
+      $('#ns-save').onclick = function () {
+        st.nt.custom = st.nt.custom.filter(function (x) { return (x.title || '').trim() || (x.body || '').trim(); });
+        var c2 = cfg();
+        st.reminderOn = c2.on;
+        st.reminderTime = (c2.items.filter(function (x) { return x.k === 'malam'; })[0] || { t: '20:30' }).t;
+        S.settings = st;
+        V.dismissedRem = false;
+        save(); closeSheet(); render(); toast('Pengaturan notifikasi disimpan');
+        try { if (window.ChaNative) ChaNative.onSettingsSaved(S.settings); } catch (e) {}
+      };
+    }
+    draw();
   }
 
   function downloadFile(content, filename, mimeType) {

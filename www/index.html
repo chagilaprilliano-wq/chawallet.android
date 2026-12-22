@@ -537,6 +537,8 @@
   .wf-pill { border: 1px solid var(--line); background: var(--card2); color: var(--text); padding: 9px 15px; border-radius: 999px; font-weight: 600; font-size: 13.5px; cursor: pointer; display: inline-flex; align-items: center; gap: 7px; }
   .wf-pill.sm { padding: 6px 12px; font-size: 12.5px; }
   .wf-pill.on { background: var(--text); color: #111; border-color: var(--text); }
+  .wf-ic { flex: 0 0 20px; display: block; }
+  :is(#sheet,#sheet2) .wc-cap, :is(#sheet,#sheet2) .wc-bal-cap { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(0,0,0,.5); }
   .wf-dot { width: 14px; height: 14px; border-radius: 50%; display: inline-block; border: 1px solid rgba(255,255,255,.35); }
   .wf-panel { background: var(--card2); border-radius: 16px; padding: 12px; margin-top: 10px; }
   .wf-grp { background: var(--card2); border-radius: 16px; padding: 2px 14px; margin-top: 10px; }
@@ -553,9 +555,9 @@
 
   /* ===== Efek kaca (glass) untuk detail kartu & form kartu ===== */
   :is(#bg,#bg2) { background: rgba(0, 0, 0, .38); }
-  :is(#sheet,#sheet2) { background: rgba(22, 22, 22, .62); -webkit-backdrop-filter: blur(24px) saturate(1.25); backdrop-filter: blur(24px) saturate(1.25); border-top: 1px solid rgba(255,255,255,.12); }
-  :is(#sheet,#sheet2) .cd-sal, :is(#sheet,#sheet2) .wf-grp, :is(#sheet,#sheet2) .wf-panel, :is(#sheet,#sheet2) .chk-row, :is(#sheet,#sheet2) .card { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.10); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
-  :is(#sheet,#sheet2) .wf-hd { background: rgba(22,22,22,.35); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+  :is(#sheet,#sheet2) { background: rgba(22, 22, 22, .62); -webkit-backdrop-filter: blur(24px) saturate(1.25); backdrop-filter: blur(24px) saturate(1.25); border-top: 1px solid rgba(255,255,255,.12); transform: translateZ(0); -webkit-backface-visibility: hidden; backface-visibility: hidden; }
+  :is(#sheet,#sheet2) .cd-sal, :is(#sheet,#sheet2) .wf-grp, :is(#sheet,#sheet2) .wf-panel, :is(#sheet,#sheet2) .chk-row, :is(#sheet,#sheet2) .card { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.10); }
+  :is(#sheet,#sheet2) .wf-hd { background: rgba(22,22,22,.78); }
   :is(#sheet,#sheet2) .cd-bar { background: linear-gradient(to top, rgba(22,22,22,.55) 60%, rgba(22,22,22,0)); }
   :is(#sheet,#sheet2) .wf-pill, :is(#sheet,#sheet2) .cd-ic, :is(#sheet,#sheet2) .wf-rb:not(.ok) { background: rgba(255,255,255,.08); }
   :is(#sheet,#sheet2) .wf-pill.on { background: var(--text); }
@@ -991,7 +993,6 @@
   #toast.show { opacity: 1; }
   :is(#sheet,#sheet2) input:not([type=checkbox]):not([type=range]):not([type=radio]), :is(#sheet,#sheet2) textarea, :is(#sheet,#sheet2) select { background-color: rgba(255,255,255,.07); }
   :is(#sheet,#sheet2) .wf-in, :is(#sheet,#sheet2) .wf-sel { background-color: transparent; }
-  :is(#bg,#bg2) { -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
   .nt-box { background: var(--card2); border-radius: 16px; padding: 4px 14px; margin-top: 10px; }
   .nt-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 0; }
   .nt-box .nt-row + .nt-row { border-top: 1px solid var(--line); }
@@ -3709,7 +3710,7 @@ window.cwFetch = function (url, opts, ms) {
     var fullCard = !!(opts.full || opts.staticMode);
     if (balPos !== 'hide' && !fullCard) balPos = 'tr';
     var showName = w.showName !== false;
-    var showLogo = w.showLogo !== false;
+    var showLogo = w.showLogo !== false && w.kind !== 'tunai';
     var showHolder = w.showHolder !== false;
     var showBrand = w.showBrand !== false;
 
@@ -5656,6 +5657,7 @@ window.cwFetch = function (url, opts, ms) {
     function refreshLivePreview() {
       var prevWrap = $('#wf-livecard');
       if (prevWrap) {
+        prevWrap.style.minHeight = prevWrap.offsetHeight + 'px';
         var wasFlip = !!prevWrap.querySelector('.flipc.flipped'), wasRev = !!prevWrap.querySelector('.flipc-b.rev');
         prevWrap.innerHTML = flipCardHtml(form, liveTargetBal, cardDet);
         var fc = prevWrap.querySelector('.flipc');
@@ -5664,11 +5666,20 @@ window.cwFetch = function (url, opts, ms) {
       }
     }
 
+    var cropSeq = 0, cropRaf = 0;
     function updateCropPreview() {
       if (!rawCardImg) return;
-      renderCroppedCard(rawCardImg, cropZoom, cropPanX, cropPanY, function (croppedUrl) {
-        form.img = croppedUrl;
-        refreshLivePreview();
+      if (cropRaf) return;                       /* satu render per frame, tidak menumpuk saat slider digeser */
+      cropRaf = requestAnimationFrame(function () {
+        cropRaf = 0;
+        var my = ++cropSeq;
+        renderCroppedCard(rawCardImg, cropZoom, cropPanX, cropPanY, function (croppedUrl) {
+          if (my !== cropSeq) return;            /* hasil lama dibuang */
+          var im = new Image();
+          var apply = function () { if (my !== cropSeq) return; form.img = croppedUrl; refreshLivePreview(); };
+          im.onload = apply; im.onerror = apply;
+          im.src = croppedUrl;                   /* decode dulu, baru ganti DOM => tidak kedip */
+        });
       });
     }
 
@@ -5676,6 +5687,8 @@ window.cwFetch = function (url, opts, ms) {
     try { var _cd = JSON.parse(localStorage.getItem('cw_carddet_' + (w ? w.id : '')) || 'null'); if (w && _cd) cardDet = { num: _cd.num || '', exp: _cd.exp || '', cvv: _cd.cvv || '', acc: _cd.acc || '' }; } catch (e) {}
     openBox.det = !!(cardDet.num || cardDet.exp || cardDet.cvv || cardDet.acc);
 
+    var WF_IC_DESAIN = '<svg class="wf-ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="8" width="16" height="11" rx="2.5"/><path d="M5.5 5h15a1.5 1.5 0 0 1 1.5 1.5V16"/><path d="M2.5 12h16"/></svg>';
+    var WF_IC_FOTO = '<svg class="wf-ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3.5" width="18" height="17" rx="3"/><circle cx="9" cy="9.5" r="1.8"/><path d="M3.5 17l5-4.5 4 3.5 3-2.5 5 4"/></svg>';
     function isCredit() { return form.cardType === 'kredit' || (form.cardType === 'lain' && (form.subType === 'paylater' || form.subType === 'pinjaman')); }
     function setSub(sb) { form.subType = sb; form.kind = sb === 'tunai' ? 'tunai' : 'paylater'; if (sb !== 'tunai') form.allowNegative = true; }
     function numSel(id, cur, from, to, suffix) {
@@ -5749,8 +5762,8 @@ window.cwFetch = function (url, opts, ms) {
         '<div class="wf-hd"><button type="button" class="wf-rb" onclick="A.close()" aria-label="Tutup">✕</button><b>' + (w ? 'Ubah Kartu' : 'Tambah Kartu') + '</b><button type="button" class="wf-rb ok" id="wf-save" aria-label="Simpan">✓</button></div>' +
         '<div id="wf-livecard">' + flipCardHtml(form, liveTargetBal, cardDet) + '</div>' +
         '<div class="wf-pills wf-bar">' +
-          '<button type="button" class="wf-pill' + (panel === 'desain' ? ' on' : '') + '" data-wpanel="desain">▭ Desain</button>' +
-          '<button type="button" class="wf-pill' + (panel === 'foto' ? ' on' : '') + '" data-wpanel="foto">🖼 Foto</button>' +
+          '<button type="button" class="wf-pill' + (panel === 'desain' ? ' on' : '') + '" data-wpanel="desain">' + WF_IC_DESAIN + 'Desain</button>' +
+          '<button type="button" class="wf-pill' + (panel === 'foto' ? ' on' : '') + '" data-wpanel="foto">' + WF_IC_FOTO + 'Foto</button>' +
         '</div>' + panelHtml +
         '<div class="wf-grp" style="margin-top:14px">' +
           '<div class="wf-r"><span>' + (ewl ? 'Penyedia' : 'Bank') + '</span><input id="wf-bank" class="wf-in" maxlength="24" value="' + esc(bpv.bank) + '" placeholder="' + (ewl ? 'mis. DANA' : 'mis. BCA') + '"></div>' +

@@ -550,6 +550,16 @@
   .wf-dashbtn { border: 1px dashed var(--muted); background: transparent; color: var(--text); padding: 8px 14px; border-radius: 999px; font-size: 13px; font-weight: 600; cursor: pointer; }
   .wf-dashbtn.on { border-color: var(--lime); color: var(--lime); }
 
+
+  /* ===== Efek kaca (glass) untuk detail kartu & form kartu ===== */
+  #bg.glassbg { background: rgba(0, 0, 0, .38); }
+  #sheet.glass { background: rgba(22, 22, 22, .52); -webkit-backdrop-filter: blur(24px) saturate(1.25); backdrop-filter: blur(24px) saturate(1.25); border-top: 1px solid rgba(255,255,255,.12); }
+  #sheet.glass .cd-sal, #sheet.glass .wf-grp, #sheet.glass .wf-panel, #sheet.glass .chk-row, #sheet.glass .card { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.10); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+  #sheet.glass .wf-hd { background: rgba(22,22,22,.35); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+  #sheet.glass .cd-bar { background: linear-gradient(to top, rgba(22,22,22,.55) 60%, rgba(22,22,22,0)); }
+  #sheet.glass .wf-pill, #sheet.glass .cd-ic, #sheet.glass .wf-rb:not(.ok) { background: rgba(255,255,255,.08); }
+  #sheet.glass .wf-pill.on { background: var(--text); }
+  #sheet.glass .flipc, #sheet.glass .wc-prev { background: transparent; }
   /* Sheet detail kartu */
   .cd-top { display: flex; flex-direction: column; align-items: center; touch-action: none; }
   .cd-handle { width: 44px; height: 5px; border-radius: 3px; background: rgba(255,255,255,.28); margin: 0 0 12px; }
@@ -979,6 +989,14 @@
     box-shadow: 0 6px 20px rgba(0, 0, 0, 0.6);
   }
   #toast.show { opacity: 1; }
+  /* baris rincian dengan badge ikon */
+  .cd-sal .r, .cd-sal .lb { display: flex; align-items: center; min-height: 46px; padding: 0; }
+  .cd-sal .r { justify-content: space-between; border-top: 1px solid rgba(255,255,255,.09); }
+  .cd-sal .r > span, .cd-sal .lb { display: inline-flex; align-items: center; gap: 12px; }
+  .cd-sal .lb { min-height: 32px; }
+  .cd-sal .rb { width: 30px; height: 30px; flex: 0 0 30px; border-radius: 9px; background: rgba(255,255,255,.09); border: 1px solid rgba(255,255,255,.08); display: inline-flex; align-items: center; justify-content: center; }
+  .cd-sal .rb svg { display: block; }
+  .cd-sal .r b { text-align: right; }
 </style>
 
 <style id="cw-uniform-header-v72">
@@ -3231,6 +3249,7 @@ window.cwFetch = function (url, opts, ms) {
   var shOpen = false;
   var sh2Open = false;
   function openSheet(html) {
+    $('#sheet').classList.remove('glass'); $('#bg').classList.remove('glassbg');
     var wasOpen = shOpen && !$('#bg').classList.contains('hidden');
     var previousScroll = wasOpen ? $('#sheet').scrollTop : 0;
     $('#sheet').innerHTML = html;
@@ -3768,12 +3787,13 @@ window.cwFetch = function (url, opts, ms) {
         '<div class="cd-nav"><button type="button" class="cd-ic" onclick="A.close()" aria-label="Kembali">‹</button>' +
         '<button type="button" class="cd-ic" id="cd-more" aria-label="Menu">⋯</button></div></div>' +
       flipCardHtml(w, undefined, getCardDet(w.id)) +
-      '<div class="cd-sal"><div class="lb">Saldo</div><div class="big2"><span>' + rp(bal(w)) + '</span><button type="button" class="ed" onclick="A.setBalSheet(\'' + w.id + '\')" aria-label="Atur saldo">' + svgIcon('edit', 18, 'var(--text)') + '</button></div>' +
-        '<hr><div class="r"><span>Awal bulan</span><b>' + rp(st.start) + '</b></div><div class="r"><span>Uang masuk</span><b>' + rp(st.inc) + '</b></div><div class="r"><span>Terpakai bulan ini</span><b>' + rp(st.out) + '</b></div></div>' +
+      '<div class="cd-sal"><div class="lb"><i class="rb">' + svgIcon('wallet', 16, 'var(--text)') + '</i>Saldo</div><div class="big2"><span>' + rp(bal(w)) + '</span><button type="button" class="ed" onclick="A.setBalSheet(\'' + w.id + '\')" aria-label="Atur saldo">' + svgIcon('edit', 18, 'var(--text)') + '</button></div>' +
+        '<div class="r"><span><i class="rb">' + svgIcon('piggy', 16, 'var(--text)') + '</i>Awal bulan</span><b>' + rp(st.start) + '</b></div><div class="r"><span><i class="rb">' + svgIcon('plus', 16, 'var(--lime)') + '</i>Uang masuk</span><b>' + rp(st.inc) + '</b></div><div class="r"><span><i class="rb">' + svgIcon('creditcard', 16, 'var(--text)') + '</i>Terpakai bulan ini</span><b>' + rp(st.out) + '</b></div></div>' +
       '<div class="card" style="margin-top:14px">' + (list.length ? txList(list) : '<div class="empty" style="padding:14px 0">Belum ada transaksi</div>') + '</div>' +
       '<div class="cd-bar" id="cd-bar"><button type="button" class="cd-tf" onclick="A.walletAdd(\'tf\')">→ &nbsp;Transfer</button><button type="button" class="cd-plus" id="cd-plus" aria-label="Aksi cepat">+</button></div>'
     );
     var sh = $('#sheet'), top = $('#cd-top');
+    sh.classList.add('glass'); $('#bg').classList.add('glassbg');
     $('#cd-more').onclick = function (e) {
       e.stopPropagation();
       var old = $('#cd-menu'); if (old) return old.remove();
@@ -5621,14 +5641,7 @@ window.cwFetch = function (url, opts, ms) {
       }).join('') + '</div>' : '';
 
       var panelHtml = '';
-      if (panel === 'warna') {
-        panelHtml = '<div class="wf-panel"><div class="colors">' + COLORS.map(function (col, i) {
-          return '<button type="button" class="cc ' + (form.c === col ? 'on' : '') + '" style="background:' + col + '" data-wcol="' + col + '"></button>';
-        }).join('') + '</div><label>Warna teks</label><div class="seg" style="margin-bottom:0">' +
-        [['auto', 'Otomatis'], ['light', 'Terang'], ['dark', 'Gelap']].map(function (tm) {
-          return '<button type="button" class="' + (form.textMode === tm[0] ? 'on' : '') + '" data-wtm="' + tm[0] + '">' + tm[1] + '</button>';
-        }).join('') + '</div></div>';
-      } else if (panel === 'desain') {
+      if (panel === 'desain') {
         panelHtml = '<div class="wf-panel"><div id="wf-tplbox" style="min-height:260px"></div></div>';
       } else if (panel === 'foto') {
         var cropControls = rawCardImg ?
@@ -5681,7 +5694,6 @@ window.cwFetch = function (url, opts, ms) {
         '<div class="wf-hd"><button type="button" class="wf-rb" onclick="A.close()" aria-label="Tutup">✕</button><b>' + (w ? 'Ubah Kartu' : 'Tambah Kartu') + '</b><button type="button" class="wf-rb ok" id="wf-save" aria-label="Simpan">✓</button></div>' +
         '<div id="wf-livecard">' + flipCardHtml(form, liveTargetBal, cardDet) + '</div>' +
         '<div class="wf-pills wf-bar">' +
-          '<button type="button" class="wf-pill' + (panel === 'warna' ? ' on' : '') + '" data-wpanel="warna"><i class="wf-dot" style="background:' + esc(form.c) + '"></i>Warna ⌄</button>' +
           '<button type="button" class="wf-pill' + (panel === 'desain' ? ' on' : '') + '" data-wpanel="desain">▭ Desain</button>' +
           '<button type="button" class="wf-pill' + (panel === 'foto' ? ' on' : '') + '" data-wpanel="foto">🖼 Foto</button>' +
         '</div>' + panelHtml +
@@ -5703,6 +5715,7 @@ window.cwFetch = function (url, opts, ms) {
         (w ? '<button type="button" class="btn danger full" id="wf-del" style="margin-top:18px">Hapus Kartu</button>' : '')
       );
 
+      $('#sheet').classList.add('glass'); $('#bg').classList.add('glassbg');
       Array.prototype.forEach.call(document.querySelectorAll('[data-wpanel]'), function (btn) {
         btn.onclick = function () { var k = btn.getAttribute('data-wpanel'); panel = panel === k ? '' : k; draw(); };
       });
@@ -5774,12 +5787,6 @@ window.cwFetch = function (url, opts, ms) {
         $('#cr-x').oninput = function (e) { cropPanX = +e.target.value; updateCropPreview(); };
         $('#cr-y').oninput = function (e) { cropPanY = +e.target.value; updateCropPreview(); };
       }
-      Array.prototype.forEach.call(document.querySelectorAll('[data-wcol]'), function (btn) {
-        btn.onclick = function () { form.c = btn.getAttribute('data-wcol'); draw(); };
-      });
-      Array.prototype.forEach.call(document.querySelectorAll('[data-wtm]'), function (btn) {
-        btn.onclick = function () { form.textMode = btn.getAttribute('data-wtm'); draw(); };
-      });
       if (panel === 'desain') fillTpl();
 
       var delBtn = $('#wf-del');

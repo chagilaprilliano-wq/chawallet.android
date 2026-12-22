@@ -31,7 +31,7 @@ env:
   # "true" = tambahkan READ_MEDIA_IMAGES / READ_EXTERNAL_STORAGE / WRITE_EXTERNAL_STORAGE (sesuai permintaan).
   # Catatan: picker foto & backup via share sheet SUDAH jalan tanpa izin ini. Untuk Google Play
   # izin media bisa memicu formulir deklarasi; set "false" bila submit ke Play Store.
-  EXTRA_STORAGE_PERMS: "true"
+  EXTRA_STORAGE_PERMS: "false"
   # Izin runtime (Notifikasi, Mikrofon, Kamera, Foto) dideklarasikan di AndroidManifest di bawah dan diminta
   # berurutan saat pertama dibuka lewat plugin native CwPermissions (lihat www/cw-bridge.js & native-src/).
   # Signing: lihat step "Siapkan keystore". Secrets KEYSTORE_BASE64 + KEYSTORE_PASSWORD (+ KEY_ALIAS / KEYSTORE_ALIAS,

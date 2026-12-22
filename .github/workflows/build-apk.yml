@@ -2,6 +2,15 @@ name: Build ChaWallet (APK + AAB)
 
 on:
   workflow_dispatch:
+    inputs:
+      generate_keystore:
+        description: "Buat keystore rilis BARU (sekali saja). Hanya jalan bila secret KEYSTORE_* masih kosong."
+        type: boolean
+        default: false
+      require_release_signing:
+        description: "Gagalkan build bila signing jatuh ke keystore publik (pakai setelah 4 secret terpasang)."
+        type: boolean
+        default: false
   push:
     branches: [main]
     paths-ignore:
@@ -29,7 +38,83 @@ env:
   # KEY_PASSWORD) dipakai bila valid; kalau kosong/rusak, dipakai signing/chawallet-ci.keystore (tetap, tidak berubah antar build).
 
 jobs:
+  keystore:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.generate_keystore }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    env:
+      HAS_KS: ${{ secrets.KEYSTORE_BASE64 != '' }}
+      BK_PASS: ${{ secrets.KEYSTORE_BACKUP_PASSPHRASE }}
+      GH_PAT: ${{ secrets.GH_PAT }}
+    steps:
+      - name: Cek prasyarat
+        run: |
+          if [ "$HAS_KS" = "true" ]; then
+            echo "::error::Secret KEYSTORE_BASE64 sudah terisi. Job ini menolak membuat keystore baru supaya kunci rilis yang sudah dipakai tidak tertimpa. Hapus 4 secret lebih dulu HANYA bila kamu sengaja ingin ganti kunci."
+            exit 1
+          fi
+          if [ "${#BK_PASS}" -lt 12 ]; then
+            echo "::error::Buat dulu secret KEYSTORE_BACKUP_PASSPHRASE (minimal 12 karakter). Itu kata sandi untuk membuka zip cadangan keystore."
+            exit 1
+          fi
+          echo "::add-mask::$BK_PASS"
+
+      - name: Buat keystore rilis
+        run: |
+          set -euo pipefail
+          PASS="$(openssl rand -hex 16)"; echo "::add-mask::$PASS"
+          ALIAS="chawallet-release"
+          mkdir -p out dist
+          keytool -genkeypair -storetype PKCS12 -keystore out/chawallet-release.keystore \
+            -alias "$ALIAS" -keyalg RSA -keysize 4096 -validity 36500 \
+            -storepass "$PASS" -keypass "$PASS" \
+            -dname "CN=ChaWallet, OU=Mobile, O=ChaWallet, L=Jakarta, C=ID" >/dev/null 2>&1
+          B64="$(base64 -w0 out/chawallet-release.keystore)"; echo "::add-mask::$B64"
+          FPR="$(keytool -list -v -keystore out/chawallet-release.keystore -storepass "$PASS" -alias "$ALIAS" 2>/dev/null | grep -i 'SHA256:' | head -1 | sed 's/.*SHA256: *//')"
+          {
+            echo "KEYSTORE_PASSWORD=$PASS"
+            echo "KEY_ALIAS=$ALIAS"
+            echo "KEY_PASSWORD=$PASS"
+            echo "KEYSTORE_BASE64=$B64"
+            echo "SHA-256 sertifikat: $FPR"
+          } > out/SECRETS.txt
+          echo "SHA-256 sertifikat rilis: $FPR"
+          echo "KS_ALIAS=$ALIAS" >> "$GITHUB_ENV"
+          printf '%s' "$B64" > "$RUNNER_TEMP/ks.b64"; printf '%s' "$PASS" > "$RUNNER_TEMP/ks.pass"
+
+      - name: Pasang 4 secret otomatis (jika secret GH_PAT ada)
+        run: |
+          set -euo pipefail
+          if [ -z "${GH_PAT:-}" ]; then echo "GH_PAT tidak ada: lewati. Salin 4 nilai dari zip cadangan secara manual."; exit 0; fi
+          export GH_TOKEN="$GH_PAT"
+          gh secret set KEYSTORE_BASE64 --repo "$GITHUB_REPOSITORY" < "$RUNNER_TEMP/ks.b64"
+          gh secret set KEYSTORE_PASSWORD --repo "$GITHUB_REPOSITORY" < "$RUNNER_TEMP/ks.pass"
+          gh secret set KEY_PASSWORD --repo "$GITHUB_REPOSITORY" < "$RUNNER_TEMP/ks.pass"
+          printf '%s' "$KS_ALIAS" | gh secret set KEY_ALIAS --repo "$GITHUB_REPOSITORY"
+          echo "4 secret terpasang otomatis."
+
+      - name: Enkripsi cadangan (zip AES-256)
+        run: |
+          set -euo pipefail
+          command -v 7z >/dev/null || sudo apt-get install -y p7zip-full >/dev/null
+          cd out
+          7z a -tzip -mem=AES256 -p"$BK_PASS" ../dist/chawallet-keystore-backup.zip chawallet-release.keystore SECRETS.txt >/dev/null
+          cd ..
+          rm -rf out "$RUNNER_TEMP/ks.b64" "$RUNNER_TEMP/ks.pass"
+          ls -l dist
+
+      - name: Unggah cadangan terenkripsi (1 hari)
+        uses: actions/upload-artifact@v4
+        with:
+          name: keystore-backup-ENKRIPSI
+          path: dist/chawallet-keystore-backup.zip
+          retention-days: 1
+          if-no-files-found: error
+
   build:
+    if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.generate_keystore) }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
@@ -559,6 +644,7 @@ jobs:
           S_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           S_KEYSTORE_ALIAS: ${{ secrets.KEYSTORE_ALIAS }}
           S_KEY_PASS: ${{ secrets.KEY_PASSWORD }}
+          REQUIRE_RELEASE_SIGNING: ${{ inputs.require_release_signing }}
         run: |
           set -uo pipefail
           MODE=fallback
@@ -588,6 +674,10 @@ jobs:
             cp signing/chawallet-ci.keystore "$KS"
             ALIAS="chawallet-ci"; KSP="chawallet-ci-2026"; KEYP="chawallet-ci-2026"
             echo "::warning::Memakai signing/chawallet-ci.keystore (tetap, konsisten antar build, tapi PUBLIK di repo). Aman untuk pakai pribadi; JANGAN untuk Play Store/Uptodown."
+          fi
+          if [ "$MODE" = fallback ] && [ "${REQUIRE_RELEASE_SIGNING:-false}" = "true" ]; then
+            echo "::error::require_release_signing aktif tapi 4 secret keystore belum valid. Build dihentikan supaya tidak memakai keystore publik."
+            exit 1
           fi
           FPR="$(keytool -list -v -keystore "$KS" -storepass "$KSP" -alias "$ALIAS" 2>/dev/null | grep -i 'SHA256:' | head -1 | sed 's/.*SHA256: *//')"
           echo "SHA-256 sertifikat signing: $FPR"

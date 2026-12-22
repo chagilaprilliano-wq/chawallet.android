@@ -552,14 +552,14 @@
 
 
   /* ===== Efek kaca (glass) untuk detail kartu & form kartu ===== */
-  #bg.glassbg { background: rgba(0, 0, 0, .38); }
-  #sheet.glass { background: rgba(22, 22, 22, .52); -webkit-backdrop-filter: blur(24px) saturate(1.25); backdrop-filter: blur(24px) saturate(1.25); border-top: 1px solid rgba(255,255,255,.12); }
-  #sheet.glass .cd-sal, #sheet.glass .wf-grp, #sheet.glass .wf-panel, #sheet.glass .chk-row, #sheet.glass .card { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.10); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
-  #sheet.glass .wf-hd { background: rgba(22,22,22,.35); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
-  #sheet.glass .cd-bar { background: linear-gradient(to top, rgba(22,22,22,.55) 60%, rgba(22,22,22,0)); }
-  #sheet.glass .wf-pill, #sheet.glass .cd-ic, #sheet.glass .wf-rb:not(.ok) { background: rgba(255,255,255,.08); }
-  #sheet.glass .wf-pill.on { background: var(--text); }
-  #sheet.glass .flipc, #sheet.glass .wc-prev { background: transparent; }
+  :is(#bg,#bg2) { background: rgba(0, 0, 0, .38); }
+  :is(#sheet,#sheet2) { background: rgba(22, 22, 22, .62); -webkit-backdrop-filter: blur(24px) saturate(1.25); backdrop-filter: blur(24px) saturate(1.25); border-top: 1px solid rgba(255,255,255,.12); }
+  :is(#sheet,#sheet2) .cd-sal, :is(#sheet,#sheet2) .wf-grp, :is(#sheet,#sheet2) .wf-panel, :is(#sheet,#sheet2) .chk-row, :is(#sheet,#sheet2) .card { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.10); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+  :is(#sheet,#sheet2) .wf-hd { background: rgba(22,22,22,.35); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+  :is(#sheet,#sheet2) .cd-bar { background: linear-gradient(to top, rgba(22,22,22,.55) 60%, rgba(22,22,22,0)); }
+  :is(#sheet,#sheet2) .wf-pill, :is(#sheet,#sheet2) .cd-ic, :is(#sheet,#sheet2) .wf-rb:not(.ok) { background: rgba(255,255,255,.08); }
+  :is(#sheet,#sheet2) .wf-pill.on { background: var(--text); }
+  :is(#sheet,#sheet2) .flipc, :is(#sheet,#sheet2) .wc-prev { background: transparent; }
   /* Sheet detail kartu */
   .cd-top { display: flex; flex-direction: column; align-items: center; touch-action: none; }
   .cd-handle { width: 44px; height: 5px; border-radius: 3px; background: rgba(255,255,255,.28); margin: 0 0 12px; }
@@ -989,6 +989,9 @@
     box-shadow: 0 6px 20px rgba(0, 0, 0, 0.6);
   }
   #toast.show { opacity: 1; }
+  :is(#sheet,#sheet2) input:not([type=checkbox]):not([type=range]):not([type=radio]), :is(#sheet,#sheet2) textarea, :is(#sheet,#sheet2) select { background-color: rgba(255,255,255,.07); }
+  :is(#sheet,#sheet2) .wf-in, :is(#sheet,#sheet2) .wf-sel { background-color: transparent; }
+  :is(#bg,#bg2) { -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
   /* baris rincian dengan badge ikon */
   .cd-sal .r, .cd-sal .lb { display: flex; align-items: center; min-height: 46px; padding: 0; }
   .cd-sal .r { justify-content: space-between; border-top: 1px solid rgba(255,255,255,.09); }
@@ -3249,7 +3252,6 @@ window.cwFetch = function (url, opts, ms) {
   var shOpen = false;
   var sh2Open = false;
   function openSheet(html) {
-    $('#sheet').classList.remove('glass'); $('#bg').classList.remove('glassbg');
     var wasOpen = shOpen && !$('#bg').classList.contains('hidden');
     var previousScroll = wasOpen ? $('#sheet').scrollTop : 0;
     $('#sheet').innerHTML = html;
@@ -3793,7 +3795,6 @@ window.cwFetch = function (url, opts, ms) {
       '<div class="cd-bar" id="cd-bar"><button type="button" class="cd-tf" onclick="A.walletAdd(\'tf\')">→ &nbsp;Transfer</button><button type="button" class="cd-plus" id="cd-plus" aria-label="Aksi cepat">+</button></div>'
     );
     var sh = $('#sheet'), top = $('#cd-top');
-    sh.classList.add('glass'); $('#bg').classList.add('glassbg');
     $('#cd-more').onclick = function (e) {
       e.stopPropagation();
       var old = $('#cd-menu'); if (old) return old.remove();
@@ -5715,7 +5716,6 @@ window.cwFetch = function (url, opts, ms) {
         (w ? '<button type="button" class="btn danger full" id="wf-del" style="margin-top:18px">Hapus Kartu</button>' : '')
       );
 
-      $('#sheet').classList.add('glass'); $('#bg').classList.add('glassbg');
       Array.prototype.forEach.call(document.querySelectorAll('[data-wpanel]'), function (btn) {
         btn.onclick = function () { var k = btn.getAttribute('data-wpanel'); panel = panel === k ? '' : k; draw(); };
       });

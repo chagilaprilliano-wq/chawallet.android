@@ -152,7 +152,53 @@
       im.src = url;
     });
   }
+  /* ---------- jalur utama: ML Kit native (plugin CwScan), batas 4 detik ---------- */
+  var NATIVE_MS = 4000;
+  function nativePlugin() {
+    try {
+      var C = W.Capacitor;
+      if (C && C.isNativePlatform && C.isNativePlatform() && C.Plugins && C.Plugins.CwScan) return C.Plugins.CwScan;
+    } catch (e) {}
+    return null;
+  }
+  function decodeBitmap(file) {
+    if (W.createImageBitmap) return W.createImageBitmap(file);
+    return new Promise(function (res, rej) {
+      var u = URL.createObjectURL(file), im = new Image();
+      im.onload = function () { URL.revokeObjectURL(u); res(im); };
+      im.onerror = function () { URL.revokeObjectURL(u); rej(new Error('gambar tidak bisa dibuka')); };
+      im.src = u;
+    });
+  }
+  /* kecilkan ke sisi terpanjang 1280 px + JPEG q0.8 (±150-300 KB) lalu ambil base64-nya */
+  function toJpegB64(file) {
+    return decodeBitmap(file).then(function (bm) {
+      var w = bm.width, h = bm.height, k = Math.min(1, 1280 / Math.max(w, h));
+      var c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
+      var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(bm, 0, 0, c.width, c.height);
+      try { bm.close && bm.close(); } catch (e) {}
+      var url = c.toDataURL('image/jpeg', 0.8);
+      return url.slice(url.indexOf(',') + 1);
+    });
+  }
+  function recognizeNative(pl, file) {
+    var t0 = Date.now();
+    var p = toJpegB64(file).then(function (b64) { return pl.recognize({ b64: b64 }); }).then(function (r) {
+      var t = r && r.text || '';
+      if (!t.trim()) throw new Error('teks tidak terbaca');
+      return t;
+    });
+    var to = new Promise(function (_, rej) { setTimeout(function () { rej(new Error('OCR lebih dari ' + (NATIVE_MS / 1000) + ' detik')); }, NATIVE_MS); });
+    return Promise.race([p, to]);
+  }
+  function warmup() { var pl = nativePlugin(); if (pl && pl.warmup) { try { pl.warmup(); } catch (e) {} } }
+
   function recognize(file, onProgress) {
+    var nat = nativePlugin();
+    if (nat) return recognizeNative(nat, file);
+    return recognizeWasm(file, onProgress);   /* hanya untuk browser/pengujian; di APK jalurnya native */
+  }
+  function recognizeWasm(file, onProgress) {
     var worker = null, dead = false;
     var p = loadEngine().then(function () { return prep(file); }).then(function (canvas) {
       return W.Tesseract.createWorker('ind+eng', 1, {
@@ -175,5 +221,5 @@
     return Promise.race([p, to]);
   }
 
-  W.CwScan = { parse: parse, recognize: recognize, _toInt: toInt };
+  W.CwScan = { parse: parse, recognize: recognize, warmup: warmup, hasNative: function () { return !!nativePlugin(); }, _toInt: toInt };
 })(window);

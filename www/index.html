@@ -663,6 +663,8 @@
     padding: 0;
   }
   .logo-opt.on { border-color: var(--lime); }
+  .logo-opt.av-pic { border-radius: 50%; padding: 0; overflow: hidden; }
+  .logo-opt.av-pic img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; display: block; }
 
   input[type="range"] {
     padding: 0;
@@ -2523,9 +2525,15 @@ window.cwFetch = function (url, opts, ms) {
     return s + '</svg>';
   }
 
+  /* Avatar ilustrasi HD (path relatif, ikut dibundel ke APK Capacitor) */
+  var AV_PICS = ['avatar_chagil', 'avatar_cowok_topi', 'avatar_cewek_kuncir', 'avatar_cewek_cepol', 'avatar_cewek_bob', 'avatar_hijab', 'avatar_cowok_beanie', 'avatar_cowok_spiky', 'avatar_cewek_permen', 'avatar_jempol', 'avatar_denim', 'avatar_cewek_sweater', 'avatar_cowok_sweater'];
+  function avPicPath(n) { return 'assets/avatars/' + n + '.webp'; }
   function avatarHtml(profile) {
     if (profile && profile.avatarImg) {
       return '<img src="' + profile.avatarImg + '" alt="Avatar">';
+    }
+    if (profile && profile.avatarPic && AV_PICS.indexOf(profile.avatarPic) >= 0) {
+      return '<img src="' + avPicPath(profile.avatarPic) + '" alt="Avatar" decoding="async">';
     }
     return presetAvatarSvg((profile && typeof profile.avatarPreset === 'number') ? profile.avatarPreset : 0);
   }
@@ -2779,7 +2787,7 @@ window.cwFetch = function (url, opts, ms) {
   function fresh() {
     var tk = todayKey();
     return {
-      profile: { name: '', role: 'Personal Wallet', avatarPreset: 0, avatarImg: '' },
+      profile: { name: '', role: 'Personal Wallet', avatarPreset: 0, avatarImg: '', avatarPic: '' },
       settings: { splashAuto: true, reminderOn: false, reminderTime: '20:00', reminderText: 'Jangan lupa catat pengeluaran hari ini ya!', lastBackupAt: '' },
       wallets: [
         { id: uid(), n: 'Tunai', cardLabel: 'Tunai', holderName: '', brandLabel: '', showHolder: true, showBrand: true, kind: 'tunai', c: '#27ae60', o: 0, last4: '', currency: 'IDR', includeTotal: true, emergency: false, logoId: 'tunai', logoImg: '', img: '', textMode: 'auto', showName: true, showLogo: true },
@@ -2886,7 +2894,7 @@ window.cwFetch = function (url, opts, ms) {
     };
 
     return {
-      profile: { name: 'chagil', role: 'Personal Wallet', avatarPreset: 0, avatarImg: '' },
+      profile: { name: 'chagil', role: 'Personal Wallet', avatarPreset: 0, avatarImg: '', avatarPic: '' },
       settings: { splashAuto: true, reminderOn: true, reminderTime: '20:00', reminderText: 'Jangan lupa catat pengeluaran hari ini ya!' },
       wallets: [wTunai, wSea, wBlu, wDana],
       txs: txs,
@@ -2909,7 +2917,7 @@ window.cwFetch = function (url, opts, ms) {
   }
 
   function migrate(s) {
-    s.profile = Object.assign({ name: '', role: 'Personal Wallet', avatarPreset: 0, avatarImg: '' }, s.profile || {});
+    s.profile = Object.assign({ name: '', role: 'Personal Wallet', avatarPreset: 0, avatarImg: '', avatarPic: '' }, s.profile || {});
     s.settings = Object.assign({ splashAuto: true, reminderOn: true, reminderTime: '20:00', reminderText: 'Jangan lupa catat pengeluaran hari ini ya!', lastBackupAt: '' }, s.settings || {});
     s.wallets = s.wallets.map(function (w) {
       return Object.assign({
@@ -5213,8 +5221,12 @@ window.cwFetch = function (url, opts, ms) {
   function openProfileSheet() {
     var p = JSON.parse(JSON.stringify(S.profile));
     function draw() {
+      var picsHtml = AV_PICS.map(function (n) {
+        var on = !p.avatarImg && p.avatarPic === n;
+        return '<button type="button" class="logo-opt av-pic ' + (on ? 'on' : '') + '" data-avpic="' + n + '" aria-label="Avatar"><img src="' + avPicPath(n) + '" alt="" loading="lazy" decoding="async"></button>';
+      }).join('');
       var presetsHtml = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15].map(function (idx) {
-        var isOn = !p.avatarImg && p.avatarPreset === idx;
+        var isOn = !p.avatarImg && !p.avatarPic && p.avatarPreset === idx;
         return '<button type="button" class="logo-opt ' + (isOn ? 'on' : '') + '" data-avp="' + idx + '">' + presetAvatarSvg(idx) + '</button>';
       }).join('');
 
@@ -5234,7 +5246,7 @@ window.cwFetch = function (url, opts, ms) {
           (p.avatarImg ? '<button type="button" class="btn danger sm" id="pf-rmimg">Hapus Foto</button>' : '') +
         '</div>' +
         '<label>Atau Pilih Preset Avatar Ilustrasi</label>' +
-        '<div class="logo-grid">' + presetsHtml + '</div>' +
+        '<div class="logo-grid">' + picsHtml + presetsHtml + '</div>' +
         '<div class="btnrow"><button class="btn" id="pf-save">Simpan Profil</button></div>'
       );
 
@@ -5244,7 +5256,7 @@ window.cwFetch = function (url, opts, ms) {
         $('#pf-file').onchange = function (e) {
           if (e.target.files && e.target.files[0]) {
             compressImage(e.target.files[0], 240, 240, true, 0.8, function (dataUrl) {
-              p.avatarImg = dataUrl;
+              p.avatarImg = dataUrl; p.avatarPic = '';
               draw();
             });
           }
@@ -5253,8 +5265,15 @@ window.cwFetch = function (url, opts, ms) {
       if ($('#pf-rmimg')) $('#pf-rmimg').onclick = function () { p.avatarImg = ''; draw(); };
       Array.prototype.forEach.call(document.querySelectorAll('[data-avp]'), function (btn) {
         btn.onclick = function () {
-          p.avatarImg = '';
+          p.avatarImg = ''; p.avatarPic = '';
           p.avatarPreset = parseInt(btn.getAttribute('data-avp'), 10) || 0;
+          draw();
+        };
+      });
+      Array.prototype.forEach.call(document.querySelectorAll('[data-avpic]'), function (btn) {
+        btn.onclick = function () {
+          p.avatarImg = '';
+          p.avatarPic = btn.getAttribute('data-avpic');
           draw();
         };
       });

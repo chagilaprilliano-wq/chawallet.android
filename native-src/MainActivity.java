@@ -9,6 +9,7 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         // Plugin lokal harus didaftarkan SEBELUM super.onCreate agar masuk ke PluginHeaders.
         registerPlugin(CwPermissionsPlugin.class);
+        registerPlugin(CwScanPlugin.class);
         super.onCreate(savedInstanceState);
     }
 }

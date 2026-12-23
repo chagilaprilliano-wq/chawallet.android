@@ -434,8 +434,11 @@ jobs:
           test -d "$D" || { echo "::error::Folder $D tidak ada. Pastikan appId = com.chagil.chawallet"; exit 1; }
           test -f native-src/CwPermissionsPlugin.java || { echo "::error::native-src/CwPermissionsPlugin.java tidak ada"; exit 1; }
           cp native-src/CwPermissionsPlugin.java "$D/CwPermissionsPlugin.java"
+          test -f native-src/CwScanPlugin.java || { echo "::error::native-src/CwScanPlugin.java tidak ada"; exit 1; }
+          cp native-src/CwScanPlugin.java "$D/CwScanPlugin.java"
           cp native-src/MainActivity.java "$D/MainActivity.java"
           grep -q 'registerPlugin(CwPermissionsPlugin.class)' "$D/MainActivity.java"
+          grep -q 'registerPlugin(CwScanPlugin.class)' "$D/MainActivity.java"
           echo "Terpasang:"; ls -la "$D"
 
       - name: Audit sync (aset web & plugin native terdaftar)
@@ -625,6 +628,12 @@ jobs:
                     "    }\n"
                     "} catch (Exception e) {\n"
                     "    logger.info('google-services.json tidak ditemukan, plugin tidak diterapkan')\n"
+                    "}\n")
+
+          # 6b) ML Kit Text Recognition (OCR struk native, model Latin ikut di APK)
+          if "com.google.mlkit:text-recognition" not in s:
+              s += ("\n\ndependencies {\n"
+                    "    implementation 'com.google.mlkit:text-recognition:16.0.1'\n"
                     "}\n")
 
           # 7) Versi

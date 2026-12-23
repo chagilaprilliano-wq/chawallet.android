@@ -1,8 +1,7 @@
-/* ChaWallet - Scan Struk: OCR lokal (Tesseract.js dibundel di www/vendor/ocr, jalan offline) + parser struk.
+/* ChaWallet - Scan Struk: OCR native ML Kit lewat plugin CwScan + parser struk.
    Tidak ada upload ke server mana pun. */
 (function (W) {
   'use strict';
-  var BASE = 'vendor/ocr/';
   function abs(p) { return new URL(p, document.baseURI).href; }
 
   /* ---------- Parser ---------- */
@@ -121,37 +120,6 @@
   }
 
   /* ---------- OCR ---------- */
-  var loading = null;
-  function loadEngine() {
-    if (W.Tesseract) return Promise.resolve();
-    if (loading) return loading;
-    loading = new Promise(function (res, rej) {
-      var s = document.createElement('script');
-      s.src = BASE + 'tesseract.min.js';
-      s.onload = function () { res(); };
-      s.onerror = function () { loading = null; rej(new Error('Mesin OCR gagal dimuat')); };
-      document.head.appendChild(s);
-    });
-    return loading;
-  }
-  function prep(file) {
-    return new Promise(function (res, rej) {
-      var url = URL.createObjectURL(file), im = new Image();
-      im.onload = function () {
-        var max = 1800, sc = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight));
-        if (Math.max(im.naturalWidth, im.naturalHeight) < 1000) sc = 1000 / Math.max(im.naturalWidth, im.naturalHeight);
-        var c = document.createElement('canvas');
-        c.width = Math.round(im.naturalWidth * sc); c.height = Math.round(im.naturalHeight * sc);
-        var x = c.getContext('2d');
-        try { x.filter = 'grayscale(1) contrast(1.35)'; } catch (e) {}
-        x.drawImage(im, 0, 0, c.width, c.height);
-        URL.revokeObjectURL(url);
-        res(c);
-      };
-      im.onerror = function () { URL.revokeObjectURL(url); rej(new Error('Foto tidak bisa dibaca')); };
-      im.src = url;
-    });
-  }
   /* ---------- jalur utama: ML Kit native (plugin CwScan), batas 4 detik ---------- */
   var NATIVE_MS = 4000;
   function nativePlugin() {
@@ -193,32 +161,10 @@
   }
   function warmup() { var pl = nativePlugin(); if (pl && pl.warmup) { try { pl.warmup(); } catch (e) {} } }
 
-  function recognize(file, onProgress) {
+  function recognize(file) {
     var nat = nativePlugin();
-    if (nat) return recognizeNative(nat, file);
-    return recognizeWasm(file, onProgress);   /* hanya untuk browser/pengujian; di APK jalurnya native */
-  }
-  function recognizeWasm(file, onProgress) {
-    var worker = null, dead = false;
-    var p = loadEngine().then(function () { return prep(file); }).then(function (canvas) {
-      return W.Tesseract.createWorker('ind+eng', 1, {
-        workerPath: abs(BASE + 'worker.min.js'),
-        corePath: abs(BASE + 'core'),
-        langPath: abs(BASE + 'lang'),
-        workerBlobURL: false,
-        cacheMethod: 'none',
-        logger: function (m) { if (onProgress && m && m.status === 'recognizing text') onProgress(m.progress || 0); }
-      }).then(function (w) {
-        worker = w;
-        if (dead) { w.terminate(); throw new Error('dibatalkan'); }
-        return w.recognize(canvas);
-      });
-    }).then(function (r) {
-      var t = r.data.text; try { worker.terminate(); } catch (e) {}
-      return t;
-    }, function (e) { try { worker && worker.terminate(); } catch (x) {} throw e; });
-    var to = new Promise(function (_, rej) { setTimeout(function () { dead = true; try { worker && worker.terminate(); } catch (e) {} rej(new Error('OCR terlalu lama')); }, 120000); });
-    return Promise.race([p, to]);
+    if (!nat) return Promise.reject(new Error('OCR native tidak tersedia'));
+    return recognizeNative(nat, file);
   }
 
   W.CwScan = { parse: parse, recognize: recognize, warmup: warmup, hasNative: function () { return !!nativePlugin(); }, _toInt: toInt };

@@ -3937,20 +3937,33 @@ window.cwFetch = function (url, opts, ms) {
   /* Geser kiri/kanan pada tumpukan untuk ganti kartu aktif; tap tetap membuka detail. */
   (function () {
     var sx = 0, sy = 0, moved = false, tracking = false;
+    var front = null, locked = false;
     document.addEventListener('touchstart', function (e) {
       var st = e.target.closest && e.target.closest('.stack'); tracking = !!st && !V.wexp;
-      if (!tracking) return; sx = e.touches[0].clientX; sy = e.touches[0].clientY; moved = false;
+      if (!tracking) return; sx = e.touches[0].clientX; sy = e.touches[0].clientY; moved = false; locked = false;
+      var cs = st.children; front = cs.length ? cs[cs.length - 1] : null;
     }, { passive: true });
+    document.addEventListener('touchmove', function (e) {
+      if (!tracking) return;
+      var dx = e.touches[0].clientX - sx, dy = e.touches[0].clientY - sy;
+      if (!locked && (Math.abs(dx) > 8 || Math.abs(dy) > 8)) { locked = Math.abs(dy) >= Math.abs(dx) ? 'v' : 'h'; }
+      if (locked === 'v') {
+        if (e.cancelable) e.preventDefault();
+        if (front) { front.style.transition = 'none'; front.style.transform = 'translateY(' + Math.max(-120, Math.min(120, dy * 0.6)) + 'px)'; }
+      }
+    }, { passive: false });
     document.addEventListener('touchend', function (e) {
       if (!tracking) return; tracking = false;
-      var dx = e.changedTouches[0].clientX - sx, dyy = e.changedTouches[0].clientY - sy;
-      if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dyy) * 1.4) {
+      var dyy = e.changedTouches[0].clientY - sy, dx = e.changedTouches[0].clientX - sx;
+      if (front) { front.style.transition = 'transform .2s'; front.style.transform = ''; }
+      if (locked === 'v' && Math.abs(dyy) > 48 && Math.abs(dyy) > Math.abs(dx)) {
         moved = true; setTimeout(function () { moved = false; }, 380);
         var ws = S.wallets, i = ws.findIndex(function (x) { return x.id === V.wsel; });
         if (i < 0 || ws.length < 2) return;
-        V.wsel = ws[(i + (dx < 0 ? 1 : ws.length - 1)) % ws.length].id; V.wpop = V.wsel; render(); setTimeout(function () { V.wpop = null; }, 600);
-      }
+        V.wsel = ws[(i + (dyy < 0 ? 1 : ws.length - 1)) % ws.length].id; V.wpop = V.wsel; render(); setTimeout(function () { V.wpop = null; }, 600);
+      } else if (locked) { moved = true; setTimeout(function () { moved = false; }, 300); }
     }, { passive: true });
+    document.addEventListener('touchcancel', function () { tracking = false; if (front) { front.style.transform = ''; } }, { passive: true });
     document.addEventListener('click', function (e) {
       if (moved && e.target.closest && e.target.closest('.stack')) { e.stopPropagation(); e.preventDefault(); }
     }, true);
@@ -3977,7 +3990,7 @@ window.cwFetch = function (url, opts, ms) {
     var list = S.txs.filter(function (t) { return t.w === sel.id || t.to === sel.id; }).sort(function (a, b) { return b.d.localeCompare(a.d); }).slice(0, 15);
     return head +
       '<div class="row" onclick="A.wtoggle()" style="cursor:pointer"><span class="mut">' + ws.length + ' dompet · total saldo</span><span class="mut">' + (V.wexp ? '▴ Tutup' : '▾ Buka semua') + '</span></div>' +
-      '<div class="big">' + rp(total) + '</div><div class="stack" style="height:' + box + 'px">' + h + '</div>' +
+      '<div class="big">' + rp(total) + '</div><div class="stack" style="height:' + box + 'px' + (V.wexp ? '' : ';touch-action:none') + '">' + h + '</div>' +
       '<div class="card" style="margin-top:16px"><b>Aktivitas ' + esc(cardTitle(sel)) + '</b>' +
       '<div class="qa">' +
         '<button onclick="A.walletAdd(\'out\')"><i>' + svgIcon('plus', 18, 'var(--ink)') + '</i>Catat</button>' +
@@ -8502,7 +8515,7 @@ window.cwFetch = function (url, opts, ms) {
     ['out', 'in'].forEach(function (tp) { (S.cats[tp] || []).forEach(function (p) { catN += 1 + (p.subs || []).length; }); });
     var rutinN = (S.recurring || []).filter(function (r) { return r.kind !== 'cicilan'; }).length;
     var BG = { bg: BLACK };
-    var rs = { name: 'Ringkasan', rows: [], widths: [8, 28, 20, 3, 28, 20, 3], heights: { 0: 8, 1: 40, 2: 16 }, merges: [], noGrid: true, logo: { px: 50, col: 0, row: 1, colOff: 76200, rowOff: 38100 } };
+    var rs = { name: 'Ringkasan', rows: [], widths: [8, 28, 20, 3, 28, 20, 3], heights: { 0: 8, 1: 40, 2: 16 }, merges: [], noGrid: true };
     function R(i) { if (!rs.rows[i]) rs.rows[i] = []; return rs.rows[i]; }
     for (var rr = 0; rr < 3; rr++) for (var cc = 0; cc < 7; cc++) R(rr)[cc] = { v: '', st: BG };
     R(1)[1] = { v: 'ChaWallet.', st: { b: 1, sz: 18, color: 'C6F432', bg: BLACK } };
@@ -8675,7 +8688,7 @@ window.cwFetch = function (url, opts, ms) {
   function exportXlsxReport() {
     try {
       var sheets = cwBuildExportSheets();
-      var bytes = cwBuildXlsx(sheets, cwB64ToU8(CW_LOGO_B64));
+      var bytes = cwBuildXlsx(sheets, null);
       S.settings.lastBackupAt = new Date().toISOString();
       V.dismissedBackup = false;
       save();

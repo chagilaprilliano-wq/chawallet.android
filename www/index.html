@@ -1750,6 +1750,7 @@
   }
   W.cwPermEnsure = permEnsure;
 
+  function androidVer() { var m = /Android\s+(\d+)/i.exec(navigator.userAgent || ''); return m ? +m[1] : 0; }
   function permSectionHtml() {
     if (!isNative()) return '';
     return '<div class="cw-nbox" style="margin-top:12px">' +
@@ -1768,10 +1769,12 @@
         ['notif', 'mic', 'camera', 'photos'].forEach(function (n) {
           var st = all[n] || { state: 'prompt', canAsk: true };
           var label = st.state === 'granted' ? 'Diizinkan' : st.state === 'denied' ? 'Ditolak' : 'Belum diminta';
-          var btn = st.state === 'granted' ? '' :
+          var pp = n === 'photos' && st.state !== 'granted' && androidVer() >= 13;
+          if (pp) label = 'Tidak perlu izin (Photo Picker aktif)';
+          var btn = (st.state === 'granted' || pp) ? '' :
             (st.canAsk ? '<button type="button" class="btn ghost sm" data-cwp-ask="' + n + '">Izinkan</button>'
                        : '<button type="button" class="btn ghost sm" data-cwp-set="1">Buka Setelan</button>');
-          html += '<div class="cw-nrow"><b>' + esc(PERM_LABEL[n]) + '</b><span style="color:' + (st.state === 'granted' ? 'var(--lime)' : 'var(--mut,#8d8d8d)') + '">' + label + '</span></div>' +
+          html += '<div class="cw-nrow"><b>' + esc(PERM_LABEL[n]) + '</b><span style="color:' + (st.state === 'granted' || pp ? 'var(--lime)' : 'var(--mut,#8d8d8d)') + '">' + label + '</span></div>' +
                   (btn ? '<div class="btnrow" style="margin:2px 0 6px">' + btn + '</div>' : '');
         });
         box.innerHTML = html;
@@ -10122,6 +10125,7 @@ window.cwFetch = function (url, opts, ms) {
       if (saved.goldIdrGram) state.goldIdrGram = saved.goldIdrGram;
       if (saved.crypto) state.crypto = saved.crypto;
       if (saved.updatedAt) state.updatedAt = saved.updatedAt;
+      if (saved.updatedTs) state.updatedTs = saved.updatedTs;
     }
   } catch (e) {}
 
@@ -10142,6 +10146,11 @@ window.cwFetch = function (url, opts, ms) {
     var cls = p >= 0 ? 'rlm-up' : 'rlm-dn';
     var arrow = p >= 0 ? '▲ ' : '▼ ';
     return '<span class="' + cls + '">' + arrow + Math.abs(p).toFixed(2) + '%</span>';
+  }
+  function stampTxt() {
+    if (!state.updatedTs) return state.updatedAt || 'belum pernah dimuat';
+    var d = new Date(state.updatedTs);
+    return d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) + ' ' + d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
   }
   function setStatus(msg) {
     var el = document.getElementById('rlm-status-txt');
@@ -10210,10 +10219,11 @@ window.cwFetch = function (url, opts, ms) {
 
     if (okCount > 0) {
       state.updatedAt = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+      state.updatedTs = Date.now();
       saveState();
-      setStatus('Update terakhir: ' + state.updatedAt);
+      setStatus('Update terakhir: ' + stampTxt());
     } else {
-      setStatus('Offline / gagal konek API — pakai data terakhir');
+      setStatus('Offline / gagal konek API — data cache: ' + (state.updatedTs || state.updatedAt ? stampTxt() : 'belum pernah dimuat'));
     }
     render();
   }
@@ -10229,6 +10239,7 @@ window.cwFetch = function (url, opts, ms) {
       var priceStr = q.price
         ? (q.currency === 'USD' ? fmtUsd(q.price) : fmtRp(q.price))
         : 'Belum dimuat';
+      var stampSm = q.price ? ' · cache ' + stampTxt() : '';
       var lotStr = (q.price && q.currency !== 'USD')
         ? '1 lot ≈ ' + fmtRp(q.price * 100)
         : (q.currency === 'USD' && q.price ? '≈ ' + fmtRp(q.price * state.usdIdr) : 'Tekan Refresh / isi manual');
@@ -10236,7 +10247,7 @@ window.cwFetch = function (url, opts, ms) {
       html += '<div class="rlm-card">' +
         '<div class="rlm-card-l">' +
           '<b>' + s.symbol + '<button class="rlm-del" data-del="' + idx + '" type="button" title="Hapus">✕</button></b>' +
-          '<small>' + (q.name || s.name) + ' · ' + lotStr + '</small>' +
+          '<small>' + (q.name || s.name) + ' · ' + lotStr + stampSm + '</small>' +
         '</div>' +
         '<div class="rlm-card-r">' +
           '<b>' + priceStr + '</b>' +
@@ -10388,7 +10399,7 @@ window.cwFetch = function (url, opts, ms) {
     overlay.classList.add('open');
     render();
     if (!state.updatedAt) refreshAll();
-    else setStatus('Update terakhir: ' + state.updatedAt);
+    else setStatus((navigator.onLine === false ? 'Offline — data cache: ' : 'Update terakhir: ') + stampTxt());
   };
   document.getElementById('rlm-close').onclick = function () { overlay.classList.remove('open'); };
   overlay.onclick = function (e) { if (e.target === overlay) overlay.classList.remove('open'); };

@@ -2804,6 +2804,7 @@ window.cwFetch = function (url, opts, ms) {
       debts: [],
       recurring: [],
       goals: [],
+      splits: [],
       assets: [],
       notes: [],
       motos: (function () { var m0 = buildInitialMoto(tk, 'moto_1'); return [m0]; })(),
@@ -2966,6 +2967,7 @@ window.cwFetch = function (url, opts, ms) {
     s.debts = Array.isArray(s.debts) ? s.debts : [];
     s.recurring = Array.isArray(s.recurring) ? s.recurring : [];
     s.goals = Array.isArray(s.goals) ? s.goals : [];
+    s.splits = Array.isArray(s.splits) ? s.splits : [];
     s.assets = Array.isArray(s.assets) ? s.assets.map(function (a) {
       var c = Object.assign({}, a);
       c.history = Array.isArray(c.history) && c.history.length ? c.history : [{ date: c.date || todayKey(), value: Number(c.value) || 0 }];
@@ -3540,9 +3542,11 @@ window.cwFetch = function (url, opts, ms) {
     var sign = t.t === 'in' ? '+' : t.t === 'out' ? '-' : '';
     var cls = t.t === 'in' ? 'pos' : t.t === 'out' ? 'neg' : '';
     var feeTxt = (t.t === 'tf' && Number(t.fee) > 0) ? ' (admin ' + rp(t.fee) + ')' : '';
-    var sub = t.t === 'tf' ? wName(t.w) + ' → ' + wName(t.to) + feeTxt : c.fullName + ' · ' + wName(t.w);
+    var sub = t.t === 'tf' ? wName(t.w) + ' → ' + wName(t.to) + feeTxt : c.fullName + ' · ' + wName(t.w) + feeTxt;
     var proofBadge = t.proof ? ' · Bukti' : '';
-    return '<div class="tx" onclick="A.edit(\'' + t.id + '\')"><div class="ic">' + c.i + '</div><div class="mid"><b>' + esc(t.desc || c.fullName) +
+    if (t.t === 'out' && Number(t.adm) > 0) feeTxt = ' (admin ' + rp(t.adm) + ')';
+    if (t.st === 'pending') proofBadge += ' · Pending'; else if (t.st === 'refund') proofBadge += ' · Nunggu refund';
+    return '<div class="tx" onclick="A.edit(\'' + t.id + '\')"><div class="ic">' + c.i + '</div><div class="mid"><b>' + esc(t.alias || t.desc || c.fullName) +
       '</b><small>' + esc(sub) + ' · ' + t.d.slice(11, 16) + proofBadge + '</small></div><span style="margin-right:8px;display:inline-flex;flex:none">' + walletAvatarHtml(walletById(t.w), 24) + '</span><div class="am ' + cls + '">' + sign + rp(t.a) + '</div></div>';
   }
   function txList(list) {
@@ -3562,7 +3566,7 @@ window.cwFetch = function (url, opts, ms) {
       var q = V.q.toLowerCase();
       list = list.filter(function (t) {
         var ci = catInfo(t.t, t.c, t.sub);
-        return ((t.desc || '') + ' ' + ci.fullName + ' ' + wName(t.w) + ' ' + (t.n || '')).toLowerCase().indexOf(q) >= 0;
+        return ((t.desc || '') + ' ' + ci.fullName + ' ' + wName(t.w) + ' ' + (t.n || '') + ' ' + (t.alias || '') + ' ' + (t.stn || '')).toLowerCase().indexOf(q) >= 0;
       });
     }
     list.sort(function (a, b) { return b.d.localeCompare(a.d); });
@@ -3684,11 +3688,13 @@ window.cwFetch = function (url, opts, ms) {
       motoBannerHtml() +
       dueBannerHtml() +
       budgetBannerHtml() +
+      nfDraftBannerHtml() +
+      nfPendBannerHtml() +
       '<div class="mut">Total saldo tercatat (' + S.wallets.length + ' dompet)</div><div class="big">' + rp(total) + '</div>' +
       '<div class="actions" style="grid-template-columns:1.2fr 1fr auto"><button class="btn" onclick="A.add()">+ Catat</button><button class="btn ghost" onclick="A.add(\'tf\')">' + svgIcon('swap', 16) + ' Transfer</button><button class="btn ghost" style="padding:12px 14px" title="Input Suara" onclick="A.voiceInput()">' + micSvg + '</button></div>' +
       '<div class="grid2"><div class="card"><small style="margin:0 0 4px">Masuk bulan ini</small><b class="pos">' + rp(st['in']) + '</b></div>' +
       '<div class="card"><small style="margin:0 0 4px">Keluar bulan ini</small><b class="neg">' + rp(st.out) + '</b></div></div>' +
-      bh + pulse +
+      nfJajanCardHtml() + bh + pulse +
       '<h1 style="font-size:18.5px;margin:16px 0 10px">Transaksi</h1>' +
       '<input class="search" placeholder="Cari transaksi, kategori, atau dompet…" value="' + esc(V.q) + '" oninput="A.q(this.value)">' +
       '<div class="chips">' + chips + '</div><div id="txl">' + txBlock() + '</div>';
@@ -4337,6 +4343,18 @@ window.cwFetch = function (url, opts, ms) {
       '<div class="hub-grid" style="margin-top:0">' +
         tile(svgIcon('gem', 20, 'var(--lime)'), 'Aset', assetSub, 'A.openSub(\'assets\')') +
         tile(svgIcon('note', 20, 'var(--lime)'), 'Catatan', notesSub, 'A.openSub(\'notes\')') +
+      '</div>' +
+      '<div class="sec-lbl">Alat Keuangan</div>' +
+      '<div class="hub-grid">' +
+        tile(svgIcon('repeat', 20, 'var(--lime)'), 'Langganan', nfRecList().filter(function (r) { return !r.paused; }).length + ' aktif · ' + rp(nfRecList().filter(function (r) { return !r.paused; }).reduce(function (a, r) { return a + r.amount; }, 0)) + '/bln', 'A.openSub(\'subs\')') +
+        tile(svgIcon('handshake', 20, 'var(--lime)'), 'Patungan', (S.splits || []).length ? (S.splits || []).length + ' catatan' : 'Bagi tagihan teman', 'A.openSub(\'split\')') +
+      '</div>' +
+      '<div class="hub-grid" style="margin-top:0">' +
+        tile(svgIcon('cash', 20, 'var(--lime)'), 'Biaya Admin', rp(nfAdminMonth(curYM()).total) + ' bulan ini', 'A.openSub(\'adm\')') +
+        tile(svgIcon('clock', 20, 'var(--lime)'), 'Pending & Refund', nfPendList().length ? nfPendList().length + ' perlu tindak lanjut' : 'Tidak ada', 'A.openSub(\'pend\')') +
+      '</div>' +
+      '<div class="hub-grid" style="margin-top:0">' +
+        tile(svgIcon('target', 20, 'var(--lime)'), 'Kantong Jajan', (nfJ().h > 0 || nfJ().w > 0) ? 'Aktif' : 'Atur limit', 'A.nfJajan()') +
       '</div>' +
       '<div class="card tap" style="margin-bottom:14px" onclick="A.go(\'rep\',\'bud\')"><div class="row"><div class="mid"><b>Anggaran bulanan</b><small>' + budSub + '</small></div><span class="mut">›</span></div></div>' +
       '<div class="sec-lbl">Pengaturan & Data</div>' +
@@ -5082,7 +5100,7 @@ window.cwFetch = function (url, opts, ms) {
   function processAutoRecurring() {
     var tk = todayKey(), cur = curYM(), changed = 0, msgs = [];
     S.recurring.forEach(function (r) {
-      if (!r.auto) return;
+      if (!r.auto || r.paused) return;
       var guard = 0;
       while (guard++ < 36) {
         var isIn = r.dir === 'in';
@@ -5169,7 +5187,7 @@ window.cwFetch = function (url, opts, ms) {
     var items = [];
     S.recurring.forEach(function (r) {
       var done = r.kind === 'cicilan' && r.tenor > 0 && r.paidCount >= r.tenor;
-      if (done || r.lastPaidYm === ymNow) return;
+      if (done || r.paused || r.lastPaidYm === ymNow) return;
       if (r.startYm && r.startYm > ymNow) return;
       var diff = Math.min(r.dueDay || 1, dim) - td;
       if (diff > 3) return;
@@ -5187,6 +5205,321 @@ window.cwFetch = function (url, opts, ms) {
       '<b style="font-size:13px;color:var(--lime)">Segera jatuh tempo</b>' + rows +
       (items.length > 3 ? '<small style="margin-top:5px">+' + (items.length - 3) + ' lainnya</small>' : '') +
     '</div>';
+  }
+
+  /* ================= FITUR BARU: Langganan, Patungan, Biaya Admin, Pending/Refund, Limit Jajan ================= */
+  function nfTop(title, right) {
+    return '<div class="top"><div style="display:flex;align-items:center;gap:10px"><button class="icon-btn" onclick="A.closeSub()">←</button><h1>' + title + '</h1></div>' + (right || '') + '</div>';
+  }
+  function nfSw(on, act) {
+    return '<button type="button" onclick="' + act + '" aria-pressed="' + (on ? 'true' : 'false') + '" style="flex:none;width:46px;height:26px;border-radius:13px;border:0;position:relative;background:' + (on ? 'var(--lime)' : 'var(--card2)') + ';transition:.2s"><span style="position:absolute;top:3px;left:' + (on ? '23px' : '3px') + ';width:20px;height:20px;border-radius:50%;background:' + (on ? '#0b0b0b' : '#8d8d8d') + ';transition:.2s"></span></button>';
+  }
+  function nfDKey(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function nfDateTxt(k) {
+    if (!k) return '-';
+    return parseInt(k.slice(8, 10), 10) + ' ' + MN[parseInt(k.slice(5, 7), 10) - 1].slice(0, 3) + ' ' + k.slice(0, 4);
+  }
+  function nfDaysAgo(k) {
+    var a = new Date(todayKey() + 'T00:00:00'), b = new Date(k.slice(0, 10) + 'T00:00:00');
+    return Math.round((a - b) / 86400000);
+  }
+  function nfCopy(txt, okMsg) {
+    function fb() {
+      try {
+        var ta = document.createElement('textarea'); ta.value = txt; ta.style.cssText = 'position:fixed;opacity:0;top:0;left:0';
+        document.body.appendChild(ta); ta.focus(); ta.select(); document.execCommand('copy'); document.body.removeChild(ta); toast(okMsg || 'Disalin');
+      } catch (e) { toast('Gagal menyalin'); }
+    }
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(txt).then(function () { toast(okMsg || 'Disalin'); }, fb); return; }
+    } catch (e) {}
+    fb();
+  }
+
+  /* ---------- Langganan & tagihan rutin (memakai data Rutin & Cicilan, tanpa potong saldo otomatis) ---------- */
+  function nfRecDone(r) { return r.kind === 'cicilan' && r.tenor > 0 && r.paidCount >= r.tenor; }
+  function nfRecList() { return S.recurring.filter(function (r) { return r.dir !== 'in' && !nfRecDone(r); }); }
+  function nfNextDue(r) {
+    var cur = curYM(), ym;
+    if (r.lastPaidYm === cur) ym = ymAdd(cur, 1);
+    else if (r.startYm && r.startYm > cur) ym = r.startYm;
+    else ym = cur;
+    var p = ym.split('-'), dim = new Date(+p[0], +p[1], 0).getDate();
+    return { ym: ym, key: ym + '-' + pad(Math.min(r.dueDay || 1, dim)) };
+  }
+  function nfDrafts() {
+    var tk = todayKey(), cur = curYM();
+    return nfRecList().filter(function (r) {
+      if (r.paused) return false;
+      var nd = nfNextDue(r);
+      return nd.ym === cur && nd.key <= tk;
+    });
+  }
+  function nfPayRec(id) {
+    var r = S.recurring.filter(function (x) { return x.id === id; })[0];
+    if (!r || r.paused || nfRecDone(r)) return;
+    var avail = availableForDeduction(r.walletId, null), w = walletById(r.walletId);
+    if (!w) return toast('Dompet bayar tidak ditemukan. Edit dulu di Rutin & Cicilan');
+    if (!w.allowNegative && r.amount > avail) return toast('Saldo ' + wName(r.walletId) + ' tidak cukup (' + rp(avail) + ') untuk ' + r.name);
+    var isCicil = r.kind === 'cicilan';
+    if (isCicil && r.tenor > 0) r.paidCount = Math.min(r.tenor, (r.paidCount || 0) + 1); else r.paidCount = (r.paidCount || 0) + 1;
+    r.lastPaidYm = curYM();
+    var pCat = findParentCat('out', r.catId || (isCicil ? 'cicilan' : 'tagihan'));
+    var useSub = r.subId || (pCat && pCat.subs && pCat.subs[0] ? pCat.subs[0].id : '');
+    S.txs.push({ id: uid(), t: 'out', a: r.amount, fee: 0, desc: r.name + (isCicil && r.tenor > 0 ? ' (ke-' + r.paidCount + ')' : ''), c: pCat ? pCat.id : 'tagihan', sub: useSub, w: r.walletId, to: null, d: nowLocal(), n: r.note || '', proof: '' });
+    save(); render(); toast('Pembayaran ' + r.name + ' dicatat');
+  }
+  function nfDraftBannerHtml() {
+    var ds = nfDrafts();
+    if (!ds.length) return '';
+    var rows = ds.slice(0, 3).map(function (r) {
+      return '<div class="row" style="margin-top:8px;gap:8px"><div class="mid" style="min-width:0"><b style="font-size:13px">' + esc(r.name) + '</b><small style="margin:0">' + rp(r.amount) + ' · ' + esc(wName(r.walletId)) + '</small></div>' +
+        '<button class="btn sm" onclick="A.nfPay(\'' + r.id + '\')">Konfirmasi bayar</button></div>';
+    }).join('');
+    return '<div class="rem-banner" style="display:block;border-color:rgba(245,176,65,0.45)"><b style="font-size:13px;color:var(--amber)">Tagihan jatuh tempo, menunggu konfirmasi</b>' + rows +
+      '<small style="margin-top:8px;display:block;cursor:pointer" onclick="A.openSub(\'subs\')">' + (ds.length > 3 ? '+' + (ds.length - 3) + ' lainnya · ' : '') + 'Lihat semua langganan ›</small></div>';
+  }
+  function vSubs() {
+    var list = nfRecList(), act = list.filter(function (r) { return !r.paused; });
+    var total = act.reduce(function (a, r) { return a + r.amount; }, 0);
+    var drafts = nfDrafts();
+    var draftHtml = drafts.length ? '<div class="sec-lbl">Perlu konfirmasi (' + drafts.length + ')</div>' + drafts.map(function (r) {
+      var nd = nfNextDue(r);
+      return '<div class="card" style="border-color:rgba(245,176,65,0.45)"><div class="row"><div class="mid"><b>' + esc(r.name) + '</b><small>Jatuh tempo ' + nfDateTxt(nd.key) + ' · ' + esc(wName(r.walletId)) + '</small></div><b>' + rp(r.amount) + '</b></div>' +
+        '<small style="margin:6px 0 0">Saldo belum dipotong. Ketuk untuk mencatat pembayaran.</small>' +
+        '<div class="btnrow" style="margin-top:8px"><button class="btn" onclick="A.nfPay(\'' + r.id + '\')">Konfirmasi bayar</button></div></div>';
+    }).join('') : '';
+    var rows = list.map(function (r) {
+      var nd = nfNextDue(r), isC = r.kind === 'cicilan';
+      var sub = r.paused ? 'Nonaktif' : 'Jatuh tempo berikutnya ' + nfDateTxt(nd.key);
+      return '<div class="card" style="' + (r.paused ? 'opacity:.55' : '') + '"><div class="row" style="gap:10px"><div class="mid" style="min-width:0;cursor:pointer" onclick="A.recDetail(\'' + r.id + '\')"><b>' + esc(r.name) + '</b>' +
+        '<small>' + (isC ? 'Cicilan' : 'Tagihan') + ' · ' + esc(wName(r.walletId)) + ' · tgl ' + r.dueDay + '</small><small style="margin:0;color:' + (r.paused ? 'var(--muted)' : 'var(--lime)') + '">' + sub + '</small></div>' +
+        '<div style="text-align:right"><b>' + rp(r.amount) + '</b><small>/bulan</small></div>' + nfSw(!r.paused, 'A.nfTogRec(\'' + r.id + '\')') + '</div></div>';
+    }).join('');
+    return nfTop('Langganan & Tagihan', '<button class="pill lime" onclick="A.recForm()">+ Tambah</button>') +
+      '<div style="margin:2px 2px 14px"><small style="margin:0">Estimasi beban bulanan</small><div class="big" style="margin:2px 0 4px;font-size:32px">' + rp(total) + '</div>' +
+      '<small style="margin:0">' + act.length + ' aktif · ' + rp(total * 12) + '/tahun' + (list.length - act.length ? ' · ' + (list.length - act.length) + ' nonaktif' : '') + '</small></div>' +
+      '<div class="card" style="background:var(--card2)"><small style="margin:0">Saldo tidak pernah dipotong diam-diam di panel ini. Saat jatuh tempo, kamu konfirmasi dengan 1 ketukan.</small></div>' +
+      draftHtml + '<div class="sec-lbl">Semua langganan & tagihan</div>' +
+      (rows || '<div class="empty">Belum ada langganan. Ketuk + Tambah untuk membuat tagihan rutin atau cicilan.</div>');
+  }
+
+  /* ---------- Biaya admin ---------- */
+  function nfAdminOf(t) {
+    if (t.t === 'tf') return Number(t.fee) || 0;
+    if (t.t === 'out') return Number(t.adm) || 0;
+    return 0;
+  }
+  function nfAdminMonth(ym) {
+    var tot = 0, n = 0;
+    S.txs.forEach(function (t) { if (t.d.slice(0, 7) === ym) { var a = nfAdminOf(t); if (a > 0) { tot += a; n++; } } });
+    return { total: tot, count: n };
+  }
+  function vAdmin() {
+    var cur = curYM(), months = [], i;
+    for (i = 0; i < 6; i++) months.push(ymAdd(cur, -i));
+    var data = months.map(function (ym) { return { ym: ym, s: nfAdminMonth(ym) }; });
+    var now = data[0].s, prev = data[1].s;
+    var max = Math.max.apply(null, data.map(function (d) { return d.s.total; }).concat([1]));
+    var diff = now.total - prev.total;
+    var cmp = prev.total === 0 ? (now.total > 0 ? 'Bulan lalu tidak ada biaya admin' : 'Belum ada biaya admin tercatat') :
+      (diff === 0 ? 'Sama dengan bulan lalu' : (diff > 0 ? 'Naik ' + rp(diff) : 'Turun ' + rp(-diff)) + ' dibanding bulan lalu (' + rp(prev.total) + ')');
+    var allTot = data.reduce(function (a, d) { return a + d.s.total; }, 0);
+    var rows = data.map(function (d) {
+      var p = d.s.total / max * 100, y = +d.ym.slice(0, 4), m = +d.ym.slice(5, 7) - 1;
+      return '<div style="margin-top:12px"><div class="row"><small style="margin:0">' + MN[m] + ' ' + y + (d.s.count ? ' · ' + d.s.count + ' transaksi' : '') + '</small><b>' + rp(d.s.total) + '</b></div>' + bar(p, 'var(--amber)') + '</div>';
+    }).join('');
+    return nfTop('Biaya Admin') +
+      '<div class="card"><small style="margin:0">Total biaya admin ' + MN[+cur.slice(5, 7) - 1] + '</small><div class="big" style="margin:4px 0;font-size:34px;color:var(--amber)">' + rp(now.total) + '</div>' +
+      '<small style="margin:0;color:' + (diff > 0 ? 'var(--red)' : 'var(--muted)') + '">' + cmp + '</small></div>' +
+      '<div class="card"><b>6 bulan terakhir</b>' + rows + '<small style="margin-top:12px;display:block">Total 6 bulan: <b>' + rp(allTot) + '</b>. Uang yang habis hanya untuk biaya layanan.</small></div>' +
+      '<small style="display:block;margin:4px 2px">Biaya admin diisi di form Catat: kolom Biaya Admin pada transaksi Keluar, atau Biaya Admin Transfer pada Transfer/top-up.</small>';
+  }
+
+  /* ---------- Pending & refund ---------- */
+  function nfPendList() { return S.txs.filter(function (t) { return t.st === 'pending' || t.st === 'refund'; }); }
+  function nfPendBannerHtml() {
+    var l = nfPendList();
+    if (!l.length) return '';
+    var pend = l.filter(function (t) { return t.st === 'pending'; }).length, ref = l.length - pend;
+    return '<div class="rem-banner" style="display:block;cursor:pointer" onclick="A.openSub(\'pend\')"><b style="font-size:13px;color:var(--amber)">Perlu ditindaklanjuti</b>' +
+      '<small style="margin-top:4px;display:block">' + (pend ? pend + ' transaksi pending' : '') + (pend && ref ? ' · ' : '') + (ref ? ref + ' nunggu refund' : '') + ' · ketuk untuk lihat</small></div>';
+  }
+  function vPend() {
+    var all = nfPendList(), f = V.pf || 'all';
+    var list = all.filter(function (t) { return f === 'all' || t.st === f; }).sort(function (a, b) { return a.d.localeCompare(b.d); });
+    var chips = [['all', 'Semua (' + all.length + ')'], ['pending', 'Pending'], ['refund', 'Nunggu Refund']].map(function (c) {
+      return '<button class="chip ' + (f === c[0] ? 'on' : '') + '" onclick="A.nfPf(\'' + c[0] + '\')">' + c[1] + '</button>';
+    }).join('');
+    var refTot = all.filter(function (t) { return t.st === 'refund'; }).reduce(function (a, t) { return a + t.a; }, 0);
+    var rows = list.map(function (t) {
+      var days = nfDaysAgo(t.d), c = catInfo(t.t, t.c, t.sub);
+      return '<div class="card"><div class="row" style="gap:10px"><div class="mid" style="min-width:0"><b>' + esc(t.alias || t.desc || c.fullName) + '</b>' +
+        '<small>' + (t.st === 'refund' ? 'Nunggu refund' : 'Pending') + ' · kejadian ' + nfDateTxt(t.d.slice(0, 10)) + (days > 0 ? ' (' + days + ' hari lalu)' : '') + ' · ' + esc(wName(t.w)) + '</small></div><b>' + rp(t.a) + '</b></div>' +
+        (t.stn ? '<small style="margin:6px 0 0;display:block;white-space:normal">Catatan klaim: ' + esc(t.stn) + '</small>' : '') +
+        '<div class="btnrow" style="margin-top:8px"><button class="btn sm" onclick="A.nfSetSt(\'' + t.id + '\',\'\')">Tandai selesai</button><button class="btn ghost sm" onclick="A.edit(\'' + t.id + '\')">Detail / Edit</button></div></div>';
+    }).join('');
+    return nfTop('Pending & Refund') +
+      '<div style="margin:2px 2px 14px"><small style="margin:0">Dana menunggu refund</small><div class="big" style="margin:2px 0 4px;font-size:32px">' + rp(refTot) + '</div></div>' +
+      '<div class="chips">' + chips + '</div>' +
+      (rows || '<div class="empty">Tidak ada transaksi nyangkut. Ubah status transaksi lewat form Catat/Edit.</div>');
+  }
+
+  /* ---------- Patungan (split bill) ---------- */
+  function nfShares(s) {
+    var n = s.people.length + (s.incMe ? 1 : 0), out = [], i;
+    if (s.mode === 'equal') {
+      var base = n ? Math.floor(s.total / n) : 0, rem = n ? s.total - base * n : 0, first = true;
+      if (s.incMe) { out.push({ name: 'Saya', share: base + rem, paid: true, me: true }); first = false; }
+      s.people.forEach(function (p, k) { out.push({ name: p.name || ('Teman ' + (k + 1)), share: base + (first && k === 0 ? rem : 0), paid: !!p.paid, method: p.method || '', idx: k }); });
+    } else {
+      if (s.incMe) out.push({ name: 'Saya', share: Number(s.meAmt) || 0, paid: true, me: true });
+      s.people.forEach(function (p, k) { out.push({ name: p.name || ('Teman ' + (k + 1)), share: Number(p.amt) || 0, paid: !!p.paid, method: p.method || '', idx: k }); });
+    }
+    return out;
+  }
+  function nfSplitText(s) {
+    var sh = nfShares(s), unpaid = 0;
+    var lines = sh.map(function (x) {
+      if (!x.paid) unpaid += x.share;
+      return '- ' + x.name + ': ' + rp(x.share) + (x.me ? ' (bagian saya)' : x.paid ? ' ✅ Lunas' + (x.method ? ' (' + x.method + ')' : '') : ' ⏳ Belum');
+    });
+    return '*Patungan: ' + s.title + '*\n' + nfDateTxt(s.d) + ' · Total ' + rp(s.total) + ' · ' + sh.length + ' orang\n\n' + lines.join('\n') +
+      '\n\n' + (unpaid > 0 ? 'Belum masuk: ' + rp(unpaid) : 'Semua sudah lunas 🎉') + (s.note ? '\nCatatan: ' + s.note : '');
+  }
+  function vSplit() {
+    var list = (S.splits || []).slice().sort(function (a, b) { return b.d.localeCompare(a.d); });
+    var cards = list.map(function (s) {
+      var sh = nfShares(s), unpaid = sh.filter(function (x) { return !x.paid; }).reduce(function (a, x) { return a + x.share; }, 0);
+      var rows = sh.map(function (x) {
+        return '<div class="row" style="margin-top:8px;gap:8px"><div class="mid" style="min-width:0"><b style="font-size:13.5px">' + esc(x.name) + '</b><small style="margin:0">' + rp(x.share) + (x.method ? ' · ' + esc(x.method) : '') + '</small></div>' +
+          (x.me ? '<span class="tag green">Bagianku</span>' : '<button class="chip ' + (x.paid ? 'on' : '') + '" onclick="A.nfSplitPaid(\'' + s.id + '\',' + x.idx + ')">' + (x.paid ? 'Lunas' : 'Belum') + '</button>') + '</div>';
+      }).join('');
+      return '<div class="card"><div class="row"><div class="mid"><b>' + esc(s.title) + '</b><small>' + nfDateTxt(s.d) + ' · ' + sh.length + ' orang</small></div><b>' + rp(s.total) + '</b></div>' + rows +
+        '<small style="margin-top:8px;display:block;color:' + (unpaid > 0 ? 'var(--amber)' : 'var(--lime)') + '">' + (unpaid > 0 ? 'Belum masuk ' + rp(unpaid) : 'Semua lunas') + '</small>' +
+        '<div class="btnrow" style="margin-top:8px"><button class="btn sm" onclick="A.nfSplitCopy(\'' + s.id + '\')">Salin Ringkasan</button><button class="btn ghost sm" onclick="A.nfSplitForm(\'' + s.id + '\')">Edit</button></div></div>';
+    }).join('');
+    return nfTop('Patungan', '<button class="pill lime" onclick="A.nfSplitForm()">+ Baru</button>') +
+      '<div class="card" style="background:var(--card2)"><small style="margin:0">Bagi tagihan tongkrongan, tandai siapa yang sudah bayar, lalu salin ringkasan ke WhatsApp. Teman tidak perlu install ChaWallet.</small></div>' +
+      (cards || '<div class="empty">Belum ada patungan.</div>');
+  }
+  function nfSplitForm(id) {
+    var ex = id ? (S.splits || []).filter(function (x) { return x.id === id; })[0] : null;
+    var s = ex ? JSON.parse(JSON.stringify(ex)) : { id: uid(), title: '', total: 0, mode: 'equal', incMe: true, meAmt: 0, people: [{ name: '', amt: 0, paid: false, method: '' }, { name: '', amt: 0, paid: false, method: '' }], note: '', d: todayKey() };
+    function sumInfo() {
+      if (s.mode !== 'custom') return '';
+      var tot = nfShares(s).reduce(function (a, x) { return a + x.share; }, 0), diff = s.total - tot;
+      return '<small id="sp-sum" style="display:block;margin-top:6px;color:' + (diff === 0 ? 'var(--lime)' : 'var(--amber)') + '">Terisi ' + rp(tot) + ' dari ' + rp(s.total) + (diff === 0 ? ' · pas' : diff > 0 ? ' · kurang ' + rp(diff) : ' · lebih ' + rp(-diff)) + '</small>';
+    }
+    function draw() {
+      var preview = s.mode === 'equal' ? nfShares(s) : [];
+      var ppl = s.people.map(function (p, k) {
+        return '<div class="card" style="padding:10px;margin-top:8px;background:var(--card2)"><div class="row" style="gap:6px"><input data-pn="' + k + '" maxlength="30" placeholder="Nama teman" value="' + esc(p.name) + '" style="flex:1;min-width:0">' +
+          (s.mode === 'custom' ? '<input data-pa="' + k + '" inputmode="numeric" placeholder="Rp" value="' + (p.amt ? fmtNum(p.amt) : '') + '" style="width:96px">' : '<b style="white-space:nowrap">' + rp((preview.filter(function (x) { return x.idx === k && !x.me; })[0] || {}).share || 0) + '</b>') +
+          '<button type="button" class="x" data-prm="' + k + '">✕</button></div>' +
+          '<div class="row" style="gap:6px;margin-top:6px"><input data-pm="' + k + '" maxlength="40" placeholder="Metode bayar (bank, e-wallet, tunai…)" value="' + esc(p.method || '') + '" style="flex:1;min-width:0"><button type="button" class="chip ' + (p.paid ? 'on' : '') + '" data-pp="' + k + '">' + (p.paid ? 'Lunas' : 'Belum') + '</button></div></div>';
+      }).join('');
+      openSheet(
+        '<div class="sh-h"><b>' + (ex ? 'Edit patungan' : 'Patungan baru') + '</b><button class="x" data-close>✕</button></div>' +
+        '<label style="margin-top:4px">Nama acara</label><input id="sp-t" maxlength="60" placeholder="mis. Makan bareng, Karaoke" value="' + esc(s.title) + '">' +
+        '<label>Total tagihan (Rp)</label><input id="sp-a" class="amt" inputmode="numeric" placeholder="Rp 0" value="' + (s.total ? fmtNum(s.total) : '') + '">' +
+        '<label>Cara bagi</label><div class="seg"><button type="button" data-mode="equal" class="' + (s.mode === 'equal' ? 'on' : '') + '">Bagi rata</button><button type="button" data-mode="custom" class="' + (s.mode === 'custom' ? 'on' : '') + '">Nominal custom</button></div>' +
+        '<div class="row" style="margin-top:10px"><span>Saya ikut patungan</span>' + nfSw(s.incMe, 'void 0') + '</div>' +
+        (s.incMe && s.mode === 'custom' ? '<label>Bagian saya (Rp)</label><input id="sp-me" inputmode="numeric" placeholder="Rp 0" value="' + (s.meAmt ? fmtNum(s.meAmt) : '') + '">' : '') +
+        '<label>Teman yang ikut</label>' + ppl +
+        '<button type="button" class="btn ghost full" id="sp-add" style="margin-top:8px">+ Tambah orang</button>' + sumInfo() +
+        '<label>Catatan (opsional)</label><input id="sp-n" maxlength="120" placeholder="mis. Transfer ke rekening BCA saya" value="' + esc(s.note) + '">' +
+        '<div class="btnrow">' + (ex ? '<button type="button" class="btn danger" data-del>Hapus</button>' : '') + '<button type="button" class="btn" data-save>Simpan</button></div>'
+      );
+      var sh = $('#sheet');
+      sh.querySelector('[data-close]').onclick = closeSheet;
+      $('#sp-t').oninput = function (e) { s.title = e.target.value; };
+      $('#sp-n').oninput = function (e) { s.note = e.target.value; };
+      bindAmt($('#sp-a'), function (v) { s.total = v; var el = $('#sp-sum'); if (el) { el.outerHTML = sumInfo(); } });
+      if ($('#sp-me')) bindAmt($('#sp-me'), function (v) { s.meAmt = v; var el = $('#sp-sum'); if (el) el.outerHTML = sumInfo(); });
+      Array.prototype.forEach.call(sh.querySelectorAll('[data-mode]'), function (b) { b.onclick = function () { s.mode = b.getAttribute('data-mode'); draw(); }; });
+      var swBtn = sh.querySelector('.row [aria-pressed]'); if (swBtn) swBtn.onclick = function () { s.incMe = !s.incMe; draw(); };
+      Array.prototype.forEach.call(sh.querySelectorAll('[data-pn]'), function (el) { el.oninput = function () { s.people[+el.getAttribute('data-pn')].name = el.value; }; });
+      Array.prototype.forEach.call(sh.querySelectorAll('[data-pm]'), function (el) { el.oninput = function () { s.people[+el.getAttribute('data-pm')].method = el.value; }; });
+      Array.prototype.forEach.call(sh.querySelectorAll('[data-pa]'), function (el) { bindAmt(el, function (v) { s.people[+el.getAttribute('data-pa')].amt = v; var x = $('#sp-sum'); if (x) x.outerHTML = sumInfo(); }); });
+      Array.prototype.forEach.call(sh.querySelectorAll('[data-pp]'), function (el) { el.onclick = function () { var p = s.people[+el.getAttribute('data-pp')]; p.paid = !p.paid; draw(); }; });
+      Array.prototype.forEach.call(sh.querySelectorAll('[data-prm]'), function (el) { el.onclick = function () { s.people.splice(+el.getAttribute('data-prm'), 1); draw(); }; });
+      $('#sp-add').onclick = function () { s.people.push({ name: '', amt: 0, paid: false, method: '' }); draw(); };
+      var del = sh.querySelector('[data-del]');
+      if (del) del.onclick = function () { askConfirm('Hapus patungan', 'Yakin menghapus patungan ini?', function () { S.splits = S.splits.filter(function (x) { return x.id !== ex.id; }); save(); closeSheet(); render(); toast('Patungan dihapus'); }); };
+      sh.querySelector('[data-save]').onclick = function () {
+        if (!(s.total > 0)) return toast('Isi total tagihan dulu');
+        if (!s.people.length) return toast('Tambah minimal 1 teman');
+        s.title = (s.title || '').trim() || 'Patungan';
+        if (ex) S.splits = S.splits.map(function (x) { return x.id === ex.id ? s : x; }); else S.splits.push(s);
+        save(); closeSheet(); render(); toast('Patungan tersimpan');
+      };
+    }
+    draw();
+  }
+
+  /* ---------- Limit jajan & rem harian ---------- */
+  function nfJ() { var j = (S.settings && S.settings.jajan) || {}; return { h: Number(j.h) || 0, w: Number(j.w) || 0, cats: Array.isArray(j.cats) ? j.cats : [] }; }
+  function nfJajanSpent(from, to) {
+    var j = nfJ(), tot = 0;
+    S.txs.forEach(function (t) {
+      if (t.t !== 'out') return;
+      var k = t.d.slice(0, 10); if (k < from || k > to) return;
+      var hit = j.cats.some(function (e) { var p = e.split('/'); return p[0] === t.c && (!p[1] || p[1] === t.sub); });
+      if (hit) tot += t.a;
+    });
+    return tot;
+  }
+  function nfWeekStart() {
+    var d = new Date(todayKey() + 'T00:00:00'), dow = (d.getDay() + 6) % 7;
+    d.setDate(d.getDate() - dow); return nfDKey(d);
+  }
+  function nfJajanCardHtml() {
+    var j = nfJ();
+    if (!(j.h > 0 || j.w > 0) || !j.cats.length) return '';
+    var tk = todayKey(), worst = 0;
+    function line(label, spent, lim) {
+      var p = spent / lim * 100; if (p > worst) worst = p;
+      var col = p > 100 ? 'var(--red)' : p >= 80 ? 'var(--amber)' : 'var(--lime)';
+      return '<div style="margin-top:8px"><div class="row"><small style="margin:0">' + label + '</small><small style="margin:0;color:' + col + '">' + rp(spent) + ' / ' + rp(lim) + '</small></div>' + bar(p, col) +
+        '<small style="margin:3px 0 0;display:block;color:' + col + '">' + (p > 100 ? 'Lewat ' + rp(spent - lim) + ', rem dulu ya!' : p >= 80 ? 'Hampir habis, sisa ' + rp(lim - spent) : 'Sisa ' + rp(lim - spent)) + '</small></div>';
+    }
+    var body = (j.h > 0 ? line('Hari ini', nfJajanSpent(tk, tk), j.h) : '') + (j.w > 0 ? line('Minggu ini', nfJajanSpent(nfWeekStart(), tk), j.w) : '');
+    return '<div class="card tap" onclick="A.nfJajan()" style="' + (worst > 100 ? 'border-color:rgba(239,68,68,.6)' : worst >= 80 ? 'border-color:rgba(245,176,65,.55)' : '') + '"><b>Kantong Jajan</b>' + body + '</div>';
+  }
+  function nfJajanSheet() {
+    var j = nfJ(), cur = { h: j.h, w: j.w, cats: j.cats.slice() };
+    var opts = [];
+    (S.cats.out || []).forEach(function (c) { opts.push({ id: c.id, n: c.n }); });
+    [['makan', 'kopi_jajan'], ['hiburan', 'nongkrong']].forEach(function (p) {
+      var pc = findParentCat('out', p[0]), sc = pc ? findSubCat('out', p[0], p[1]) : null;
+      if (sc) opts.unshift({ id: p[0] + '/' + p[1], n: sc.n + ' (sub)' });
+    });
+    function draw() {
+      openSheet(
+        '<div class="sh-h"><b>Kantong Jajan</b><button class="x" data-close>✕</button></div>' +
+        '<small style="display:block;white-space:normal">Batas khusus pengeluaran jajan, terpisah dari kebutuhan rutin. Kosongkan batas yang tidak dipakai.</small>' +
+        '<label>Batas harian (Rp)</label><input id="jj-h" inputmode="numeric" placeholder="0 = tidak dipakai" value="' + (cur.h ? fmtNum(cur.h) : '') + '">' +
+        '<label>Batas mingguan, Senin sampai Minggu (Rp)</label><input id="jj-w" inputmode="numeric" placeholder="0 = tidak dipakai" value="' + (cur.w ? fmtNum(cur.w) : '') + '">' +
+        '<label>Kategori yang dihitung sebagai jajan</label><div class="chips">' + opts.map(function (o) {
+          return '<button type="button" class="chip ' + (cur.cats.indexOf(o.id) >= 0 ? 'on' : '') + '" data-jc="' + esc(o.id) + '">' + esc(o.n) + '</button>';
+        }).join('') + '</div>' +
+        '<div class="btnrow"><button type="button" class="btn ghost" data-off>Matikan</button><button type="button" class="btn" data-save>Simpan</button></div>'
+      );
+      var sh = $('#sheet');
+      sh.querySelector('[data-close]').onclick = closeSheet;
+      bindAmt($('#jj-h'), function (v) { cur.h = v; }); bindAmt($('#jj-w'), function (v) { cur.w = v; });
+      Array.prototype.forEach.call(sh.querySelectorAll('[data-jc]'), function (b) {
+        b.onclick = function () { var id = b.getAttribute('data-jc'), i = cur.cats.indexOf(id); if (i >= 0) cur.cats.splice(i, 1); else cur.cats.push(id); draw(); };
+      });
+      sh.querySelector('[data-off]').onclick = function () { S.settings.jajan = { h: 0, w: 0, cats: cur.cats }; save(); closeSheet(); render(); toast('Kantong Jajan dimatikan'); };
+      sh.querySelector('[data-save]').onclick = function () {
+        if (!(cur.h > 0 || cur.w > 0)) return toast('Isi minimal satu batas');
+        if (!cur.cats.length) return toast('Pilih minimal satu kategori jajan');
+        S.settings.jajan = { h: cur.h, w: cur.w, cats: cur.cats }; save(); closeSheet(); render(); toast('Kantong Jajan tersimpan');
+      };
+    }
+    draw();
   }
 
   /* ================= BOTTOM NAV & RENDER ================= */
@@ -5211,6 +5544,10 @@ window.cwFetch = function (url, opts, ms) {
     else if (V.sub === 'moto') v.innerHTML = vMoto();
     else if (V.sub === 'assets') v.innerHTML = vAssets();
     else if (V.sub === 'notes') v.innerHTML = vNotes();
+    else if (V.sub === 'subs') v.innerHTML = vSubs();
+    else if (V.sub === 'split') v.innerHTML = vSplit();
+    else if (V.sub === 'adm') v.innerHTML = vAdmin();
+    else if (V.sub === 'pend') v.innerHTML = vPend();
     else v.innerHTML = V.tab === 'home' ? vHome() : V.tab === 'wallets' ? vWallets() : V.tab === 'rep' ? vRep() : vExploreHub();
 
     nav();
@@ -5394,6 +5731,11 @@ window.cwFetch = function (url, opts, ms) {
     if (f.desc == null) f.desc = '';
     if (f.n == null) f.n = '';
     if (f.proof == null) f.proof = '';
+    if (f.alias == null) f.alias = '';
+    if (f.st == null) f.st = '';
+    if (f.stn == null) f.stn = '';
+    if (f.adm == null) f.adm = 0;
+    if (ex && ex.t === 'out' && Number(f.adm) > 0) f.a = Math.max(0, f.a - Number(f.adm));
 
     function ensureCategoryValid() {
       if (f.t === 'tf') { f.c = null; f.sub = null; return; }
@@ -5409,7 +5751,7 @@ window.cwFetch = function (url, opts, ms) {
       if (!f.w) return null;
       var wObj = walletById(f.w);
       if (wObj && wObj.allowNegative) return null;
-      var needAmt = f.a + (f.t === 'tf' ? (Number(f.fee) || 0) : 0);
+      var needAmt = f.a + (f.t === 'tf' ? (Number(f.fee) || 0) : 0) + (f.t === 'out' ? (Number(f.adm) || 0) : 0);
       var avail = availableForDeduction(f.w, ex);
       if (needAmt > avail) {
         return { walletName: wName(f.w), avail: avail };
@@ -5474,7 +5816,7 @@ window.cwFetch = function (url, opts, ms) {
           '<label>Biaya Admin Transfer (opsional, Rp)</label>' +
           '<input id="ffee" inputmode="numeric" placeholder="0" value="' + (f.fee ? fmtNum(f.fee) : '') + '">';
       } else {
-        walletSection = '<label>' + (f.t === 'out' ? 'Bayar dari (rekening / e-wallet / paylater / tunai)' : 'Masuk ke (rekening / e-wallet / tunai)') + '</label>' +
+        walletSection = (f.t === 'out' ? '<label>Biaya Admin (opsional, Rp)</label><input id="fadm" inputmode="numeric" placeholder="0" value="' + (f.adm ? fmtNum(f.adm) : '') + '"><small style="margin:4px 0 0;display:block">Mis. admin bayar tagihan atau top-up. Ikut dipotong dari saldo dan masuk rekap Biaya Admin.</small>' : '') + '<label>' + (f.t === 'out' ? 'Bayar dari (rekening / e-wallet / paylater / tunai)' : 'Masuk ke (rekening / e-wallet / tunai)') + '</label>' +
           walletSelectorCardHtml(f.w, 'pick-wsingle', f.t === 'out' ? 'Sumber dana' : 'Tujuan dana');
       }
 
@@ -5495,10 +5837,13 @@ window.cwFetch = function (url, opts, ms) {
         '<div id="tx-errbox"></div>' +
         walletSection +
         catsHtml +
-        '<label>Deskripsi (opsional)</label><input id="fd" maxlength="80" placeholder="mis. Makan siang, Bayar tagihan…" value="' + esc(f.desc) + '">' +
+        '<label>Deskripsi / nama asli (opsional)</label><input id="fd" maxlength="80" placeholder="mis. Makan siang, PT XYZ 0812…" value="' + esc(f.desc) + '">' +
+        '<label>Alias / nama tampilan (opsional)</label><input id="fal" maxlength="60" placeholder="mis. Ganti Oli, Warkop Depan" value="' + esc(f.alias) + '"><small style="margin:4px 0 0;display:block">Alias tampil di daftar transaksi. Nama asli tetap tersimpan di kolom di atas.</small>' +
         '<label>Tanggal & Jam</label><input id="fdt" type="datetime-local" value="' + esc(f.d) + '">' +
         '<label>Foto Struk / Bukti (opsional)</label>' + proofHtml +
         '<label>Catatan (opsional)</label><textarea id="fn" maxlength="300">' + esc(f.n) + '</textarea>' +
+        '<label>Status transaksi</label><div class="chips">' + [['', 'Selesai'], ['pending', 'Pending'], ['refund', 'Nunggu Refund']].map(function (x) { return '<button type="button" class="chip ' + (f.st === x[0] ? 'on' : '') + '" data-st="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div>' +
+        (f.st ? '<input id="fstn" maxlength="160" style="margin-top:8px" placeholder="Catatan klaim / tindak lanjut (mis. no. tiket, CS)" value="' + esc(f.stn) + '">' : '') +
         '<div class="btnrow">' +
           (ex ? '<button type="button" class="btn danger" data-del>Hapus</button><button type="button" class="btn ghost" data-dup>Duplikat</button>' : '') +
           '<button type="button" class="btn" data-save>Simpan</button>' +
@@ -5553,6 +5898,10 @@ window.cwFetch = function (url, opts, ms) {
 
       $('#fd').addEventListener('input', function (e) { f.desc = e.target.value; });
       $('#fn').addEventListener('input', function (e) { f.n = e.target.value; });
+      if ($('#fal')) $('#fal').addEventListener('input', function (e) { f.alias = e.target.value; });
+      if ($('#fadm')) bindAmt($('#fadm'), function (v) { f.adm = v; updateInlineError(); });
+      if ($('#fstn')) $('#fstn').addEventListener('input', function (e) { f.stn = e.target.value; });
+      Array.prototype.forEach.call(sh.querySelectorAll('[data-st]'), function (b) { b.addEventListener('click', function () { f.st = b.getAttribute('data-st'); draw(); }); });
       $('#fdt').addEventListener('change', function (e) { if (e.target.value) f.d = e.target.value; });
 
       if ($('#tx-proof')) {
@@ -5620,8 +5969,12 @@ window.cwFetch = function (url, opts, ms) {
         var copyTx = {
           id: uid(),
           t: f.t,
-          a: f.a,
+          a: f.a + (f.t === 'out' ? (Number(f.adm) || 0) : 0),
           fee: f.t === 'tf' ? (Number(f.fee) || 0) : 0,
+          adm: f.t === 'out' ? (Number(f.adm) || 0) : 0,
+          alias: (f.alias || '').trim(),
+          st: f.st || '',
+          stn: f.st ? (f.stn || '').trim() : '',
           desc: (f.desc || '').trim(),
           c: f.t === 'tf' ? null : f.c,
           sub: f.t === 'tf' ? null : f.sub,
@@ -5649,8 +6002,12 @@ window.cwFetch = function (url, opts, ms) {
         var rec = {
           id: ex ? ex.id : uid(),
           t: f.t,
-          a: f.a,
+          a: f.a + (f.t === 'out' ? (Number(f.adm) || 0) : 0),
           fee: f.t === 'tf' ? (Number(f.fee) || 0) : 0,
+          adm: f.t === 'out' ? (Number(f.adm) || 0) : 0,
+          alias: (f.alias || '').trim(),
+          st: f.st || '',
+          stn: f.st ? (f.stn || '').trim() : '',
           desc: (f.desc || '').trim(),
           c: f.t === 'tf' ? null : f.c,
           sub: f.t === 'tf' ? null : f.sub,
@@ -9764,6 +10121,14 @@ window.cwFetch = function (url, opts, ms) {
     setRecFilter: function (rf) { V.recFilter = rf; render(); },
     recForm: function (ex) { openRecForm(ex || null); },
     recDetail: openRecDetail,
+    nfPay: nfPayRec,
+    nfTogRec: function (id) { var r = S.recurring.filter(function (x) { return x.id === id; })[0]; if (r) { r.paused = !r.paused; save(); render(); } },
+    nfPf: function (f) { V.pf = f; render(); },
+    nfSetSt: function (id, st) { S.txs.forEach(function (t) { if (t.id === id) { t.st = st; if (!st) t.stn = ''; } }); save(); render(); toast('Status diperbarui'); },
+    nfSplitForm: nfSplitForm,
+    nfSplitPaid: function (id, k) { var sp = S.splits.filter(function (x) { return x.id === id; })[0]; if (sp && sp.people[k]) { sp.people[k].paid = !sp.people[k].paid; save(); render(); } },
+    nfSplitCopy: function (id) { var sp = S.splits.filter(function (x) { return x.id === id; })[0]; if (sp) nfCopy(nfSplitText(sp), 'Ringkasan disalin'); },
+    nfJajan: nfJajanSheet,
     setGoalFilter: function (gf) { V.goalFilter = gf; render(); },
     goalForm: function (goalId) { openGoalForm(goalId || null); },
     goalTx: function (goalId, mode) { openGoalTx(goalId, mode); },

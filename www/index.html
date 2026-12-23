@@ -5295,19 +5295,43 @@ window.cwFetch = function (url, opts, ms) {
     $('#sc-man').onclick = function () { closeSheet(); setTimeout(function () { openAdd(); }, 200); };
   }
   /* Pilih foto -> langsung buka form Catat (draft). OCR jalan di latar, hasil mengisi form saat masuk. */
+  var PAY_LBL = { debit: 'Debit', kredit: 'Kartu kredit', paylater: 'PayLater', qris: 'QRIS / e-wallet', tunai: 'Tunai' };
+  /* Pilih dompet dari metode bayar struk. sure=false -> pakai dompet default + minta konfirmasi. */
+  function scanPickWallet(pay, amount, dflt) {
+    var m = pay && pay.method, hint = (pay && pay.hint) || '';
+    if (!m) return { id: dflt, sure: false, txt: 'metode bayar tidak terbaca, periksa dompet' };
+    var ws = S.wallets, lbl = PAY_LBL[m] + (hint ? ' ' + hint.toUpperCase() : '');
+    function isCredit(w) { return w.allowNegative || w.kind === 'paylater' || w.cardType === 'kredit'; }
+    function text(w) { return ((w.n || '') + ' ' + (w.bank || '') + ' ' + (w.prod || '') + ' ' + (w.cardLabel || '')).toLowerCase(); }
+    var pool;
+    if (m === 'tunai') pool = ws.filter(function (w) { return w.kind === 'tunai'; });
+    else if (m === 'paylater') pool = ws.filter(function (w) { return w.kind === 'paylater' || w.subType === 'paylater'; });
+    else if (m === 'kredit') pool = ws.filter(function (w) { return w.cardType === 'kredit' || (w.allowNegative && w.kind === 'bank'); });
+    else if (m === 'debit') pool = ws.filter(function (w) { return w.kind === 'bank' && !isCredit(w); });
+    else pool = ws.filter(function (w) { return w.kind === 'ewallet'; });
+    var byHint = hint ? pool.filter(function (w) { return text(w).indexOf(hint) >= 0; }) : [];
+    var pick = byHint.length === 1 ? byHint[0] : (!hint && pool.length === 1 ? pool[0] : null);
+    if (!pick) return { id: dflt, sure: false, txt: 'metode ' + lbl + ' terdeteksi, tapi dompetnya belum pasti, pilih sendiri' };
+    if (!isCredit(pick) && amount && availableForDeduction(pick.id, null) < amount) return { id: dflt, sure: false, txt: lbl + ' terdeteksi (' + pick.n + '), tapi saldonya kurang, periksa dompet' };
+    return { id: pick.id, sure: true, txt: lbl + ' → ' + pick.n };
+  }
+  /* Pilih foto -> langsung buka form Catat (draft). OCR jalan di latar, hasil mengisi form saat masuk. */
   function scanRun(file) {
     var dw = scanDefaultWallet();
     closeSheet();
     setTimeout(function () {
       openAdd(null, { t: 'out', w: dw.id, hook: function (api) {
         api.setMsg('Membaca struk…', true);
+        compressImage(file, 720, 960, false, 0.72, function (dataUrl) { if (dataUrl) api.setProof(dataUrl); });
         var done = false;
         window.CwScan.recognize(file).then(function (text) {
           if (done) return; done = true;
           var r = window.CwScan.parse(text, new Date());
-          var got = api.fill({ a: r.amount, d: r.date, desc: r.store, c: r.cat && r.cat.c, sub: r.cat && r.cat.sub });
+          var pw = scanPickWallet(r.pay, r.amount, dw.id);
+          api.fill({ a: r.amount, d: r.date, desc: r.store, n: r.notes, w: pw.sure ? pw.id : null, c: r.cat && r.cat.c, sub: r.cat && r.cat.sub });
+          var cur = api.get().w;
           if (!r.amount) api.setMsg('Nominal tidak terbaca, isi manual.', false);
-          else api.setMsg((r.strong ? 'Terisi dari struk' : 'Perkiraan dari struk, periksa dulu') + ' · dompet: ' + wName(api.get().w), false);
+          else api.setMsg((r.strong ? 'Terisi dari struk' : 'Perkiraan dari struk, periksa dulu') + ' · bayar: ' + pw.txt + (pw.sure ? '' : ' (dompet: ' + wName(cur) + ')'), false);
         }, function () {
           if (done) return; done = true;
           api.setMsg('Struk tidak terbaca, isi manual saja.', false);
@@ -5342,7 +5366,7 @@ window.cwFetch = function (url, opts, ms) {
       if (pre.to && pre.to !== f.w) f.to = pre.to;
       if (pre.d) f.d = pre.d.length > 10 ? pre.d : (pre.d + 'T' + nowLocal().slice(11));
     }
-    var scanMsg = '', scanBusy = false, initD = f.d;
+    var scanMsg = '', scanBusy = false, initD = f.d, initW = f.w;
     if (f.fee == null) f.fee = 0;
     if (f.desc == null) f.desc = '';
     if (f.n == null) f.n = '';
@@ -5636,8 +5660,17 @@ window.cwFetch = function (url, opts, ms) {
         if (o.desc && !f.desc) { f.desc = o.desc; var id2 = document.getElementById('fd'); if (id2) id2.value = o.desc; } else if (o.desc) all = false;
         if (o.d && f.d === initD) { f.d = o.d.length > 10 ? o.d : (o.d + 'T' + nowLocal().slice(11)); var it = document.getElementById('fdt'); if (it) it.value = f.d; } else if (o.d) all = false;
         if (o.c && !f.c && f.t === 'out') { f.c = o.c; f.sub = o.sub || null; needDraw = !typing; } else if (o.c) all = false;
+        if (o.n && !f.n) { f.n = o.n; var inn = document.getElementById('fn'); if (inn) inn.value = o.n; } else if (o.n) all = false;
+        if (o.w && f.w === initW && f.t === 'out' && !typing && o.w !== f.w) { f.w = o.w; needDraw = true; }
         if (needDraw) draw(); else updateInlineError();
         return all;
+      },
+      /* tempel foto struk ke slot Foto Struk / Bukti (hanya jika masih kosong) */
+      setProof: function (dataUrl) {
+        if (f.proof || !dataUrl) return;
+        f.proof = dataUrl;
+        var ae = document.activeElement;
+        if (!(ae && ae.id && /^(fa|fd|fn|fdt)$/.test(ae.id))) draw();
       }
     };
     if (pre && pre.hook && !ex) { try { pre.hook(scanApi); } catch (e) {} }

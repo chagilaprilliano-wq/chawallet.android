@@ -84,12 +84,98 @@
   }
 
   var RE_NOT_STORE = /\bjl\b|jalan|telp|\btel\b|npwp|kasir|struk|invoice|\bno\b|tanggal|\bdate\b|www\.|http|@|\bkec\b|\bkota\b/i;
+  /* ---------- nama toko / merchant ---------- */
+  var RE_BRAND = /alfamart|alfamidi|indomaret|rocket\s*chicken|kfc|mcdonald|burger\s*king|starbucks|hypermart|transmart|superindo|lotte\s*mart|giant|carrefour|circle\s*k|family\s*mart|lawson|guardian|kimia\s*farma|century|watsons|janji\s*jiwa|kopi\s*kenangan|dunkin|pizza\s*hut|domino|hokben|yoshinoya|solaria|sate\s*khas|geprek\s*bensu|chatime|xxi|cgv|spbu|pertamina|shell/i;
+  var RE_ADDR = /\bjl\b|jalan|\bno\b|\brt\b|\brw\b|telp|\btel\b|npwp|kasir|struk|invoice|tanggal|\bdate\b|www\.|http|@|\bkec\b|\bkota\b|\bkab\b|\bkel\b|lt\.|lantai|mall|\bpt\b|\btbk\b|\bcv\b/i;
+  function cleanName(x) { return x.replace(/[^A-Za-z0-9&'.\- ]/g, ' ').replace(/\s+/g, ' ').trim(); }
+  function titleCase(x) {
+    if (x !== x.toUpperCase()) return x;
+    return x.toLowerCase().replace(/(^|[\s\-])([a-z])/g, function (m, a, b) { return a + b.toUpperCase(); });
+  }
+  function branchLike(x) {
+    return x && x.length <= 26 && /^[A-Za-z][A-Za-z .\-]+$/.test(x) && !RE_ADDR.test(x) && !RE_BRAND.test(x) && !/total|tunai|kasir|terima|selamat|struk|bayar/i.test(x);
+  }
   function pickStore(lines) {
-    for (var i = 0; i < Math.min(lines.length, 8); i++) {
-      var s = lines[i].replace(/[^A-Za-z0-9&'.\- ]/g, ' ').replace(/\s+/g, ' ').trim();
-      if ((s.match(/[A-Za-z]/g) || []).length >= 3 && !RE_NOT_STORE.test(s) && !/^\d/.test(s)) return s.slice(0, 40);
+    var i, m;
+    /* 1) merchant QRIS: "Merchant : Nama" atau nama di baris berikutnya */
+    for (i = 0; i < lines.length; i++) {
+      m = /merchant(?:\s*name)?\s*[:\-]?\s*(.*)$/i.exec(lines[i]);
+      if (m && !/merchant\s*(id|pan)/i.test(lines[i])) {
+        var v = cleanName(m[1] || '');
+        if (!v && lines[i + 1]) v = cleanName(lines[i + 1]);
+        if ((v.match(/[A-Za-z]/g) || []).length >= 3 && !/^(nmid|mpan|terminal)/i.test(v)) return titleCase(v).slice(0, 40);
+      }
+    }
+    /* 2) merek dikenal di kepala struk (+ cabang di baris yang sama atau berikutnya) */
+    var head = Math.min(lines.length, 8);
+    for (i = 0; i < head; i++) {
+      var c = cleanName(lines[i]);
+      if (c && RE_BRAND.test(c) && !/\bpt\b|\btbk\b/i.test(c)) {
+        var nm = c;
+        if (c.split(' ').length === 1 || RE_BRAND.exec(c)[0].length >= c.length - 1) {
+          var nx = cleanName(lines[i + 1] || '');
+          if (branchLike(nx)) nm = c + ' ' + nx;
+        }
+        return titleCase(nm).slice(0, 40);
+      }
+    }
+    /* 3) baris pertama yang masuk akal sebagai nama toko */
+    for (i = 0; i < head; i++) {
+      var s0 = cleanName(lines[i]);
+      if ((s0.match(/[A-Za-z]/g) || []).length >= 3 && !RE_ADDR.test(s0) && !/^\d/.test(s0)) {
+        var n2 = cleanName(lines[i + 1] || '');
+        if (s0.split(' ').length <= 2 && branchLike(n2)) s0 += ' ' + n2;
+        return titleCase(s0).slice(0, 40);
+      }
     }
     return '';
+  }
+
+  /* ---------- daftar item & voucher (untuk Catatan) ---------- */
+  var RE_STOP = /^(sub\s*-?\s*total|total|grand|jumlah|tagihan|tunai|cash|kembali|bayar|dibayar|debit|kredit|ppn|dpp|pajak)\b/i;
+  var RE_JUNK = /\bjl\b|jalan|telp|\btel\b|npwp|kasir|struk|invoice|tanggal|www\.|http|terima\s*kasih|selamat|\bno\b|\bnmid\b|\bmpan\b|terminal|\bid\b|\d{1,2}[\/\-.]\d{1,2}[\/\-.]\d{2,4}|\d{1,2}:\d{2}/i;
+  var RE_PROMO = /voucher|promo\b|diskon|potongan|member|\bpoin\b|point|cashback|total\s*hemat|anda\s*hemat/i;
+  function pickItems(lines, store) {
+    var items = [], promos = [], stopped = false, last = -1, i, l;
+    for (i = 0; i < lines.length; i++) {
+      l = lines[i];
+      if (RE_PROMO.test(l)) { promos.push(l.replace(/\s+/g, ' ')); continue; }
+      if (stopped) continue;
+      if (RE_STOP.test(l)) { stopped = true; continue; }
+      if (RE_JUNK.test(l)) continue;
+      var clean = cleanName(l);
+      if (store && clean.toLowerCase() === store.toLowerCase()) continue;
+      if (RE_BRAND.test(clean) && i < 4) continue;
+      if (/^[\d\s.,xX@]+$/.test(l) && last >= 0) { items[last] += ' ' + l.replace(/\s+/g, ' '); continue; }   /* qty/harga di baris sendiri */
+      if ((l.match(/[A-Za-z]/g) || []).length >= 3 && /\d{3,}|\d+\s*[xX@]/.test(l)) { items.push(l.replace(/\s+/g, ' ')); last = items.length - 1; }
+    }
+    return { items: items.slice(0, 40), promos: promos.slice(0, 8) };
+  }
+  function buildNotes(it) {
+    var out = [];
+    if (it.items.length) out.push('Item struk:\n' + it.items.map(function (x) { return '- ' + x; }).join('\n'));
+    if (it.promos.length) out.push('Voucher / promo:\n' + it.promos.map(function (x) { return '- ' + x; }).join('\n'));
+    return out.join('\n\n').slice(0, 900);
+  }
+
+  /* ---------- metode bayar ---------- */
+  var BANKS = ['bca', 'bni', 'bri', 'mandiri', 'cimb', 'permata', 'danamon', 'btn', 'bsi', 'jago', 'seabank', 'blu', 'ocbc', 'maybank', 'panin'];
+  var EWAL = ['gopay', 'ovo', 'dana', 'shopeepay', 'linkaja'];
+  function hintOf(t, list) { for (var i = 0; i < list.length; i++) if (new RegExp('\\b' + list[i] + '\\b').test(t)) return list[i]; return ''; }
+  function pickPay(text, amount) {
+    var t = text.toLowerCase(), h;
+    if (/paylater|pay\s*later|spaylater|kredivo|akulaku|indodana|atome/.test(t)) return { method: 'paylater', hint: (/spaylater|shopee/.test(t) ? 'shopee' : hintOf(t, ['kredivo', 'akulaku', 'indodana', 'atome', 'gopay'])) };
+    if (/kartu\s*kredit|credit\s*card|\bkredit\b/.test(t)) return { method: 'kredit', hint: hintOf(t, BANKS) };
+    if (/debit|\bedc\b|\*{3,}\s*\d{4}|x{4,}\s*\d{4}|card\s*(no|number)/.test(t)) return { method: 'debit', hint: hintOf(t, BANKS) };
+    if (/qris/.test(t) || (h = hintOf(t, EWAL))) return { method: 'qris', hint: hintOf(t, EWAL) || hintOf(t, BANKS) };
+    var lines = t.split(/\r?\n/);
+    for (var i = 0; i < lines.length; i++) {
+      if (/\b(tunai|cash)\b/.test(lines[i])) {
+        var n = numsIn(lines[i]).filter(function (v) { return v > 0; });
+        if (/kembali|change/.test(t) || (n.length && amount && n[n.length - 1] >= amount)) return { method: 'tunai', hint: '' };
+      }
+    }
+    return { method: null, hint: '' };
   }
 
   var CAT_RULES = [
@@ -116,7 +202,8 @@
     text = String(text || '');
     var lines = text.split(/\r?\n/).map(function (l) { return l.trim(); }).filter(Boolean);
     var a = pickAmount(lines);
-    return { amount: a.amount, candidates: a.candidates, strong: a.strong, date: pickDate(text, now), store: pickStore(lines), cat: pickCategory(text) };
+    var store = pickStore(lines), it = pickItems(lines, store);
+    return { amount: a.amount, candidates: a.candidates, strong: a.strong, date: pickDate(text, now), store: store, cat: pickCategory(text), items: it.items, promos: it.promos, notes: buildNotes(it), pay: pickPay(text, a.amount) };
   }
 
   /* ---------- OCR ---------- */

@@ -113,13 +113,14 @@
     justify-content: center;
     padding: 28px 24px;
     text-align: center;
-    transition: opacity .35s ease, transform .35s ease;
+    transition: opacity .28s ease, visibility 0s linear .28s;
     cursor: pointer;
+    will-change: opacity;
   }
   #splash.hide {
     opacity: 0;
+    visibility: hidden;
     pointer-events: none;
-    transform: scale(1.03);
   }
   .splash-av {
     width: 76px;
@@ -1820,12 +1821,31 @@
     safe(A.addListener('appStateChange', function (st) { if (st && st.isActive) scheduleSync(300, true); }));
   }
   function initNetwork() {
-    var first = true;
+    var first = true, was = null, tmr = 0, lastToast = 0;
+    function overlayOpen() {
+      var ids = ['bg', 'bg2', 'lightbox', 'splash'];
+      for (var i = 0; i < ids.length; i++) {
+        var el = document.getElementById(ids[i]);
+        if (el && !el.classList.contains('hidden') && !el.classList.contains('hide')) return true;
+      }
+      return false;
+    }
     function apply(on) {
       W.CW_OFFLINE = !on;
       try { document.documentElement.classList.toggle('cw-offline', !on); } catch (e) {}
-      if (!first) toast(on ? 'Kembali online' : 'Offline: data tetap aman di HP');
-      first = false;
+      var prev = was; was = on;
+      if (first) { first = false; return; }
+      if (prev === on) return;                       /* hanya saat benar-benar berubah status */
+      if (tmr) clearTimeout(tmr);
+      tmr = setTimeout(function () {                 /* debounce: sinyal naik-turun cepat dianggap satu */
+        tmr = 0;
+        if (was !== on) return;
+        if (overlayOpen()) return;                   /* jangan ganggu sheet/modal/bagikan yang sedang terbuka */
+        var now = Date.now();
+        if (now - lastToast < 30000) return;         /* cooldown 30 dtk */
+        lastToast = now;
+        toast(on ? 'Kembali online' : 'Offline: data tetap aman di HP');
+      }, 1500);
     }
     var N = plug('Network');
     if (N && isNative()) {
@@ -11544,7 +11564,8 @@ window.cwFetch = function (url, opts, ms) {
   .sk-seg { display: flex; gap: 6px; padding: 4px; border-radius: 16px; background: var(--card2); margin-top: 10px; }
   .sk-seg button { flex: 1; padding: 11px 6px; border: 0; border-radius: 12px; background: transparent; color: var(--muted); font-weight: 700; font-size: 14px; }
   .sk-seg button.on { background: #f3f3f3; color: #10140a; }
-  .sk-prev { margin-top: 6px; padding: 14px; border-radius: 20px; background: var(--card2); text-align: center; }
+  .sk-prev { position: relative; margin-top: 6px; height: min(50vh, 440px); border-radius: 20px; background: var(--card2); text-align: center; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+  .sk-prev canvas.pv { position: absolute; left: 14px; top: 14px; width: calc(100% - 28px); height: calc(100% - 28px); object-fit: contain; border-radius: 14px; transition: opacity .22s ease; will-change: opacity; }
   .sk-prev canvas, .sk-prev img { max-width: 100%; max-height: 46vh; width: auto; height: auto; border-radius: 14px; box-shadow: 0 8px 30px rgba(0,0,0,.5); }
   .sk-bars { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 2px 0 6px; }
   .sk-bars .bl { display: flex; align-items: center; gap: 4px; font-size: 11.5px; font-weight: 700; margin-bottom: 5px; white-space: nowrap; }
@@ -11926,7 +11947,7 @@ window.cwFetch = function (url, opts, ms) {
       g.textAlign = 'left';
       // judul
       var head, n = isLen ? (best ? best[0] : 0) : isRap ? R.txt : s.cur;
-      if (isRap) head = R.score >= 80 ? 'KEUANGANMU SEHAT' : R.score >= 50 ? 'RAPOR ' + R.month.toUpperCase() + ' STABIL' : 'RAPOR ' + R.month.toUpperCase() + ' PERLU PERHATIAN';
+      if (isRap) head = R.empty ? 'RAPOR ' + R.month.toUpperCase() + ' BELUM ADA DATA' : R.score >= 80 ? 'KEUANGANMU SEHAT' : R.score >= 50 ? 'RAPOR ' + R.month.toUpperCase() + ' STABIL' : 'RAPOR ' + R.month.toUpperCase() + ' PERLU PERHATIAN';
       else if (isLen) head = best ? 'LENCANA BARU: ' + (TITLE[best[0]] || '').toUpperCase() : 'BELUM ADA LENCANA';
       else { var t0 = 0; CP.forEach(function (c) { if (s.cur >= c[0]) t0 = c[0]; }); head = !s.total ? 'MULAI STREAK PERTAMAMU' : s.cur === 0 ? 'STREAK PUTUS, MULAI LAGI' : (TITLE[t0] || 'AWAL YANG BAIK').toUpperCase(); }
       g.fillStyle = ink; g.font = '800 ' + (story ? 84 : 58) + 'px ' + FONT;
@@ -11995,18 +12016,38 @@ window.cwFetch = function (url, opts, ms) {
   }
   function shareHtml() {
     return '<div class="sh-h"><b>Bagikan streak</b><button class="x" onclick="A.close()">✕</button></div>' +
-      '<div class="sk-prev" id="sk-prev"><small class="mut">Membuat gambar…</small></div>' +
+      '<div class="sk-prev" id="sk-prev"><small class="mut sk-ph">Membuat gambar…</small></div>' +
       seg([['streak', 'Streak'], ['rapor', 'Rapor'], ['lencana', 'Lencana']], shr.tab, 'shTab') +
       '<div style="display:flex;gap:8px"><div style="flex:1">' + seg([['story', 'Story'], ['feed', 'Feed']], shr.fmt, 'shFmt') + '</div><div style="flex:1">' + seg([['dark', 'Gelap'], ['lime', 'Lime']], shr.theme, 'shTheme') + '</div></div>' +
       '<div class="btnrow"><button type="button" class="btn ghost" onclick="__cwStk.shSend()">Bagikan</button><button type="button" class="btn" onclick="__cwStk.shSave()">Simpan ke galeri</button></div>' +
       '<div style="text-align:center;margin-top:10px"><button type="button" class="pill" onclick="__cwStk.shView()">Lihat gambar</button></div>' +
       '<small style="display:block;text-align:center;white-space:normal;margin-top:8px;color:var(--muted)">Kalau tidak tersimpan otomatis, ketuk Lihat gambar lalu tekan lama gambarnya dan pilih simpan.</small>';
   }
+  var paintSeq = 0;
   function paint() {
+    var my = ++paintSeq;
     drawCard(shr).then(function (cv) {
+      if (my !== paintSeq) return;
       shr.cv = cv;
       var box = document.getElementById('sk-prev');
-      if (box) { box.innerHTML = ''; box.appendChild(cv); }
+      if (!box) return;
+      var ph = box.querySelector('.sk-ph'); if (ph) ph.remove();
+      Array.prototype.forEach.call(box.querySelectorAll(':scope > :not(canvas.pv)'), function (x) { x.remove(); });
+      var olds = box.querySelectorAll('canvas.pv');
+      cv.className = 'pv'; cv.style.opacity = '0';
+      box.appendChild(cv);
+      requestAnimationFrame(function () { requestAnimationFrame(function () {
+        cv.style.opacity = '1';
+        Array.prototype.forEach.call(olds, function (o) { o.style.opacity = '0'; setTimeout(function () { o.remove(); }, 260); });
+      }); });
+    });
+  }
+  /* sinkronkan tombol segmen tanpa membangun ulang sheet (tidak ada frame kosong / lompat tinggi) */
+  function syncSeg() {
+    var cur = { shTab: shr.tab, shFmt: shr.fmt, shTheme: shr.theme };
+    Array.prototype.forEach.call(document.querySelectorAll('#sheet .sk-seg button'), function (b) {
+      var m = /__cwStk\.(\w+)\('(\w+)'\)/.exec(b.getAttribute('onclick') || '');
+      if (m && cur[m[1]] !== undefined) b.classList.toggle('on', cur[m[1]] === m[2]);
     });
   }
   function openShare() {
@@ -12019,7 +12060,8 @@ window.cwFetch = function (url, opts, ms) {
     shr.cv.toBlob(function (b) { if (!b) { C.toast('Gagal membuat gambar'); return; } fn(b); }, 'image/png');
   }
   function reopen() {
-    var y = 0; C.openSheet(shareHtml()); paint();
+    if (!document.getElementById('sk-prev')) { C.openSheet(shareHtml()); }
+    syncSeg(); paint();
   }
 
   /* ---------- sisipkan ---------- */

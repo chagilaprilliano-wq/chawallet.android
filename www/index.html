@@ -2214,6 +2214,7 @@ window.cwFetch = function (url, opts, ms) {
     cash: '<rect x="2" y="6" width="20" height="12" rx="2.5"/><circle cx="12" cy="12" r="2.5"/><path d="M6 9h.01M18 15h.01" stroke-linecap="round"/>',
     clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>',
     gift: '<rect x="3" y="9" width="18" height="12" rx="2"/><path d="M3 13h18"/><path d="M12 9v12"/><path d="M12 9c-1.5-2-4-2.5-4.5-1S9.5 9 12 9zm0 0c1.5-2 4-2.5 4.5-1S14.5 9 12 9z"/>',
+    note: '<path d="M5 4h14a1 1 0 0 1 1 1v10l-5 5H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z"/><path d="M15 20v-4a1 1 0 0 1 1-1h4"/><path d="M8 9h8"/><path d="M8 13h4"/>',
     sparkles: '<path d="M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8L12 3z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z"/>',
     coin: '<circle cx="12" cy="12" r="8"/><path d="M12 8v8"/><path d="M10 10h3a1.5 1.5 0 0 1 0 3h-2a1.5 1.5 0 0 0 0 3h3"/>',
     coins: '<circle cx="10" cy="13" r="6.5"/><path d="M14.5 7.5A6.5 6.5 0 0 1 19.5 14a6.5 6.5 0 0 1-3 5.5"/>',
@@ -3564,7 +3565,8 @@ window.cwFetch = function (url, opts, ms) {
     var sign = t.t === 'in' ? '+' : t.t === 'out' ? '-' : '';
     var cls = t.t === 'in' ? 'pos' : t.t === 'out' ? 'neg' : '';
     var feeTxt = (t.t === 'tf' && Number(t.fee) > 0) ? ' (admin ' + rp(t.fee) + ')' : '';
-    var sub = t.t === 'tf' ? wName(t.w) + ' → ' + wName(t.to) + feeTxt : c.fullName + ' · ' + wName(t.w) + feeTxt;
+    var hasCustom = !!(t.alias || t.desc);
+    var sub = t.t === 'tf' ? wName(t.w) + ' → ' + wName(t.to) + feeTxt : (hasCustom ? c.fullName + ' · ' : '') + wName(t.w) + feeTxt;
     var proofBadge = t.proof ? ' · Bukti' : '';
     if (t.t === 'out' && Number(t.adm) > 0) feeTxt = ' (admin ' + rp(t.adm) + ')';
     if (t.st === 'pending') proofBadge += ' · Pending'; else if (t.st === 'refund') proofBadge += ' · Nunggu refund';
@@ -4372,7 +4374,7 @@ window.cwFetch = function (url, opts, ms) {
         tile(svgIcon('coins', 20, 'var(--lime)'), 'Patungan', (S.splits || []).length ? (S.splits || []).length + ' catatan' : 'Bagi tagihan teman', 'A.openSub(\'split\')') +
         tile(svgIcon('cash', 20, 'var(--lime)'), 'Biaya Admin', rp(nfAdminMonth(curYM()).total) + ' bulan ini', 'A.openSub(\'adm\')') +
         tile(svgIcon('clock', 20, 'var(--lime)'), 'Pending & Refund', nfPendList().length ? nfPendList().length + ' perlu tindak lanjut' : 'Tidak ada', 'A.openSub(\'pend\')') +
-        tile(svgIcon('snack', 20, 'var(--lime)'), 'Kantong Jajan', (nfJ().h > 0 || nfJ().w > 0) ? 'Aktif · batas harian/mingguan' : 'Atur limit jajan harian & mingguan', 'A.nfJajan()', 'grid-column:1 / -1') +
+        '<div class="hub-tile" style="grid-column:1 / -1;flex-direction:row;align-items:center;gap:12px" onclick="A.nfJajan()"><div class="hub-ic">' + svgIcon('snack', 20, 'var(--lime)') + '</div><div style="flex:1;min-width:0"><b>Kantong Jajan</b><small>' + ((nfJ().h > 0 || nfJ().w > 0) ? 'Aktif · batas harian/mingguan' : 'Atur limit jajan harian & mingguan') + '</small></div><span class="mut">›</span></div>' +
       '</div>' +
       '<div class="card tap" style="margin-bottom:14px" onclick="A.go(\'rep\',\'bud\')"><div class="row"><div class="mid"><b>Anggaran bulanan</b><small>' + budSub + '</small></div><span class="mut">›</span></div></div>' +
       '<div class="sec-lbl">Pengaturan & Data</div>' +
@@ -4382,7 +4384,7 @@ window.cwFetch = function (url, opts, ms) {
         it(svgIcon('tag', 19, 'var(--lime)'), 'Kelola kategori & subkategori', 'Atur kategori induk & subkategori transaksi', 'A.cats()') +
         it(svgIcon('sparkles', 19, 'var(--lime)'), 'Muat data contoh', 'Isi ulang simulasi transaksi, cicilan & motor', 'A.reseed()') +
         it(svgIcon('trash', 19, 'var(--red)'), 'Hapus semua data', 'Reset aplikasi ke kondisi kosong (Rp 0)', 'A.wipe()') +
-        it(svgIcon('info', 19, '#60a5fa'), 'Tentang chawallet', 'Logo resmi, versi offline & informasi data', 'A.about()') +
+        it(svgIcon('info', 19, '#60a5fa'), 'Tentang ChaWallet', 'Logo resmi, versi offline & informasi data', 'A.about()') +
       '</div>';
   }
 
@@ -7974,7 +7976,7 @@ window.cwFetch = function (url, opts, ms) {
 
   function openAbout() {
     openSheet(
-      '<div class="sh-h"><b>Tentang chawallet</b><button class="x" onclick="A.close()">✕</button></div>' +
+      '<div class="sh-h"><b>Tentang ChaWallet</b><button class="x" onclick="A.close()">✕</button></div>' +
       '<div class="card" style="display:flex;align-items:center;gap:14px">' +
         logoSvg(54) +
         '<div><b>chawallet v5.5</b><small style="margin-top:3px">IndexedDB + backup mingguan, multi-motor, log BBM, pajak/STNK/SIM, grafik aset & dividen, rutin pemasukan, biaya admin TF, filter multi-dompet, catatan, voice input & perbaikan PDF.</small></div>' +
@@ -12249,7 +12251,10 @@ window.cwFetch = function (url, opts, ms) {
     var p = petTick();
     if (fx) return { spr: fx.spr, msg: fx.msg };
     if (p.sleep) return { spr: 'sleep', msg: 'Zzz… bunglon sedang tidur. Ketuk Bangun kalau sudah cukup.' };
-    if (p.k < 25) return { spr: 'curious', msg: 'Perutku keroncongan… beri aku makan atau catat transaksi!' };
+    if (p.k < 25) {
+      var doneT = false; try { doneT = !!calc().doneToday; } catch (e) {}
+      return { spr: 'curious', msg: doneT ? 'Perutku keroncongan… ketuk Makan di bawah untuk mengisi Kenyang.' : 'Perutku keroncongan… beri aku makan atau catat transaksi!' };
+    }
     if (p.b < 25) return { spr: 'curious', msg: 'Aku kotor nih, mandikan aku dong.' };
     if (p.s < 25) return { spr: 'curious', msg: 'Bosan… ayo main bareng!' };
     return null;
@@ -12616,7 +12621,7 @@ window.cwFetch = function (url, opts, ms) {
           odo.classList.add('sk-odo');
           var odoText = (odo.textContent || '').trim();
           var __lbl = odoText.replace(/^\+\s*/, ''), __ik = /ekspor|pdf/i.test(odoText) ? 'pdf' : (/impor|import/i.test(odoText) ? 'csv' : (/tambah|^\+/i.test(odoText) ? 'plus' : ''));
-          if (__ik) odo.innerHTML = '<span aria-hidden="true" style="display:inline-flex;color:var(--lime)">' + C.svgIcon(__ik, 14, 'var(--lime)') + '</span><span>' + C.esc(__lbl) + '</span>';
+          if (__ik) { odo.innerHTML = '<span aria-hidden="true" style="display:inline-flex;color:var(--lime)">' + C.svgIcon(__ik, 14, 'var(--lime)') + '</span><span class="sk-odo-lbl">' + C.esc(__lbl) + '</span>'; odo.setAttribute('aria-label', __lbl); odo.title = __lbl; if (__ik === 'pdf') odo.classList.add('sk-odo-long'); }
         }
       }
       if (top && top.querySelector('.sk-hp')) anyDone = true;
@@ -14846,5 +14851,28 @@ window.cwFetch = function (url, opts, ms) {
 </script>
 <!-- === END CHAWALLET AI CHAT === -->
 
+<style id="cw-fix-v74">
+  /* Tanya Bunglon: header maskot solid, daftar pesan tidak tertimpa */
+  #cwai #cwai-stage { background: var(--bg, #0d0d0d) !important; position: relative !important; z-index: 3 !important; box-shadow: 0 10px 12px -8px var(--bg, #0d0d0d); }
+  #cwai #cwai-bw { position: relative; z-index: 1; }
+  #cwai #cwai-body { padding-top: 22px !important; -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 18px); mask-image: linear-gradient(to bottom, transparent 0, #000 18px); }
+  /* Header Dompet & Laporan: tombol Bunglon jadi ikon saja bila ada pill aksi lain, supaya sapaan muat */
+  .top > div:last-child:has(.sk-odo) { gap: 5px !important; }
+  .top > div:last-child:has(.sk-odo) .sk-mini-btn { min-width: 0 !important; width: 36px !important; height: 36px !important; padding: 0 !important; gap: 0 !important; }
+  .top > div:last-child:has(.sk-odo) .sk-mini-btn .sk-mt { display: none !important; }
+  @media (max-width: 430px) {
+    .top .av-btn { width: 36px !important; height: 36px !important; }
+    .top .sk-hp { padding-left: 7px !important; padding-right: 7px !important; }
+    .top > div:last-child > button.pill.sk-odo { padding: 5px 8px !important; }
+    .top > div:last-child > button.pill.sk-odo-long .sk-odo-lbl { display: none !important; }
+    .top > div:last-child > button.pill.sk-odo-long { width: 34px !important; padding: 5px !important; justify-content: center !important; }
+  }
+  @media (max-width: 400px) {
+    .top > div:last-child > button.pill.sk-odo .sk-odo-lbl { display: none !important; }
+    .top > div:last-child > button.pill.sk-odo { width: 34px !important; padding: 5px !important; justify-content: center !important; }
+  }
+  /* Streak: tombol Bagikan menempel di dasar sheet, tanpa celah di bawahnya */
+  .sk-share { bottom: calc(-22px - env(safe-area-inset-bottom)) !important; margin-bottom: calc(-22px - env(safe-area-inset-bottom)); padding: 14px 0 calc(26px + env(safe-area-inset-bottom)) !important; background: linear-gradient(rgba(22,22,22,0), #161616 32%) !important; z-index: 2; }
+</style>
 </body>
 </html>

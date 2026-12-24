@@ -5305,6 +5305,7 @@ window.cwFetch = function (url, opts, ms) {
   }
 
   /* ---------- Biaya admin ---------- */
+  function nfStTxt(st) { return st === 'pending' ? 'Pending' : st === 'refund' ? 'Nunggu Refund' : 'Selesai'; }
   function nfAdminOf(t) {
     if (t.t === 'tf') return Number(t.fee) || 0;
     if (t.t === 'out') return Number(t.adm) || 0;
@@ -7688,6 +7689,7 @@ window.cwFetch = function (url, opts, ms) {
       if (t.t === 'in') totIn += t.a;
       else if (t.t === 'out') {
         totOut += t.a;
+        if (Number(t.adm) > 0) totFee += Number(t.adm);
         var ci = catInfo(t.t, t.c, t.sub);
         catOut[ci.fullName] = (catOut[ci.fullName] || 0) + t.a;
       } else if (t.t === 'tf') {
@@ -7754,9 +7756,9 @@ window.cwFetch = function (url, opts, ms) {
         var ci = catInfo(t.t, t.c, t.sub);
         var sign = t.t === 'in' ? '+' : t.t === 'out' ? '-' : 'TF ';
         var dompetTxt = t.t === 'tf' ? (wName(t.w) + ' -> ' + wName(t.to)) : wName(t.w);
-        var titleTxt = t.desc || ci.fullName;
+        var titleTxt = (t.alias ? t.alias + (t.desc ? ' (' + t.desc + ')' : '') : (t.desc || ci.fullName)) + (t.st ? ' {' + nfStTxt(t.st) + '}' : '');
         lines.push({
-          text: t.d.slice(0, 10) + ' | ' + titleTxt + ' [' + ci.fullName + ' - ' + dompetTxt + '] | ' + sign + rp(t.a) + (Number(t.fee) > 0 ? ' (admin ' + rp(t.fee) + ')' : ''),
+          text: t.d.slice(0, 10) + ' | ' + titleTxt + ' [' + ci.fullName + ' - ' + dompetTxt + '] | ' + sign + rp(t.a) + (nfAdminOf(t) > 0 ? ' (admin ' + rp(nfAdminOf(t)) + ')' : ''),
           size: 8.8
         });
       });
@@ -7833,10 +7835,10 @@ window.cwFetch = function (url, opts, ms) {
     $('#ex-pdf-month').onclick = function () { exportReportPdf('month'); };
     $('#ex-pdf-year').onclick = function () { exportReportPdf('year'); };
     $('#ex-csv').onclick = function () {
-      var rows = ['Tanggal,Tipe,Deskripsi,Kategori,Subkategori,Dompet,Tujuan,Nominal,BiayaAdmin,Catatan'];
+      var rows = ['Tanggal,Tipe,Deskripsi,Kategori,Subkategori,Dompet,Tujuan,Nominal,BiayaAdmin,Catatan,Alias,Status'];
       S.txs.slice().sort(function (a, b) { return b.d.localeCompare(a.d); }).forEach(function (t) {
         var ci = catInfo(t.t, t.c, t.sub);
-        var vals = [t.d, t.t, t.desc || ci.fullName, ci.n, ci.subName, wName(t.w), t.to ? wName(t.to) : '', t.a, Number(t.fee) || 0, t.n || ''];
+        var vals = [t.d, t.t, t.desc || ci.fullName, ci.n, ci.subName, wName(t.w), t.to ? wName(t.to) : '', t.a, nfAdminOf(t), t.n || '', t.alias || '', nfStTxt(t.st)];
         rows.push(vals.map(function (v) { return '"' + String(v).replace(/"/g, '""') + '"'; }).join(','));
       });
       downloadFile('\uFEFF' + rows.join('\n'), 'chawallet-' + todayKey() + '.csv', 'text/csv;charset=utf-8');
@@ -8921,11 +8923,13 @@ window.cwFetch = function (url, opts, ms) {
         (walletObj && walletObj.kind === 'paylater') ? walletObj.n : '',
         t.desc || '', '',
         t.d.slice(11, 16),
-        Number(t.fee) > 0 ? { v: Number(t.fee), st: { fmt: FMT_INT } } : '',
-        t.n || ''
+        nfAdminOf(t) > 0 ? { v: nfAdminOf(t), st: { fmt: FMT_INT } } : '',
+        t.n || '',
+        t.alias || '',
+        nfStTxt(t.st)
       ];
     });
-    sheets.push(tableSheet('Transaksi', ['Tanggal', 'Tipe', 'Jumlah', 'Mata Uang', 'Kategori', 'Wallet', 'Wallet Tujuan', 'Kartu Kredit', 'Deskripsi', 'Grup', 'Jam', 'Biaya Admin', 'Catatan'], [12, 13, 14, 11, 22, 16, 16, 14, 34, 10, 8, 12, 28], txRows));
+    sheets.push(tableSheet('Transaksi', ['Tanggal', 'Tipe', 'Jumlah', 'Mata Uang', 'Kategori', 'Wallet', 'Wallet Tujuan', 'Kartu Kredit', 'Deskripsi', 'Grup', 'Jam', 'Biaya Admin', 'Catatan', 'Alias', 'Status'], [12, 13, 14, 11, 22, 16, 16, 14, 34, 10, 8, 12, 28, 20, 14], txRows));
 
     /* ---- Wallet ---- */
     sheets.push(tableSheet('Wallet', ['Nama', 'Tipe', 'Mata Uang', 'Saldo'], [24, 12, 11, 16], S.wallets.map(function (w) {

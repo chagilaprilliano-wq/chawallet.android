@@ -4355,6 +4355,7 @@ window.cwFetch = function (url, opts, ms) {
         '<div class="mid"><b>' + esc(S.profile.name || 'Pengguna') + '</b><small>' + esc(S.profile.role || 'Personal Wallet') + ' · Ketuk ubah profil & avatar</small></div>' +
         '<span class="mut">›</span>' +
       '</div>' +
+      proHubHtml() +
       '<div class="sec-lbl">Rencana, Aset & Kendaraan</div>' +
       '<div class="hub-grid">' +
         tile(svgIcon('handshake', 20, 'var(--lime)'), 'Hutang & Piutang', debtSub, 'A.openSub(\'debts\')') +
@@ -4383,6 +4384,7 @@ window.cwFetch = function (url, opts, ms) {
         it(svgIcon('sparkles', 19, 'var(--lime)'), 'Muat data contoh', 'Isi ulang simulasi transaksi, cicilan & motor', 'A.reseed()') +
         it(svgIcon('trash', 19, 'var(--red)'), 'Hapus semua data', 'Reset aplikasi ke kondisi kosong (Rp 0)', 'A.wipe()') +
         it(svgIcon('info', 19, '#60a5fa'), 'Tentang chawallet', 'Logo resmi, versi offline & informasi data', 'A.about()') +
+        proDevRowHtml() +
       '</div>';
   }
 
@@ -5622,6 +5624,7 @@ window.cwFetch = function (url, opts, ms) {
     else if (V.sub === 'split') v.innerHTML = vSplit();
     else if (V.sub === 'adm') v.innerHTML = vAdmin();
     else if (V.sub === 'pend') v.innerHTML = vPend();
+    else if (V.sub && String(V.sub).indexOf('pro:') === 0) v.innerHTML = vProModule(String(V.sub).slice(4));
     else v.innerHTML = V.tab === 'home' ? vHome() : V.tab === 'wallets' ? vWallets() : V.tab === 'rep' ? vRep() : vExploreHub();
 
     nav();
@@ -10276,6 +10279,202 @@ window.cwFetch = function (url, opts, ms) {
       });
     },
     close: closeSheet
+  };
+
+  /* ================= CHAWALLET PRO: FONDASI (UJI COBA) =================
+     Semua fitur gratis tetap terbuka. Blok ini hanya menambah:
+     config + flag (PRO_CONFIG, PRO_FEATURES), state terpisah (kunci 'cw_pro_v1'),
+     helper isPro()/hasProFeature(key), halaman Pro, stub 5 modul Fase 1, dan dev-toggle.
+     Skema data S (transaksi, dompet, dst) TIDAK disentuh. */
+  var PRO_CONFIG = {
+    trial: true,                 // true = mode uji coba (dev-toggle tampil). Set false sebelum rilis stabil.
+    storeKey: 'cw_pro_v1',       // storage terpisah dari data keuangan
+    devKey: 'cw_pro_dev',        // '1' = paksa dev-toggle tampil walau trial=false
+    plans: {
+      monthly:  { id: 'monthly',  label: 'Bulanan',      price: 19000,  per: '/bln',        sku: 'cw_pro_monthly' },
+      yearly:   { id: 'yearly',   label: 'Tahunan',      price: 119000, per: '/thn',        sku: 'cw_pro_yearly', note: 'Hemat sekitar 48%' },
+      founding: { id: 'founding', label: 'Founding Pass', price: 249000, per: 'sekali bayar', sku: 'cw_pro_founding', note: 'Opsional · lokal · pengguna awal', optional: true }
+    },
+    defaultPlan: 'yearly'
+  };
+
+  var PRO_FEATURES = [
+    { key: 'workspace_business', icon: 'pdf', title: 'Mode Usaha & Invoice PDF',
+      desc: 'Pisahkan keuangan usaha dari pribadi, lalu buat invoice PDF rapi.',
+      items: ['Mode Usaha: dompet & kategori khusus usaha', 'Invoice PDF dengan logo dan nomor otomatis', 'Ringkasan omzet, biaya, dan laba'] },
+    { key: 'cashflow_forecast', icon: 'calendar', title: 'Cashflow Calendar & Simulator',
+      desc: 'Lihat arus kas ke depan dan uji dampak beli atau utang sebelum diputuskan.',
+      items: ['Kalender arus kas dari cicilan, langganan, dan rutin', 'Simulator Beli: apakah saldo cukup sampai gajian', 'Simulator Utang: dampak cicilan baru ke tiap bulan'] },
+    { key: 'bank_import', icon: 'cash', title: 'Import Mutasi Bank',
+      desc: 'Tarik mutasi dari CSV atau teks tempelan, diproses di HP tanpa server.',
+      items: ['Import CSV mutasi atau tempel teks dari m-banking', 'Deduplikasi otomatis agar tidak tercatat ganda', 'Pratinjau dan pilih kategori sebelum disimpan'] },
+    { key: 'power_tools', icon: 'sparkles', title: 'Power Tools',
+      desc: 'Alat lanjutan untuk pengguna yang ingin kontrol lebih.',
+      items: ['Vehicle TCO: total biaya kepemilikan kendaraan', 'Smart Rules lokal: aturan kategori otomatis', 'Vault Lock & stealth mode untuk menyembunyikan saldo'] },
+    { key: 'asset_audit', icon: 'gem', title: 'P&L Aset & Paket Audit',
+      desc: 'Hitung untung rugi aset bersih dan siapkan paket laporan tahunan.',
+      items: ['P&L aset bersih setelah biaya dan pajak', 'Paket Audit Tahunan: ringkasan siap simpan sebagai PDF'] }
+  ];
+
+  var PRO_FREE_LIST = ['Dompet & kartu', 'Grafik saldo', 'Streak', 'Tanya Bunglon dasar', 'Cicilan', 'Goal / Tabungan', 'Kendaraan & Motor', 'Aset', 'Catatan', 'Live Pasar', 'Langganan', 'Patungan', 'Biaya Admin', 'Pending & Refund', 'Kantong Jajan', 'Ekspor/impor CSV, PDF & Excel'];
+
+  function proDevAllowed() {
+    var f = false;
+    try { f = ChaStorage.getRaw(PRO_CONFIG.devKey) === '1'; } catch (e) {}
+    return !!(PRO_CONFIG.trial || f);
+  }
+  function proDefault() { return { v: 1, pro: false, plan: null, src: null, mods: {} }; }
+  var proState = (function () {
+    var st = proDefault();
+    try {
+      var raw = ChaStorage.getRaw(PRO_CONFIG.storeKey);
+      var o = raw ? JSON.parse(raw) : null;
+      if (o && typeof o === 'object') {
+        st.pro = o.pro === true; st.plan = o.plan || null; st.src = o.src || null;
+        st.mods = (o.mods && typeof o.mods === 'object') ? o.mods : {};
+      }
+    } catch (e) {}
+    // Pro hasil dev-toggle tidak boleh bocor ke build rilis (trial=false tanpa kunci dev).
+    if (st.pro && st.src === 'dev' && !proDevAllowed()) st.pro = false;
+    // Hanya untuk uji lokal di browser: ?pro=on / ?pro=off
+    try {
+      if (proDevAllowed() && /[?&]pro=(on|off)\b/.test(location.search)) {
+        st.pro = /[?&]pro=on\b/.test(location.search); st.src = 'dev';
+      }
+    } catch (e) {}
+    return st;
+  })();
+  function proSave() { try { ChaStorage.setRaw(PRO_CONFIG.storeKey, JSON.stringify(proState)); } catch (e) {} }
+
+  function proFeatureDef(key) {
+    for (var i = 0; i < PRO_FEATURES.length; i++) if (PRO_FEATURES[i].key === key) return PRO_FEATURES[i];
+    return null;
+  }
+  function isPro() { return proState.pro === true; }
+  function hasProFeature(key) { return !!proFeatureDef(key) && isPro() && proState.mods[key] !== false; }
+  window.CW_PRO = { config: PRO_CONFIG, features: PRO_FEATURES, isPro: isPro, hasProFeature: hasProFeature };
+  window.isPro = isPro; window.hasProFeature = hasProFeature;
+
+  /* Hook billing: stub saja. Nanti diganti Google Play Billing / validasi lisensi. */
+  var proBilling = {
+    purchase: function (planId) { return Promise.resolve({ ok: false, stub: true, plan: planId }); },
+    restore: function () { return Promise.resolve({ ok: false, stub: true }); }
+  };
+
+  (function () {
+    try {
+      var st = document.createElement('style');
+      st.textContent =
+        '.pro-badge{display:inline-block;font-size:10px;font-weight:800;letter-spacing:.06em;padding:2px 7px;border-radius:99px;background:var(--lime);color:var(--ink);margin-left:6px;vertical-align:middle;line-height:1.4}' +
+        '.pro-hero{background:linear-gradient(135deg,#1b2410,#121510 60%);border:1px solid rgba(198,244,50,.35);border-radius:20px;padding:16px;display:flex;align-items:center;gap:12px;cursor:pointer;margin-bottom:10px}' +
+        '.pro-cmp{width:100%;border-collapse:collapse;font-size:13px;margin:6px 0 4px}' +
+        '.pro-cmp th,.pro-cmp td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:center}' +
+        '.pro-cmp th:first-child,.pro-cmp td:first-child{text-align:left}' +
+        '.pro-cmp .y{color:var(--lime);font-weight:800}.pro-cmp .n{color:var(--muted)}' +
+        '.pro-plans{display:grid;gap:8px;margin:8px 0}' +
+        '.pro-plan{border:1.5px solid var(--line);border-radius:16px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px;cursor:pointer;background:var(--card)}' +
+        '.pro-plan.on{border-color:var(--lime);background:rgba(198,244,50,.07)}' +
+        '.pro-plan b{display:block;font-size:14.5px}.pro-plan small{display:block;font-size:12px}' +
+        '.pro-dev{border:1px dashed var(--amber);border-radius:16px;padding:12px;margin-top:12px}' +
+        '.pro-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0}' +
+        '.pro-soon{font-size:10.5px;color:var(--muted);border:1px solid var(--line);border-radius:99px;padding:2px 8px;white-space:nowrap}';
+      document.head.appendChild(st);
+    } catch (e) {}
+  })();
+
+  function proBadge() { return '<span class="pro-badge">PRO</span>'; }
+  function proToggleHtml(on, act) {
+    return '<button type="button" class="chip' + (on ? ' on' : '') + '" onclick="' + act + '">' + (on ? 'ON' : 'OFF') + '</button>';
+  }
+
+  /* ----- Kartu & baris di menu Jelajah ----- */
+  function proHubHtml() {
+    var rows = PRO_FEATURES.map(function (f) {
+      return '<div class="item" onclick="A.proModule(\'' + f.key + '\')"><div class="ic">' + svgIcon(f.icon, 19, 'var(--lime)') + '</div>' +
+        '<div class="mid"><b>' + esc(f.title) + proBadge() + '</b><small>' + (hasProFeature(f.key) ? 'Aktif · stub uji coba' : (isPro() ? 'Dimatikan' : 'Terkunci · butuh Pro')) + '</small></div><span class="mut">›</span></div>';
+    }).join('');
+    return '<div class="sec-lbl">ChaWallet Pro</div>' +
+      '<div class="pro-hero" onclick="A.pro()"><div class="hub-ic">' + svgIcon('sparkles', 20, 'var(--lime)') + '</div>' +
+        '<div class="mid"><b>ChaWallet Pro' + proBadge() + '</b><small>' + (isPro() ? 'Pro aktif' : 'Semua fitur gratis tetap gratis. Lihat perbandingan & paket') + '</small></div><span class="mut">›</span></div>' +
+      '<div class="list">' + rows + '</div>';
+  }
+  function proDevRowHtml() {
+    if (!proDevAllowed()) return '';
+    return '<div class="item" onclick="A.pro()"><div class="ic">' + svgIcon('gear', 19, 'var(--amber)') + '</div><div class="mid"><b>Uji coba Pro (dev)</b><small>Mode sekarang: ' + (isPro() ? 'PRO' : 'GRATIS') + ' · ketuk untuk toggle</small></div><span class="mut">›</span></div>';
+  }
+
+  /* ----- Halaman / modal ChaWallet Pro ----- */
+  var proSel = PRO_CONFIG.defaultPlan;
+  function proDevPanelHtml() {
+    if (!proDevAllowed()) return '';
+    var mods = PRO_FEATURES.map(function (f) {
+      return '<div class="pro-row"><span>' + esc(f.title) + '</span>' + proToggleHtml(proState.mods[f.key] !== false, 'A.proModToggle(\'' + f.key + '\')') + '</div>';
+    }).join('');
+    return '<div class="pro-dev"><b style="color:var(--amber)">Mode uji coba (dev)</b>' +
+      '<small style="display:block;margin:2px 0 6px">Hanya untuk tes tampilan Gratis vs Pro. Tidak mengubah data keuanganmu.</small>' +
+      '<div class="pro-row"><span><b>Status Pro</b></span>' + proToggleHtml(isPro(), 'A.proDevToggle()') + '</div>' + mods + '</div>';
+  }
+  function openProSheet() {
+    var free = PRO_FREE_LIST.map(function (t) {
+      return '<tr><td>' + esc(t) + '</td><td class="y">✓</td><td class="y">✓</td></tr>';
+    }).join('');
+    var proOnly = PRO_FEATURES.map(function (f) {
+      return '<tr><td>' + esc(f.title) + proBadge() + '</td><td class="n">—</td><td class="y">✓</td></tr>';
+    }).join('');
+    var plans = Object.keys(PRO_CONFIG.plans).map(function (k) {
+      var p = PRO_CONFIG.plans[k];
+      return '<div class="pro-plan' + (proSel === k ? ' on' : '') + '" onclick="A.proPlan(\'' + k + '\')"><div><b>' + esc(p.label) + '</b><small>' + esc(p.note || '') + '</small></div><div style="text-align:right"><b>' + rp(p.price) + '</b><small>' + esc(p.per) + '</small></div></div>';
+    }).join('');
+    openSheet(
+      '<div class="sh-h"><b>ChaWallet Pro' + proBadge() + '</b><button class="x" onclick="A.close()">✕</button></div>' +
+      '<p class="mut" style="font-size:13.5px;line-height:1.5;margin:0 0 8px">Semua fitur yang sudah ada tetap gratis. Pro menambah modul baru yang berjalan lokal di HP, tanpa biaya server.</p>' +
+      '<table class="pro-cmp"><tr><th></th><th>Gratis</th><th>Pro</th></tr>' + free + proOnly + '</table>' +
+      '<div class="sec-lbl">Pilih paket</div><div class="pro-plans">' + plans + '</div>' +
+      '<div class="btnrow"><button type="button" class="btn full" onclick="A.proBuy()">' + (isPro() ? 'Pro sudah aktif' : 'Upgrade ke Pro') + '</button></div>' +
+      '<small style="display:block;margin-top:8px;text-align:center">Pembayaran belum terhubung (stub uji coba).</small>' +
+      proDevPanelHtml()
+    );
+  }
+
+  /* ----- Stub halaman modul ----- */
+  function vProModule(key) {
+    var f = proFeatureDef(key);
+    if (!f) { V.sub = null; return vExploreHub(); }
+    var state = hasProFeature(key) ? 'on' : (isPro() ? 'off' : 'locked');
+    var statusHtml = state === 'on'
+      ? '<div class="card"><b style="color:var(--lime)">Modul aktif</b><small style="display:block;margin-top:4px">Fondasi sudah siap. Logika modul ini menyusul di tahap berikutnya.</small></div>'
+      : state === 'off'
+        ? '<div class="card"><b>Modul dimatikan</b><small style="display:block;margin:4px 0 8px">Pro aktif, tapi modul ini sedang dimatikan.</small><div class="btnrow"><button class="btn" onclick="A.proModToggle(\'' + key + '\')">Aktifkan modul</button></div></div>'
+        : '<div class="card" style="border-color:rgba(198,244,50,.35)"><b>Terkunci' + proBadge() + '</b><small style="display:block;margin:4px 0 8px">Modul ini bagian dari ChaWallet Pro. Fitur gratismu tidak terpengaruh.</small><div class="btnrow"><button class="btn" onclick="A.pro()">Lihat ChaWallet Pro</button></div></div>';
+    var list = f.items.map(function (t) {
+      return '<div class="card"><div class="row"><div class="mid"><b style="font-size:14px">' + esc(t) + '</b></div><span class="pro-soon">Segera</span></div></div>';
+    }).join('');
+    return '<div class="top"><div style="display:flex;align-items:center;gap:10px"><button class="icon-btn" onclick="A.closeSub()">←</button><h1>' + esc(f.title) + proBadge() + '</h1></div></div>' +
+      '<p class="mut" style="font-size:13.5px;line-height:1.5;margin:4px 2px 12px">' + esc(f.desc) + '</p>' +
+      statusHtml + '<div class="sec-lbl">Isi modul</div>' + list;
+  }
+
+  /* ----- Aksi publik (tambahan di A, tidak mengubah aksi lama) ----- */
+  A.pro = openProSheet;
+  A.proModule = function (key) { A.openSub('pro:' + key); };
+  A.proPlan = function (k) { if (PRO_CONFIG.plans[k]) { proSel = k; openProSheet(); } };
+  A.proBuy = function () {
+    if (isPro()) { toast('Pro sudah aktif'); return; }
+    proBilling.purchase(proSel).then(function () {
+      toast('Billing belum terhubung (stub). Pakai toggle uji coba untuk tes Pro.');
+    });
+  };
+  A.proDevToggle = function () {
+    if (!proDevAllowed()) return;
+    proState.pro = !proState.pro; proState.src = 'dev'; proState.plan = proState.pro ? proSel : null;
+    proSave(); openProSheet(); render();
+    toast(proState.pro ? 'Mode PRO aktif (uji coba)' : 'Mode GRATIS aktif');
+  };
+  A.proModToggle = function (key) {
+    if (!proFeatureDef(key)) return;
+    proState.mods[key] = proState.mods[key] === false;
+    proSave(); render();
+    if (shOpen) openProSheet();
   };
 
   /* ===== JEMBATAN LIVE PASAR (hanya menyediakan akses, tidak mengubah apa pun) ===== */

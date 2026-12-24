@@ -1012,6 +1012,20 @@
   .cd-sal .rb { width: 30px; height: 30px; flex: 0 0 30px; border-radius: 9px; background: rgba(255,255,255,.09); border: 1px solid rgba(255,255,255,.08); display: inline-flex; align-items: center; justify-content: center; }
   .cd-sal .rb svg { display: block; }
   .cd-sal .r b { text-align: right; }
+
+  /* ===== Animasi & transisi halus (hanya transform/opacity) ===== */
+  @keyframes pgIn { from { opacity: 0; transform: translate3d(0, 10px, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }
+  #view.pg-in { animation: pgIn .22s cubic-bezier(0.22, 1, 0.36, 1) both; }
+  .hub-tile, .btn, .item, .tx, .chip, .pill, .icon-btn, .prof-card, #nav button { transition-property: transform, background-color, color, opacity; transition-duration: .1s, .15s, .15s, .15s; transition-timing-function: ease-out; -webkit-tap-highlight-color: transparent; }
+  .hub-tile:active, .btn:active, .item:active, .tx:active, .chip:active, .pill:active, .icon-btn:active, .prof-card:active, .card.tap:active, #nav button:active { transform: scale(0.97); }
+  #bg.closing { opacity: 0; transition: opacity .17s ease-out; pointer-events: none; }
+  #bg.closing #sheet { animation: none; transform: translate3d(0, 100%, 0); transition: transform .18s cubic-bezier(0.4, 0, 1, 1); }
+  @media (prefers-reduced-motion: reduce) {
+    #view.pg-in, .sheet-box { animation: none !important; }
+    #bg.closing, #bg.closing #sheet { transition: none !important; }
+    .hub-tile:active, .btn:active, .item:active, .tx:active, .chip:active, .pill:active, .icon-btn:active, .prof-card:active, .card.tap:active, #nav button:active { transform: none; }
+    .hub-tile, .btn, .item, .tx, .chip, .pill, .icon-btn, .prof-card, #nav button { transition: none !important; }
+  }
 </style>
 
 <style id="cw-uniform-header-v72">
@@ -3343,6 +3357,7 @@ window.cwFetch = function (url, opts, ms) {
   var shOpen = false;
   var sh2Open = false;
   function openSheet(html) {
+    clearTimeout(closeSheet._t); $('#bg').classList.remove('closing');
     var wasOpen = shOpen && !$('#bg').classList.contains('hidden');
     var previousScroll = wasOpen ? $('#sheet').scrollTop : 0;
     $('#sheet').innerHTML = html;
@@ -3361,9 +3376,16 @@ window.cwFetch = function (url, opts, ms) {
     shOpen = true;
   }
   function closeSheet() {
+    var bgEl = $('#bg'), wasShown = !bgEl.classList.contains('hidden');
     shOpen = false;
-    $('#bg').classList.add('hidden');
     $('#app').classList.remove('sheet-open');
+    clearTimeout(closeSheet._t);
+    if (wasShown && !bgEl.classList.contains('closing') && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) {
+      bgEl.classList.add('closing');
+      closeSheet._t = setTimeout(function () { if (!shOpen) bgEl.classList.add('hidden'); bgEl.classList.remove('closing'); }, 190);
+    } else if (!bgEl.classList.contains('closing')) {
+      bgEl.classList.add('hidden');
+    }
     closeSheet2();
   }
   function openSheet2(html) {
@@ -4320,8 +4342,8 @@ window.cwFetch = function (url, opts, ms) {
     var notesListHub = Array.isArray(S.notes) ? S.notes : [];
     var notesSub = notesListHub.length ? notesListHub.length + ' catatan tersimpan' : 'Catatan cepat & checklist';
 
-    function tile(icon, title, sub, act) {
-      return '<div class="hub-tile" onclick="' + act + '"><div class="hub-ic">' + icon + '</div><div><b>' + title + '</b><small>' + sub + '</small></div></div>';
+    function tile(icon, title, sub, act, xs) {
+      return '<div class="hub-tile"' + (xs ? ' style="' + xs + '"' : '') + ' onclick="' + act + '"><div class="hub-ic">' + icon + '</div><div><b>' + title + '</b><small>' + sub + '</small></div></div>';
     }
     function it(icon, t, s, act) {
       return '<div class="item" onclick="' + act + '"><div class="ic">' + icon + '</div><div class="mid"><b>' + t + '</b><small>' + s + '</small></div><span class="mut">›</span></div>';
@@ -4345,16 +4367,12 @@ window.cwFetch = function (url, opts, ms) {
         tile(svgIcon('note', 20, 'var(--lime)'), 'Catatan', notesSub, 'A.openSub(\'notes\')') +
       '</div>' +
       '<div class="sec-lbl">Alat Keuangan</div>' +
-      '<div class="hub-grid">' +
-        tile(svgIcon('repeat', 20, 'var(--lime)'), 'Langganan', nfRecList().filter(function (r) { return !r.paused; }).length + ' aktif · ' + rp(nfRecList().filter(function (r) { return !r.paused; }).reduce(function (a, r) { return a + r.amount; }, 0)) + '/bln', 'A.openSub(\'subs\')') +
-        tile(svgIcon('handshake', 20, 'var(--lime)'), 'Patungan', (S.splits || []).length ? (S.splits || []).length + ' catatan' : 'Bagi tagihan teman', 'A.openSub(\'split\')') +
-      '</div>' +
-      '<div class="hub-grid" style="margin-top:0">' +
+      '<div class="hub-grid nf">' +
+        tile(svgIcon('calendar', 20, 'var(--lime)'), 'Langganan', nfRecList().filter(function (r) { return !r.paused; }).length + ' aktif · ' + rp(nfRecList().filter(function (r) { return !r.paused; }).reduce(function (a, r) { return a + r.amount; }, 0)) + '/bln', 'A.openSub(\'subs\')') +
+        tile(svgIcon('coins', 20, 'var(--lime)'), 'Patungan', (S.splits || []).length ? (S.splits || []).length + ' catatan' : 'Bagi tagihan teman', 'A.openSub(\'split\')') +
         tile(svgIcon('cash', 20, 'var(--lime)'), 'Biaya Admin', rp(nfAdminMonth(curYM()).total) + ' bulan ini', 'A.openSub(\'adm\')') +
         tile(svgIcon('clock', 20, 'var(--lime)'), 'Pending & Refund', nfPendList().length ? nfPendList().length + ' perlu tindak lanjut' : 'Tidak ada', 'A.openSub(\'pend\')') +
-      '</div>' +
-      '<div class="hub-grid" style="margin-top:0">' +
-        tile(svgIcon('target', 20, 'var(--lime)'), 'Kantong Jajan', (nfJ().h > 0 || nfJ().w > 0) ? 'Aktif' : 'Atur limit', 'A.nfJajan()') +
+        tile(svgIcon('snack', 20, 'var(--lime)'), 'Kantong Jajan', (nfJ().h > 0 || nfJ().w > 0) ? 'Aktif · batas harian/mingguan' : 'Atur limit jajan harian & mingguan', 'A.nfJajan()', 'grid-column:1 / -1') +
       '</div>' +
       '<div class="card tap" style="margin-bottom:14px" onclick="A.go(\'rep\',\'bud\')"><div class="row"><div class="mid"><b>Anggaran bulanan</b><small>' + budSub + '</small></div><span class="mut">›</span></div></div>' +
       '<div class="sec-lbl">Pengaturan & Data</div>' +
@@ -5552,6 +5570,14 @@ window.cwFetch = function (url, opts, ms) {
     else v.innerHTML = V.tab === 'home' ? vHome() : V.tab === 'wallets' ? vWallets() : V.tab === 'rep' ? vRep() : vExploreHub();
 
     nav();
+    var pgKey = (V.sub || '') + '|' + V.tab;
+    if (pgKey !== render._k) {
+      render._k = pgKey;
+      if (!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) {
+        v.classList.remove('pg-in'); void v.offsetWidth; v.classList.add('pg-in');
+        clearTimeout(render._pt); render._pt = setTimeout(function () { v.classList.remove('pg-in'); }, 300);
+      }
+    }
     if (!V.sub && V.tab === 'rep' && V.rep === 'bud') {
       bindAmt($('#bt'));
       Array.prototype.forEach.call(document.querySelectorAll('.cl'), function (el) { bindAmt(el); });
@@ -11165,7 +11191,7 @@ window.cwFetch = function (url, opts, ms) {
           row.parentNode.insertBefore(d, row);
         });
       } else if (!V.sub && view.querySelector('.hub-grid') && !view.querySelector('.lv-hub')) {
-        var grids = view.querySelectorAll('.hub-grid'), g = grids[grids.length - 1], tl2 = totalLinked(), c = document.createElement('div');
+        var grids = view.querySelectorAll('.hub-grid:not(.nf)'), g = grids[grids.length - 1], tl2 = totalLinked(), c = document.createElement('div');
         c.className = 'card tap lv-hub';
         c.setAttribute('style', 'margin-bottom:10px');
         c.setAttribute('onclick', '__cwLive.market()');

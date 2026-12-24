@@ -4009,7 +4009,7 @@ window.cwFetch = function (url, opts, ms) {
     var list = S.txs.filter(function (t) { return t.w === sel.id || t.to === sel.id; }).sort(function (a, b) { return b.d.localeCompare(a.d); }).slice(0, 15);
     return head +
       '<div class="row" onclick="A.wtoggle()" style="cursor:pointer"><span class="mut">' + ws.length + ' dompet · total saldo</span><span class="mut">' + (V.wexp ? '▴ Tutup' : '▾ Buka semua') + '</span></div>' +
-      '<div class="big">' + rp(total) + '</div><div class="stack" style="height:' + box + 'px' + (V.wexp ? '' : ';touch-action:none') + '">' + h + '</div>' +
+      '<div class="big">' + rp(total) + '</div>' + nfWalChartHtml(sel) + '<div class="stack" style="height:' + box + 'px' + (V.wexp ? '' : ';touch-action:none') + '">' + h + '</div>' +
       '<div class="card" style="margin-top:16px"><b>Aktivitas ' + esc(cardTitle(sel)) + '</b>' +
       '<div class="qa">' +
         '<button onclick="A.walletAdd(\'out\')"><i>' + svgIcon('plus', 18, 'var(--ink)') + '</i>Catat</button>' +
@@ -5541,6 +5541,61 @@ window.cwFetch = function (url, opts, ms) {
     draw();
   }
 
+
+  /* ---------- Grafik tren saldo di halaman Dompet ---------- */
+  function nfWalSeries(per, ws) {
+    var idset = {}, base = 0, delta = {}, keys, today = todayKey(), pts = [], i, d;
+    ws.forEach(function (w) { idset[w.id] = 1; base += Number(w.o) || 0; });
+    S.txs.forEach(function (t) {
+      var k = t.d.slice(0, 10), v = 0;
+      if (t.t === 'in' && idset[t.w]) v += t.a;
+      else if (t.t === 'out' && idset[t.w]) v -= t.a;
+      else if (t.t === 'tf') { if (idset[t.w]) v -= t.a + (Number(t.fee) || 0); if (idset[t.to]) v += t.a; }
+      if (v) delta[k] = (delta[k] || 0) + v;
+    });
+    keys = Object.keys(delta).sort();
+    function at(day) { var sum = base; for (var j = 0; j < keys.length && keys[j] <= day; j++) sum += delta[keys[j]]; return sum; }
+    var td = new Date(today + 'T00:00:00');
+    if (per === 'week') {
+      for (i = 6; i >= 0; i--) { d = new Date(td); d.setDate(d.getDate() - i); var k1 = nfDKey(d); pts.push({ v: at(k1), l: String(d.getDate()) }); }
+    } else if (per === 'year') {
+      for (i = 0; i <= td.getMonth(); i++) {
+        var e = new Date(td.getFullYear(), i + 1, 0), k2 = nfDKey(e) > today ? today : nfDKey(e);
+        pts.push({ v: at(k2), l: MN[i].slice(0, 3) });
+      }
+    } else {
+      for (i = 1; i <= td.getDate(); i++) { d = new Date(td.getFullYear(), td.getMonth(), i); pts.push({ v: at(nfDKey(d)), l: String(i) }); }
+    }
+    return { pts: pts, hasData: keys.length > 0 || base !== 0 };
+  }
+  function nfWalChartHtml(sel) {
+    if (S.settings.walChartHide) {
+      return '<div class="row" style="margin:6px 0 2px;cursor:pointer" onclick="A.nfWalToggle()"><small style="margin:0">Tren saldo</small><small style="margin:0;color:var(--lime)">Lihat ▾</small></div>';
+    }
+    var per = V.wper || 'month', scope = V.wscope === 'sel' ? [sel] : S.wallets.filter(function (w) { return w.includeTotal !== false; });
+    var perTxt = per === 'week' ? '7 hari' : per === 'year' ? 'Tahun ini' : 'Bulan ini';
+    var head = '<div class="row" style="margin-bottom:4px;gap:6px"><div style="display:flex;gap:6px;flex-wrap:wrap">' +
+      '<button type="button" class="chip" onclick="A.nfWalPer()">' + perTxt + ' ▾</button>' +
+      '<button type="button" class="chip" onclick="A.nfWalScope()">' + (V.wscope === 'sel' ? esc(cardTitle(sel)) : 'Semua dompet') + ' ▾</button></div>' +
+      '<button type="button" class="chip" onclick="A.nfWalToggle()">Tutup ▴</button></div>';
+    var ser = nfWalSeries(per, scope), pts = ser.pts;
+    if (!ser.hasData || !scope.length) return '<div class="card" style="margin:8px 0 4px">' + head + '<div class="empty" style="padding:14px 0">Belum ada data saldo</div></div>';
+    if (pts.length < 2) pts = [pts[0], pts[0]];
+    var W = 320, H = 112, pl = 8, pr = 10, pt = 22, pb = 18, mn = Infinity, mx = -Infinity;
+    pts.forEach(function (q) { if (q.v < mn) mn = q.v; if (q.v > mx) mx = q.v; });
+    var span = mx - mn || 1, n = pts.length;
+    var xy = pts.map(function (q, i) { return [pl + i / (n - 1) * (W - pl - pr), pt + (1 - (q.v - mn) / span) * (H - pt - pb)]; });
+    var line = xy.map(function (c, i) { return (i ? 'L' : 'M') + c[0].toFixed(1) + ' ' + c[1].toFixed(1); }).join(' ');
+    var area = line + ' L' + xy[n - 1][0].toFixed(1) + ' ' + (H - pb) + ' L' + xy[0][0].toFixed(1) + ' ' + (H - pb) + ' Z';
+    var last = xy[n - 1], lv = pts[n - 1].v, lx = Math.min(W - 60, Math.max(4, last[0] - 56));
+    var labs = '<text x="' + pl + '" y="' + (H - 3) + '" font-size="9" fill="#8d8d8d">' + esc(pts[0].l) + '</text>' +
+      '<text x="' + (W - pr) + '" y="' + (H - 3) + '" font-size="9" fill="#8d8d8d" text-anchor="end">' + esc(pts[n - 1].l) + '</text>';
+    var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" style="display:block"><defs><linearGradient id="wcg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c6f432" stop-opacity=".38"/><stop offset="1" stop-color="#c6f432" stop-opacity="0"/></linearGradient></defs>' +
+      '<path d="' + area + '" fill="url(#wcg)"/><path d="' + line + '" fill="none" stroke="#c6f432" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>' +
+      '<circle cx="' + last[0].toFixed(1) + '" cy="' + last[1].toFixed(1) + '" r="4" fill="#161616" stroke="#c6f432" stroke-width="2.2"/>' +
+      '<text x="' + lx.toFixed(1) + '" y="12" font-size="10" font-weight="700" fill="#e8f5e2">' + rp(lv) + '</text>' + labs + '</svg>';
+    return '<div class="card" style="margin:8px 0 4px;padding:10px 12px 8px">' + head + svg + '</div>';
+  }
   /* ================= BOTTOM NAV & RENDER ================= */
   function nav() {
     function b(id, label, icon, cls) {
@@ -10152,6 +10207,9 @@ window.cwFetch = function (url, opts, ms) {
     recForm: function (ex) { openRecForm(ex || null); },
     recDetail: openRecDetail,
     nfPay: nfPayRec,
+    nfWalPer: function () { V.wper = V.wper === 'week' ? 'month' : V.wper === 'year' ? 'week' : 'year'; render(); },
+    nfWalScope: function () { V.wscope = V.wscope === 'sel' ? 'all' : 'sel'; render(); },
+    nfWalToggle: function () { S.settings.walChartHide = !S.settings.walChartHide; save(); render(); },
     nfTogRec: function (id) { var r = S.recurring.filter(function (x) { return x.id === id; })[0]; if (r) { r.paused = !r.paused; save(); render(); } },
     nfPf: function (f) { V.pf = f; render(); },
     nfSetSt: function (id, st) { S.txs.forEach(function (t) { if (t.id === id) { t.st = st; if (!st) t.stn = ''; } }); save(); render(); toast('Status diperbarui'); },

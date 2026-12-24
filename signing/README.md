@@ -1,4 +1,7 @@
-# Keystore tetap (fallback)
+# Keystore tetap (TIDAK DIPAKAI LAGI)
+
+> Workflow sekarang WAJIB memakai keystore dari secrets (KEYSTORE_BASE64, KEYSTORE_PASSWORD atau STORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD).
+> Bila ada yang kosong atau salah, build gagal. `chawallet-ci.keystore` tidak dipakai lagi dan boleh dihapus dari repo.
 
 `chawallet-ci.keystore` dipakai workflow HANYA bila secrets keystore asli (KEYSTORE_BASE64, KEYSTORE_PASSWORD,
 KEY_ALIAS / KEYSTORE_ALIAS, KEY_PASSWORD) kosong atau tidak valid. Tujuannya agar tanda tangan APK sama di setiap build,

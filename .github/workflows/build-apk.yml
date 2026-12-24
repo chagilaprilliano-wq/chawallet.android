@@ -35,7 +35,7 @@ env:
   # Izin runtime (Notifikasi, Mikrofon, Kamera, Foto) dideklarasikan di AndroidManifest di bawah dan diminta
   # berurutan saat pertama dibuka lewat plugin native CwPermissions (lihat www/cw-bridge.js & native-src/).
   # Signing: lihat step "Siapkan keystore". Secrets KEYSTORE_BASE64 + KEYSTORE_PASSWORD (+ KEY_ALIAS / KEYSTORE_ALIAS,
-  # KEY_PASSWORD) dipakai bila valid; kalau kosong/rusak, dipakai signing/chawallet-ci.keystore (tetap, tidak berubah antar build).
+  # KEY_PASSWORD) WAJIB valid; kalau kosong/rusak build GAGAL (tidak ada fallback ke debug/keystore publik).
 
 jobs:
   keystore:
@@ -652,57 +652,40 @@ jobs:
           print("OK: versionName=%s versionCode=%d" % (vn, vc))
           PY
 
-      # ---------- SIGNING (selalu signed, tanda tangan konsisten antar build) ----------
-      - name: Siapkan keystore (secrets bila valid, kalau tidak keystore tetap)
+      # ---------- SIGNING (WAJIB keystore dari secrets, tanpa fallback) ----------
+      - name: Siapkan keystore (hanya dari secrets, tanpa fallback)
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
-          S_KS_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
-          S_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          S_KEYSTORE_ALIAS: ${{ secrets.KEYSTORE_ALIAS }}
+          # Nama password: KEYSTORE_PASSWORD (utama) atau STORE_PASSWORD (alias nama).
+          S_KS_PASS: ${{ secrets.KEYSTORE_PASSWORD || secrets.STORE_PASSWORD }}
+          S_KEY_ALIAS: ${{ secrets.KEY_ALIAS || secrets.KEYSTORE_ALIAS }}
           S_KEY_PASS: ${{ secrets.KEY_PASSWORD }}
-          REQUIRE_RELEASE_SIGNING: ${{ inputs.require_release_signing }}
         run: |
           set -uo pipefail
-          MODE=fallback
+          fail() { echo "::error::$1 Build dihentikan: rilis tidak boleh memakai debug keystore atau keystore publik di repo."; exit 1; }
+          [ -n "${KEYSTORE_BASE64:-}" ] || fail "Secret KEYSTORE_BASE64 kosong."
+          [ -n "${S_KS_PASS:-}" ]       || fail "Secret KEYSTORE_PASSWORD (atau STORE_PASSWORD) kosong."
+          [ -n "${S_KEY_ALIAS:-}" ]     || fail "Secret KEY_ALIAS kosong."
+          [ -n "${S_KEY_PASS:-}" ]      || fail "Secret KEY_PASSWORD kosong."
+          echo "::add-mask::${S_KS_PASS}"; echo "::add-mask::${S_KEY_PASS}"
           KS="$RUNNER_TEMP/chawallet-sign.keystore"
-          ALIAS=""; KSP=""; KEYP=""
-          if [ -n "${KEYSTORE_BASE64:-}" ] && [ -n "${S_KS_PASS:-}" ]; then
-            echo "::add-mask::${S_KS_PASS}"; [ -n "${S_KEY_PASS:-}" ] && echo "::add-mask::${S_KEY_PASS}"
-            A="${S_KEY_ALIAS:-${S_KEYSTORE_ALIAS:-}}"
-            K="${S_KEY_PASS:-$S_KS_PASS}"
-            if ! printf '%s' "$KEYSTORE_BASE64" | tr -d ' \r\n' | base64 -d > "$KS.tmp" 2>/dev/null || [ ! -s "$KS.tmp" ]; then
-              echo "::warning::KEYSTORE_BASE64 bukan base64 yang valid. Memakai keystore tetap."
-            elif [ -z "$A" ]; then
-              echo "::warning::KEY_ALIAS / KEYSTORE_ALIAS belum diisi. Memakai keystore tetap."
-            elif ! keytool -list -keystore "$KS.tmp" -storepass "$S_KS_PASS" -alias "$A" >/dev/null 2>&1; then
-              echo "::warning::Keystore tidak bisa dibuka (password/alias salah?). Memakai keystore tetap."
-            elif ! keytool -certreq -keystore "$KS.tmp" -storepass "$S_KS_PASS" -alias "$A" -keypass "$K" -file "$RUNNER_TEMP/probe.csr" >/dev/null 2>&1; then
-              echo "::warning::KEY_PASSWORD salah untuk alias $A. Memakai keystore tetap."
-            else
-              mv "$KS.tmp" "$KS"; MODE=secrets; ALIAS="$A"; KSP="$S_KS_PASS"; KEYP="$K"
-              echo "Keystore dari secrets valid (alias: $ALIAS)."
-            fi
-            rm -f "$KS.tmp" "$RUNNER_TEMP/probe.csr"
-          else
-            echo "Secrets keystore tidak diisi."
-          fi
-          if [ "$MODE" = fallback ]; then
-            cp signing/chawallet-ci.keystore "$KS"
-            ALIAS="chawallet-ci"; KSP="chawallet-ci-2026"; KEYP="chawallet-ci-2026"
-            echo "::warning::Memakai signing/chawallet-ci.keystore (tetap, konsisten antar build, tapi PUBLIK di repo). Aman untuk pakai pribadi; JANGAN untuk Play Store/Uptodown."
-          fi
-          if [ "$MODE" = fallback ] && [ "${REQUIRE_RELEASE_SIGNING:-false}" = "true" ]; then
-            echo "::error::require_release_signing aktif tapi 4 secret keystore belum valid. Build dihentikan supaya tidak memakai keystore publik."
-            exit 1
-          fi
-          FPR="$(keytool -list -v -keystore "$KS" -storepass "$KSP" -alias "$ALIAS" 2>/dev/null | grep -i 'SHA256:' | head -1 | sed 's/.*SHA256: *//')"
+          printf '%s' "$KEYSTORE_BASE64" | tr -d ' \r\n' | base64 -d > "$KS" 2>/dev/null && [ -s "$KS" ] \
+            || fail "KEYSTORE_BASE64 bukan base64 yang valid."
+          keytool -list -keystore "$KS" -storepass "$S_KS_PASS" -alias "$S_KEY_ALIAS" >/dev/null 2>&1 \
+            || fail "Keystore tidak bisa dibuka (password keystore atau KEY_ALIAS salah)."
+          keytool -certreq -keystore "$KS" -storepass "$S_KS_PASS" -alias "$S_KEY_ALIAS" -keypass "$S_KEY_PASS" -file "$RUNNER_TEMP/probe.csr" >/dev/null 2>&1 \
+            || fail "KEY_PASSWORD salah untuk alias $S_KEY_ALIAS."
+          rm -f "$RUNNER_TEMP/probe.csr"
+          FPR="$(keytool -list -v -keystore "$KS" -storepass "$S_KS_PASS" -alias "$S_KEY_ALIAS" 2>/dev/null | grep -i 'SHA256:' | head -1 | sed 's/.*SHA256: *//')"
+          [ -n "$FPR" ] || fail "Sidik jari sertifikat tidak terbaca."
+          echo "Keystore dari secrets valid (alias: $S_KEY_ALIAS)."
           echo "SHA-256 sertifikat signing: $FPR"
           {
-            echo "SIGNING_MODE=$MODE"
+            echo "SIGNING_MODE=secrets"
             echo "SIGN_KS=$KS"
-            echo "SIGN_ALIAS=$ALIAS"
-            echo "SIGN_KS_PASS=$KSP"
-            echo "SIGN_KEY_PASS=$KEYP"
+            echo "SIGN_ALIAS=$S_KEY_ALIAS"
+            echo "SIGN_KS_PASS=$S_KS_PASS"
+            echo "SIGN_KEY_PASS=$S_KEY_PASS"
             echo "SIGN_FPR=$FPR"
           } >> "$GITHUB_ENV"
 
@@ -803,7 +786,7 @@ jobs:
           {
             echo "## ChaWallet build #${{ github.run_number }}"
             echo "- Versi: ${VERSION_NAME}"
-            echo "- Signing: ${SIGNING_MODE} (secrets = keystore asli, fallback = keystore tetap di repo)"
+            echo "- Signing: ${SIGNING_MODE} (wajib secrets)"
             echo "- SHA-256 sertifikat: ${SIGN_FPR}"
             echo "- Firebase (google-services.json): ${HAS_GOOGLE_SERVICES}"
             echo ""

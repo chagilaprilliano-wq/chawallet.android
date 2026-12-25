@@ -1257,7 +1257,6 @@
 .jl-profmain { flex: 1; min-width: 0; display: flex; align-items: center; gap: 14px; background: none; border: 0; padding: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .jl-av { flex: none; border-radius: 50%; overflow: hidden; background: var(--jl-btn); box-shadow: 0 0 0 2px var(--jl-acc); border: 2px solid var(--jl-sheet); box-sizing: content-box; width: 46px; height: 46px; }
 .jl-av img, .jl-av svg { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: 50%; }
-.jl-ini { width: 100%; height: 100%; display: grid; place-items: center; color: #FFFFFF; font-weight: 700; font-size: 20px; }
 .jl-who { min-width: 0; }
 .jl-who b { display: block; font-size: 16px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .jl-who small { display: block; margin-top: 2px; font-size: 13px; color: var(--jl-t2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -1318,7 +1317,13 @@
 #bg2 { z-index: 1370; background: rgba(0, 0, 0, .72); }
 #lightbox { z-index: 1420; }
 #toast { z-index: 1450; }
-.sheet-box { background: #141414; padding-bottom: calc(max(20px, env(safe-area-inset-bottom)) + 28px); }
+.sheet-box { --shpb: calc(max(20px, env(safe-area-inset-bottom)) + 28px); background: #141414; padding-bottom: var(--shpb); }
+/* Footer tombol aksi menempel di dasar sheet yang bisa digulir; padding bawah = area aman gesture bar */
+.pf-foot { position: sticky; bottom: calc(-1 * var(--shpb)); z-index: 3; margin: 14px -16px calc(-1 * var(--shpb)); padding: 12px 16px var(--shpb); background: #141414; border-top: 1px solid rgba(255, 255, 255, .05); }
+/* Grid preset avatar: semua item satu gaya (lingkaran penuh, tanpa padding) */
+.logo-grid.av-grid { grid-template-columns: repeat(7, 1fr); gap: 8px; }
+.logo-opt.av-pic { border-radius: 50%; padding: 0; overflow: hidden; background: #262626; }
+.logo-opt.av-pic svg, .logo-opt.av-pic img { width: 100%; height: 100%; display: block; object-fit: cover; border-radius: 50%; }
 :is(#sheet, #sheet2) { background: #141414; -webkit-backdrop-filter: none; backdrop-filter: none; }
 @media (prefers-reduced-motion: reduce) {
   .jl-bd, .jl-sheet, #jl-sub, .jl-sw, .jl-sw::after, .jl-tile, .jl-row, .jl-banner { transition: none !important; }
@@ -3629,7 +3634,7 @@ window.cwFetch = function (url, opts, ms) {
       '<div class="top-left">' +
         '<button class="av-btn" onclick="A.editProfile()" title="Edit Profil">' + avatarHtml(S.profile) + '</button>' +
         '<div class="greet-box">' +
-          '<div class="greet-sub">' + timeGreeting() + ', <b>' + esc(S.profile.name || 'Pengguna') + '</b></div>' +
+          '<div class="greet-sub">' + timeGreeting() + (titleText ? ', <b>' + esc(S.profile.name || 'Pengguna') + '</b>' : ',') + '</div>' +
           (titleText ? '<div class="greet-name">' + esc(titleText) + '</div>' : '<div class="greet-name">' + esc(S.profile.name || 'Pengguna') + '</div>') +
         '</div>' +
       '</div>' +
@@ -4533,19 +4538,12 @@ window.cwFetch = function (url, opts, ms) {
   function jlTile(ic, t, act, extra) {
     return '<button type="button" class="jl-tile" onclick="' + act + '">' + svgIcon(ic, 21, JL_IC) + '<b>' + t + '</b>' + (extra ? '<em>' + extra + '</em>' : '') + '</button>';
   }
-  function jlAvatar() {
-    var p = S.profile || {};
-    if (p.avatarImg || p.avatarPic || (typeof p.avatarPreset === 'number' && p.avatarPreset > 0)) return avatarHtml(p);
-    var n = String(p.name || 'Pengguna').trim(), cols = ['#5B8DEF', '#E8845C', '#9B7BE0', '#D9A441', '#3FA796', '#D9628B'], h = 0;
-    for (var k = 0; k < n.length; k++) h = (h * 31 + n.charCodeAt(k)) % 997;
-    return '<span class="jl-ini" style="background:' + cols[h % cols.length] + '">' + esc(n.charAt(0).toUpperCase()) + '</span>';
-  }
   function jlBodyHtml() {
     var stk = 0; try { stk = (window.__cwStk && __cwStk.streak) ? Number(__cwStk.streak()) || 0 : 0; } catch (e) {}
     var g = function (n) { return 'A.jlSub(\'' + n + '\')'; };
     return '<div class="jl-profrow"><button type="button" class="jl-profmain" onclick="A.editProfile()">' +
-        '<span class="jl-av">' + jlAvatar() + '</span>' +
-        '<span class="jl-who"><b>' + esc(S.profile.name || 'Pengguna') + '</b><small>' + (stk > 0 ? 'Offline-first · \uD83D\uDD25 ' + stk + ' hari' : 'Penyimpanan lokal') + '</small></span></button>' +
+        '<span class="jl-av">' + avatarHtml(S.profile) + '</span>' +
+        '<span class="jl-who"><b>' + esc(S.profile.name || 'Pengguna') + '</b><small>' + esc(S.profile.role || 'Personal Wallet') + (stk > 0 ? ' · \uD83D\uDD25 ' + stk + ' hari' : '') + '</small></span></button>' +
         '<button type="button" class="jl-round" aria-label="Edit profil & avatar" onclick="A.editProfile()">' + svgIcon('chev', 18, JL_IC) + '</button></div>' +
       '<div class="jl-lbl" style="margin-top:6px">Rencana & aset</div><div class="jl-grid">' +
         jlTile('target', 'Target', g('goals')) +
@@ -5997,9 +5995,9 @@ window.cwFetch = function (url, opts, ms) {
         var on = !p.avatarImg && p.avatarPic === n;
         return '<button type="button" class="logo-opt av-pic ' + (on ? 'on' : '') + '" data-avpic="' + n + '" aria-label="Avatar"><img src="' + avPicPath(n) + '" alt="" loading="lazy" decoding="async"></button>';
       }).join('');
-      var presetsHtml = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15].map(function (idx) {
+      var presetsHtml = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15].map(function (idx) {
         var isOn = !p.avatarImg && !p.avatarPic && p.avatarPreset === idx;
-        return '<button type="button" class="logo-opt ' + (isOn ? 'on' : '') + '" data-avp="' + idx + '">' + presetAvatarSvg(idx) + '</button>';
+        return '<button type="button" class="logo-opt av-pic ' + (isOn ? 'on' : '') + '" data-avp="' + idx + '">' + presetAvatarSvg(idx) + '</button>';
       }).join('');
 
       openSheet(
@@ -6018,8 +6016,8 @@ window.cwFetch = function (url, opts, ms) {
           (p.avatarImg ? '<button type="button" class="btn danger sm" id="pf-rmimg">Hapus Foto</button>' : '') +
         '</div>' +
         '<label>Atau Pilih Preset Avatar Ilustrasi</label>' +
-        '<div class="logo-grid">' + picsHtml + presetsHtml + '</div>' +
-        '<div class="btnrow"><button class="btn" id="pf-save">Simpan Profil</button></div>'
+        '<div class="logo-grid av-grid">' + picsHtml + presetsHtml + '</div>' +
+        '<div class="btnrow pf-foot"><button class="btn" id="pf-save">Simpan Profil</button></div>'
       );
 
       $('#pf-name').oninput = function (e) { p.name = e.target.value; };

@@ -101,31 +101,22 @@
     display: none;
   }
 
-  /* ================= WELCOME SPLASH OVERLAY ================= */
-  /* Backdrop pekat (tidak ada bagian transparan) + blokir interaksi ke dashboard.
-     z-index 1500 > #rlm-overlay (1200) dan semua FAB; jauh < #cw-lock (2147483000). */
+  /* ================= SPLASH (LOGO SAJA) ================= */
+  /* Backdrop pekat, tanpa flash warna. z-index 1500 di atas semua FAB/sheet dashboard,
+     jauh di bawah #cw-lock (2147483000). Saat tampil, menyerap semua sentuhan. */
   #splash {
     position: absolute;
     inset: 0;
     z-index: 1500;
-    background:
-      radial-gradient(90% 46% at 50% 14%, rgba(198, 244, 50, 0.14), transparent 70%),
-      #0a0e0b;
-    -webkit-backdrop-filter: blur(18px);
-    backdrop-filter: blur(18px);
+    background: #0a0e0b;
     display: flex;
-    flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 0;
-    padding: max(20px, env(safe-area-inset-top)) 24px max(20px, env(safe-area-inset-bottom));
-    text-align: center;
     overflow: hidden;
     overscroll-behavior: none;
     touch-action: none;
     pointer-events: auto;
-    transition: opacity .28s ease, visibility 0s linear .28s;
-    cursor: pointer;
+    transition: opacity .35s ease, visibility 0s linear .35s;
     will-change: opacity;
   }
   #splash.hide {
@@ -133,52 +124,9 @@
     visibility: hidden;
     pointer-events: none;
   }
-  .sp-emblem { filter: drop-shadow(0 12px 30px rgba(198, 244, 50, 0.22)); }
-  .sp-brand { margin: 14px 0 22px; font-size: 13px; letter-spacing: 2.4px; text-transform: uppercase; color: var(--lime); font-weight: 700; }
-  .sp-card {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    width: 100%;
-    max-width: 320px;
-    padding: 12px 16px;
-    border-radius: 20px;
-    background: rgba(255, 255, 255, 0.05);
-    border: 1px solid rgba(255, 255, 255, 0.09);
-    text-align: left;
-  }
-  .sp-card .splash-av { margin: 0; flex: none; }
-  .sp-card .sp-who { min-width: 0; }
-  .sp-card .sp-who small { display: block; color: var(--mut, #9aa39b); font-size: 12.5px; }
-  .sp-card .sp-who b { display: block; font-size: 18px; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .sp-tag { max-width: 280px; margin: 16px 0 0; font-size: 13px; line-height: 1.5; color: var(--mut, #9aa39b); }
-  .sp-actions { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 100%; max-width: 320px; margin-top: 26px; }
-  .sp-actions .btn { width: 100%; padding: 14px 24px; border-radius: 999px; font-size: 15px; }
-  .sp-link {
-    background: none; border: 0; padding: 10px 14px; color: var(--mut, #9aa39b);
-    font: inherit; font-size: 13.5px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
-  }
-  .splash-av {
-    width: 44px;
-    height: 44px;
-    border-radius: 50%;
-    border: 2px solid var(--lime);
-    padding: 1px;
-    background: #141414;
-    overflow: hidden;
-  }
-  .splash-av img, .splash-av svg {
-    width: 100%;
-    height: 100%;
-    border-radius: 50%;
-    object-fit: cover;
-    display: block;
-  }
-  @media (max-height: 640px) {
-    .sp-brand { margin: 10px 0 14px; }
-    .sp-tag { margin-top: 12px; }
-    .sp-actions { margin-top: 18px; }
-  }
+  .sp-emblem { animation: spIn .35s ease-out both; }
+  @keyframes spIn { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: scale(1); } }
+  @media (prefers-reduced-motion: reduce) { .sp-emblem { animation: none; } #splash { transition-duration: .01s; } }
 
   /* ================= TYPOGRAPHY & COMMON SURFACES ================= */
   h1 { font-size: 22px; margin: 0; letter-spacing: -0.3px; }
@@ -3410,26 +3358,16 @@ window.cwFetch = function (url, opts, ms) {
   function initSplash() {
     var sp = $('#splash');
     if (!sp) return;
-    var greet = timeGreeting();
-    var uname = esc(S.profile.name || 'Pengguna');
-    sp.innerHTML =
-      '<div class="sp-emblem">' + logoSvg(84) + '</div>' +
-      '<div class="sp-brand">ChaWallet</div>' +
-      '<div class="sp-card"><div class="splash-av">' + avatarHtml(S.profile) + '</div>' +
-        '<div class="sp-who"><small>' + greet + ',</small><b>' + uname + '</b></div></div>' +
-      '<p class="sp-tag">Dompet pribadi, rekening bank, e-wallet & perawatan motor dalam satu genggaman.</p>' +
-      '<div class="sp-actions">' +
-        '<button class="btn" onclick="event.stopPropagation();A.closeSplash()">Masuk ke Dompet</button>' +
-        '<button type="button" class="sp-link" onclick="event.stopPropagation();A.splashRestore()">Pulihkan Data</button>' +
-      '</div>';
-
-    if (S.settings.splashAuto !== false) {
-      setTimeout(function () {
-        if ($('#splash') && !$('#splash').classList.contains('hide')) {
-          A.closeSplash();
-        }
-      }, 1800);
-    }
+    // Sambutan hanya logo. Dilewati bila dimatikan di Pengaturan, atau bila App Lock aktif
+    // (lock-screen langsung yang tampil; hanya membaca flag, logika lock tidak disentuh).
+    var lockOn = false;
+    try { var l = JSON.parse(localStorage.getItem('cw_lock_v1') || 'null'); lockOn = !!(l && l.on); } catch (e) {}
+    if (S.settings.splashAuto === false || lockOn) { sp.classList.add('hide'); sp.style.transition = 'none'; return; }
+    sp.innerHTML = '<div class="sp-emblem">' + logoSvg(104) + '</div>';
+    setTimeout(function () {
+      var el = $('#splash');
+      if (el && !el.classList.contains('hide')) A.closeSplash();
+    }, 900);
   }
 
   var shOpen = false;
@@ -10150,11 +10088,6 @@ window.cwFetch = function (url, opts, ms) {
     closeSplash: function () {
       var sp = $('#splash');
       if (sp) sp.classList.add('hide');
-    },
-    // "Pulihkan Data": tutup sambutan lalu buka hub Ekspor & Impor (di sana ada Import JSON)
-    splashRestore: function () {
-      A.closeSplash();
-      setTimeout(function () { try { openExportHub(); } catch (e) {} }, 120);
     },
     go: function (t, r) {
       V.sub = null; V.tab = t;

@@ -1220,6 +1220,118 @@
   .cwl-err { color: #ff6b6b; font-size: 13px; min-height: 18px; margin-top: 8px; }
 </style>
 <script>try{var __l=JSON.parse(localStorage.getItem('cw_lock_v1')||'null');if(__l&&__l.on)document.documentElement.className+=' cwl-pre'}catch(e){}</script>
+<style id="cw-jl-css">
+/* ================= JELAJAH: BOTTOM SHEET + SUB-HALAMAN (gelap konsisten) =================
+   z-index: Jelajah 1100 · sub-halaman 1310 · sheet bawaan (Profil, Kunci, dll) 1360 · Tentang 1400
+   Semua di bawah #splash (1500) dan App Lock (2147483000). */
+.jl-layer {
+  --jl-bg: #0a0e0b; --jl-sheet: #121713; --jl-tile: #181f19; --jl-line: rgba(255, 255, 255, .06);
+  --jl-acc: #c6f432; --jl-t1: #f2f5f2; --jl-t2: #9aa59c; --jl-t3: #667068;
+  --jl-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  position: absolute; inset: 0; color: var(--jl-t1); display: flex; flex-direction: column; justify-content: flex-end;
+}
+.jl-layer.jl-hidden { display: none; }
+#jl { z-index: 1100; }
+#jl-sub { z-index: 1310; justify-content: flex-start; background: var(--jl-sheet); transform: translate3d(28px, 0, 0); opacity: 0; transition: transform .22s var(--jl-ease), opacity .22s var(--jl-ease); }
+#jl-sub.on { transform: translate3d(0, 0, 0); opacity: 1; }
+#jl-about { z-index: 1400; }
+.jl-bd { position: absolute; inset: 0; background: rgba(10, 14, 11, .72); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); opacity: 0; transition: opacity .22s var(--jl-ease); }
+.jl-layer.on .jl-bd { opacity: 1; }
+.jl-sheet {
+  position: relative; display: flex; flex-direction: column; width: 100%; max-height: 92%; background: var(--jl-sheet);
+  border: 1px solid var(--jl-line); border-bottom: 0; border-radius: 24px 24px 0 0;
+  transform: translate3d(0, 100%, 0); transition: transform .22s var(--jl-ease); will-change: transform; overscroll-behavior: contain;
+}
+.jl-layer.on .jl-sheet { transform: translate3d(0, 0, 0); }
+.jl-sheet.jl-drag { transition: none; }
+.jl-half { max-height: 62%; }
+.jl-hd { flex: none; padding: 8px 16px 6px; touch-action: none; }
+.jl-pill { display: block; width: 38px; height: 4px; border-radius: 4px; background: rgba(255, 255, 255, .16); margin: 0 auto 10px; }
+.jl-ttl { display: flex; align-items: center; justify-content: space-between; }
+.jl-ttl b { font-size: 19px; letter-spacing: -.2px; }
+.jl-x { width: 34px; height: 34px; border-radius: 50%; border: 0; background: rgba(255, 255, 255, .06); color: var(--jl-t2); font-size: 20px; line-height: 1; cursor: pointer; }
+.jl-body { overflow-y: auto; overscroll-behavior: contain; padding: 4px 16px max(20px, env(safe-area-inset-bottom)); scrollbar-width: none; }
+.jl-body::-webkit-scrollbar { display: none; }
+.jl-body::after { content: ""; display: block; height: 12px; }
+.jl-prof { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; border-radius: 18px; background: var(--jl-tile); border: 1px solid var(--jl-line); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.jl-av { flex: none; width: 48px; height: 48px; border-radius: 50%; overflow: hidden; background: #0f1410; }
+.jl-av.ring { box-shadow: 0 0 0 2px var(--jl-acc); }
+.jl-av img, .jl-av svg { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: 50%; }
+.jl-prof .jt { flex: 1; min-width: 0; }
+.jl-prof b { display: block; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.jl-prof small, .jl-tile small { display: block; font-size: 12px; color: var(--jl-t2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+.jl-chev { flex: none; color: var(--jl-t3); font-size: 20px; line-height: 1; }
+.jl-strip { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+.jl-chip { display: flex; flex-direction: column; gap: 3px; min-width: 0; padding: 10px 12px; border-radius: 14px; background: var(--jl-tile); border: 1px solid var(--jl-line); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.jl-chip span { font-size: 11.5px; color: var(--jl-t3); }
+.jl-chip b { font-size: 13.5px; color: var(--jl-t2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; gap: 6px; }
+.jl-chip b.ok { color: var(--jl-acc); }
+.jl-chip b i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; flex: none; }
+.jl-lbl { margin: 18px 2px 8px; font-size: 11.5px; letter-spacing: .6px; text-transform: uppercase; color: var(--jl-t3); font-weight: 700; }
+.jl-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.jl-tile { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; min-width: 0; padding: 12px; min-height: 96px; border-radius: 18px; background: var(--jl-tile); border: 1px solid var(--jl-line); color: inherit; font: inherit; text-align: left; cursor: pointer; transition: transform .12s var(--jl-ease); }
+.jl-tile:active, .jl-prof:active, .jl-chip:active, .jl-row:active { transform: scale(0.97); }
+.jl-tile b { display: block; max-width: 100%; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.jl-tile .jt { min-width: 0; max-width: 100%; margin-top: auto; }
+.jl-ic { flex: none; width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; background: rgba(198, 244, 50, .10); }
+.jl-badge { position: absolute; top: 12px; right: 12px; padding: 3px 8px; border-radius: 999px; background: rgba(198, 244, 50, .14); color: var(--jl-acc); font-size: 11px; font-weight: 700; }
+.jl-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 18px; padding: 0 2px; font-size: 12.5px; color: var(--jl-t3); }
+.jl-link { background: none; border: 0; padding: 8px 4px; color: var(--jl-t2); font: inherit; font-size: 12.5px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+/* sub-halaman */
+.jl-pghd { flex: none; display: flex; align-items: center; gap: 10px; padding: max(14px, env(safe-area-inset-top)) 16px 12px; background: var(--jl-sheet); border-bottom: 1px solid var(--jl-line); position: sticky; top: 0; z-index: 2; }
+.jl-pghd b { font-size: 19px; letter-spacing: -.2px; }
+.jl-back { width: 38px; height: 38px; border-radius: 50%; border: 0; background: rgba(255, 255, 255, .06); color: var(--jl-t1); font-size: 20px; cursor: pointer; }
+.jl-pgbody { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px 16px calc(max(20px, env(safe-area-inset-bottom)) + 24px); scrollbar-width: none; }
+.jl-pgbody::-webkit-scrollbar { display: none; }
+.jl-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 13px 14px; margin-bottom: 8px; border-radius: 16px; background: var(--jl-tile); border: 1px solid var(--jl-line); color: inherit; font: inherit; text-align: left; cursor: pointer; transition: transform .12s var(--jl-ease); }
+.jl-row .jt { flex: 1; min-width: 0; }
+.jl-row b { display: block; font-size: 14.5px; }
+.jl-row small { display: block; font-size: 12px; color: var(--jl-t2); margin-top: 2px; }
+.jl-row.danger { border-color: rgba(255, 107, 107, .35); }
+.jl-row.danger b { color: #ff8a8a; }
+.jl-row.static { cursor: default; }
+.jl-row.static:active { transform: none; }
+.jl-sw { flex: none; position: relative; width: 46px; height: 28px; border-radius: 999px; border: 0; background: rgba(255, 255, 255, .14); cursor: pointer; transition: background .2s var(--jl-ease); padding: 0; }
+.jl-sw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #f2f5f2; transition: transform .2s var(--jl-ease); }
+.jl-sw[aria-checked="true"] { background: var(--jl-acc); }
+.jl-sw[aria-checked="true"]::after { transform: translateX(18px); background: #10140a; }
+.jl-sum { padding: 14px; border-radius: 18px; background: var(--jl-tile); border: 1px solid var(--jl-line); margin-bottom: 12px; }
+.jl-sum b { display: block; font-size: 15px; }
+.jl-sum small { display: block; margin-top: 3px; font-size: 12.5px; color: var(--jl-t2); }
+.jl-search { width: 100%; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--jl-line); background: var(--jl-tile); color: var(--jl-t1); font: inherit; font-size: 14px; outline: none; margin-bottom: 10px; }
+.jl-search:focus { border-color: rgba(198, 244, 50, .45); }
+.jl-chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+.jl-chips::-webkit-scrollbar { display: none; }
+.jl-fc { flex: none; padding: 8px 12px; border-radius: 999px; border: 1px solid var(--jl-line); background: var(--jl-tile); color: var(--jl-t2); font: inherit; font-size: 13px; cursor: pointer; }
+.jl-fc.on { background: var(--jl-acc); color: #10140a; border-color: transparent; font-weight: 700; }
+.jl-cg { margin-top: 16px; }
+.jl-cgh { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--jl-t2); margin-bottom: 8px; }
+.jl-cgh b { color: var(--jl-t1); font-size: 14px; }
+.jl-new { padding: 2px 8px; border-radius: 999px; background: var(--jl-acc); color: #10140a; font-size: 11px; font-weight: 800; }
+.jl-ci { display: flex; gap: 10px; align-items: flex-start; padding: 11px 12px; margin-bottom: 8px; border-radius: 14px; background: var(--jl-tile); border: 1px solid var(--jl-line); font-size: 13.5px; line-height: 1.45; }
+.jl-tag { flex: none; margin-top: 1px; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+.jl-tag.baru { background: rgba(198, 244, 50, .14); color: var(--jl-acc); }
+.jl-tag.peningkatan { background: rgba(96, 165, 250, .16); color: #7db8ff; }
+.jl-tag.perbaikan { background: rgba(245, 176, 65, .16); color: #f5b041; }
+.jl-empty { padding: 28px 0; text-align: center; color: var(--jl-t3); font-size: 13.5px; }
+.jl-ab { text-align: center; padding: 4px 20px max(20px, env(safe-area-inset-bottom)); overflow-y: auto; }
+.jl-ab h2 { margin: 10px 0 2px; font-size: 20px; }
+.jl-ab .ver { color: var(--jl-t2); font-size: 13px; }
+.jl-ab p { margin: 12px auto 14px; max-width: 320px; font-size: 13.5px; line-height: 1.55; color: var(--jl-t2); }
+.jl-btn { display: block; width: 100%; padding: 13px 16px; border-radius: 16px; border: 0; background: var(--jl-acc); color: #10140a; font: inherit; font-weight: 700; cursor: pointer; margin-top: 8px; }
+.jl-btn.ghost { background: rgba(255, 255, 255, .06); color: var(--jl-t1); }
+.jl-btn:active { transform: scale(0.97); }
+/* sheet bawaan (Profil, Kunci Aplikasi, dll) harus di atas Jelajah & sub-halaman; aman dari gesture bar */
+.sheet-bg { z-index: 1360; }
+#bg2 { z-index: 1370; }
+#lightbox { z-index: 1420; }
+#toast { z-index: 1450; }
+.sheet-box { padding-bottom: calc(max(20px, env(safe-area-inset-bottom)) + 28px); }
+@media (prefers-reduced-motion: reduce) {
+  .jl-bd, .jl-sheet, #jl-sub, .jl-sw, .jl-sw::after, .jl-tile, .jl-row { transition: none !important; }
+  .jl-tile:active, .jl-prof:active, .jl-chip:active, .jl-row:active, .jl-btn:active { transform: none; }
+}
+</style>
 </head>
 <body>
 <div id="device-frame">
@@ -2264,6 +2376,8 @@ window.cwFetch = function (url, opts, ms) {
     bell: '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>',
     pdf: '<path d="M6 3h9l4 4v14H6V3z"/><path d="M15 3v4h4"/><path d="M9 14h6"/><path d="M9 17h4"/>',
     csv: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18"/><path d="M9 10v10"/><path d="M15 10v10"/>',
+    chart: '<path d="M4 20V11M10 20V4M16 20v-6M22 20H2"/>',
+    sliders: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
     json: '<path d="M8 4H6a2 2 0 0 0-2 2v4a2 2 0 0 1-2 2 2 2 0 0 1 2 2v4a2 2 0 0 0 2 2h2"/><path d="M16 4h2a2 2 0 0 1 2 2v4a2 2 0 0 0 2 2 2 2 0 0 0-2 2v4a2 2 0 0 1-2 2h-2"/>',
     tag: '<path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5" fill="currentColor" stroke="none"/>',
     trash: '<polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/>',
@@ -3411,6 +3525,7 @@ window.cwFetch = function (url, opts, ms) {
       bgEl.classList.add('hidden');
     }
     closeSheet2();
+    jlRefresh();
   }
   function openSheet2(html) {
     $('#sheet2').innerHTML = html;
@@ -4337,79 +4452,293 @@ window.cwFetch = function (url, opts, ms) {
       '<div class="chips">' + tabs + '</div>' + (S.wallets.length > 1 ? wChips : '') + body;
   }
 
-  /* ================= VIEW 4: JELAJAH HUB & SUB-VIEWS ================= */
-  function vExploreHub() {
-    var activeDebts = S.debts.filter(function (d) { return !d.settled; });
-    var totPiutang = 0, totHutang = 0;
-    activeDebts.forEach(function (d) {
-      var rem = Math.max(0, d.total - (d.paid || 0));
-      if (d.dir === 'piutang') totPiutang += rem; else totHutang += rem;
-    });
-    var debtSub = activeDebts.length ? (totPiutang > 0 ? 'Piutang ' + rp(totPiutang) : 'Hutang ' + rp(totHutang)) : 'Semua lunas';
-
-    var activeRec = S.recurring.filter(function (r) {
-      return !(r.kind === 'cicilan' && r.tenor > 0 && r.paidCount >= r.tenor);
-    });
-    var recSub = activeRec.length ? activeRec.length + ' aktif · ' + rp(activeRec.reduce(function (a, r) { return a + r.amount; }, 0)) + '/bln' : 'Belum ada cicilan';
-
-    var goalsList = Array.isArray(S.goals) ? S.goals : [];
-    var goalsSaved = goalsList.reduce(function (a, g) { return a + (Number(g.saved) || 0); }, 0);
-    var goalsTarget = goalsList.reduce(function (a, g) { return a + (Number(g.target) || 0); }, 0);
-    var goalSub = goalsList.length
-      ? goalsList.length + ' goal · ' + rpShort(goalsSaved) + (goalsTarget > 0 ? ' / ' + rpShort(goalsTarget) : '')
-      : 'Adventure, barang & custom';
-
-    var oil = motoOilStatus();
-    var motoSub = esc(S.moto.name) + ' · ' + oil.label;
-    var budSub = S.budget.total > 0 ? rp(S.budget.total) + ' / bulan' : 'Belum diatur';
-    var assetListHub = Array.isArray(S.assets) ? S.assets : [];
-    var assetSub = assetListHub.length ? assetListHub.length + ' aset · ' + rpShort(assetListHub.reduce(function (a, x) { return a + (Number(x.value) || 0); }, 0)) : 'Kripto, emas, obligasi & custom';
-    var notesListHub = Array.isArray(S.notes) ? S.notes : [];
-    var notesSub = notesListHub.length ? notesListHub.length + ' catatan tersimpan' : 'Catatan cepat & checklist';
-
-    function tile(icon, title, sub, act, xs) {
-      return '<div class="hub-tile"' + (xs ? ' style="' + xs + '"' : '') + ' onclick="' + act + '"><div class="hub-ic">' + icon + '</div><div><b>' + title + '</b><small>' + sub + '</small></div></div>';
+  /* ================= VIEW 4: SUB-VIEWS JELAJAH ================= */
+  /* ================= JELAJAH: BOTTOM SHEET + SUB-HALAMAN ================= */
+  var APP_VERSION = '1.2.0'; // satu-satunya sumber versi di UI; samakan dengan VERSION_NAME di .github/workflows/build-apk.yml
+  var CW_CHANGELOG = [
+    { d: '2026-12-25', v: APP_VERSION, items: [
+      ['baru', 'Kunci Aplikasi opsional: PIN lokal, sidik jari, atau Face Unlock bila HP mendukung.'],
+      ['baru', 'Jelajah baru berbentuk bottom sheet dengan grid dua kolom, plus halaman Pengaturan, Data & Cadangan, dan Yang Baru.'],
+      ['peningkatan', 'Splash baru dengan logo ChaWallet HD dan animasi halus tanpa flash warna.'],
+      ['peningkatan', 'Rilis APK ditandatangani dengan kunci privat dari GitHub Secrets.'],
+      ['perbaikan', 'Chat Bunglon, header Dompet dan Laporan, tampilan streak, serta daftar transaksi dirapikan.'],
+      ['perbaikan', 'Layar sambutan tidak lagi bocor ke dashboard di belakangnya.']
+    ] },
+    { d: '2026-12-24', v: APP_VERSION, items: [
+      ['baru', 'Grafik tren saldo di Dompet: bisa ditutup, dengan pilihan periode dan cakupan dompet.']
+    ] }
+  ];
+  var JL = { open: false, page: null, about: false, filter: 'all', q: '' };
+  function jlEl(id) { return document.getElementById(id); }
+  function jlDateLong(k) { var p = String(k).split('-'); return Number(p[2]) + ' ' + MS[Number(p[1]) - 1] + ' ' + p[0]; }
+  function jlBackupText() {
+    var t = S.settings && S.settings.lastBackupAt;
+    if (!t) return null;
+    var d = new Date(t);
+    if (isNaN(d.getTime())) return null;
+    return d;
+  }
+  function jlEnsure() {
+    if (jlEl('jl')) return;
+    var box = document.createElement('div');
+    box.innerHTML =
+      '<div id="jl" class="jl-layer jl-hidden" aria-hidden="true"><div class="jl-bd" onclick="A.jlClose()"></div>' +
+        '<div class="jl-sheet" id="jl-sheet" role="dialog" aria-label="Jelajah">' +
+          '<div class="jl-hd" id="jl-hd"><i class="jl-pill"></i><div class="jl-ttl"><b>Jelajah</b><button type="button" class="jl-x" aria-label="Tutup" onclick="A.jlClose()">×</button></div></div>' +
+          '<div class="jl-body" id="jl-body"></div></div></div>' +
+      '<div id="jl-sub" class="jl-layer jl-hidden" aria-hidden="true"></div>' +
+      '<div id="jl-about" class="jl-layer jl-hidden" aria-hidden="true"><div class="jl-bd" onclick="A.jlAboutClose()"></div><div class="jl-sheet jl-half" id="jl-about-sheet"></div></div>';
+    var app = $('#app');
+    while (box.firstChild) app.appendChild(box.firstChild);
+    jlSwipe(jlEl('jl-sheet'), jlEl('jl-body'), function () { A.jlClose(); });
+    jlSwipe(jlEl('jl-about-sheet'), jlEl('jl-about-sheet'), function () { A.jlAboutClose(); });
+  }
+  /* geser ke bawah untuk menutup (hanya saat isi sudah di paling atas) */
+  function jlSwipe(sheet, scroller, onClose) {
+    var y0 = null, dy = 0, t0 = 0;
+    sheet.addEventListener('touchstart', function (e) {
+      if (e.touches.length !== 1) { y0 = null; return; }
+      var inBody = scroller.contains(e.target);
+      if (inBody && scroller.scrollTop > 0) { y0 = null; return; }
+      y0 = e.touches[0].clientY; dy = 0; t0 = Date.now();
+    }, { passive: true });
+    sheet.addEventListener('touchmove', function (e) {
+      if (y0 === null) return;
+      dy = e.touches[0].clientY - y0;
+      if (dy <= 0) { dy = 0; sheet.style.transform = ''; return; }
+      sheet.classList.add('jl-drag');
+      sheet.style.transform = 'translate3d(0,' + dy + 'px,0)';
+    }, { passive: true });
+    function end() {
+      if (y0 === null) return;
+      var v = dy / Math.max(1, Date.now() - t0);
+      y0 = null;
+      sheet.classList.remove('jl-drag');
+      sheet.style.transform = '';
+      if (dy > 110 || (dy > 40 && v > 0.6)) onClose();
+      dy = 0;
     }
-    function it(icon, t, s, act) {
-      return '<div class="item" onclick="' + act + '"><div class="ic">' + icon + '</div><div class="mid"><b>' + t + '</b><small>' + s + '</small></div><span class="mut">›</span></div>';
-    }
-
-    return topHeaderHtml('Jelajah', logoSvg(34)) +
-      '<div class="prof-card" onclick="A.editProfile()">' +
-        '<div class="avatar">' + avatarHtml(S.profile) + '</div>' +
-        '<div class="mid"><b>' + esc(S.profile.name || 'Pengguna') + '</b><small>' + esc(S.profile.role || 'Personal Wallet') + ' · Ketuk ubah profil & avatar</small></div>' +
-        '<span class="mut">›</span>' +
+    sheet.addEventListener('touchend', end, { passive: true });
+    sheet.addEventListener('touchcancel', end, { passive: true });
+  }
+  function jlShow(el) {
+    clearTimeout(el._t);
+    el.classList.remove('jl-hidden'); el.setAttribute('aria-hidden', 'false');
+    void el.offsetWidth;
+    el.classList.add('on');
+  }
+  function jlHideEl(el, instant) {
+    clearTimeout(el._t);
+    el.classList.remove('on'); el.setAttribute('aria-hidden', 'true');
+    if (instant) { el.classList.add('jl-hidden'); return; }
+    el._t = setTimeout(function () { if (!el.classList.contains('on')) el.classList.add('jl-hidden'); }, 240);
+  }
+  function jlTile(ic, t, s, act, badge) {
+    return '<button type="button" class="jl-tile" onclick="' + act + '"><span class="jl-ic">' + svgIcon(ic, 20, '#c6f432') + '</span>' +
+      (badge ? '<span class="jl-badge">' + esc(badge) + '</span>' : '') +
+      '<span class="jt"><b>' + t + '</b><small>' + s + '</small></span></button>';
+  }
+  function jlBodyHtml() {
+    var stk = 0; try { stk = (window.__cwStk && __cwStk.streak) ? Number(__cwStk.streak()) || 0 : 0; } catch (e) {}
+    var lockOn = !!(window.CW_LOCK && CW_LOCK.isOn && CW_LOCK.isOn());
+    var bk = jlBackupText();
+    var debtsAct = S.debts.filter(function (d) { return !d.settled; }).length;
+    var recAct = S.recurring.filter(function (r) { return !(r.kind === 'cicilan' && r.tenor > 0 && r.paidCount >= r.tenor); }).length;
+    var goals = Array.isArray(S.goals) ? S.goals.length : 0;
+    var assets = Array.isArray(S.assets) ? S.assets.length : 0;
+    var notes = Array.isArray(S.notes) ? S.notes.length : 0;
+    var splits = (S.splits || []).length;
+    var subsAct = nfRecList().filter(function (r) { return !r.paused; }).length;
+    var pend = nfPendList().length;
+    var oil = motoOilStatus(), hasMoto = getMotoHealthList().length > 0;
+    var oilSub = !hasMoto ? 'Belum diatur' : oil.label === 'Ganti Oli!' ? 'Ganti oli!' : 'Sisa ' + oil.label;
+    var jj = nfJ();
+    var A_ = 'A.jlSub(';
+    return '<button type="button" class="jl-prof" onclick="A.editProfile()">' +
+        '<span class="jl-av' + (stk > 0 ? ' ring' : '') + '">' + avatarHtml(S.profile) + '</span>' +
+        '<span class="jt"><b>' + esc(S.profile.name || 'Pengguna') + '</b><small>' + (stk > 0 ? 'Offline-first · ' + stk + ' hari streak' : 'Penyimpanan lokal') + '</small></span>' +
+        '<span class="jl-chev">›</span></button>' +
+      '<div class="jl-strip">' +
+        '<button type="button" class="jl-chip" onclick="A.lockSettings()"><span>Kunci Aplikasi</span><b class="' + (lockOn ? 'ok' : '') + '"><i></i>' + (lockOn ? 'Aktif' : 'Nonaktif') + '</b></button>' +
+        '<button type="button" class="jl-chip" onclick="A.jlPage(\'data\')"><span>Cadangan</span><b class="' + (bk ? 'ok' : '') + '">' + (bk ? 'Backup ' + bk.getDate() + ' ' + MS[bk.getMonth()] : 'Belum backup') + '</b></button>' +
       '</div>' +
-      '<div class="sec-lbl">Rencana, Aset & Kendaraan</div>' +
-      '<div class="hub-grid">' +
-        tile(svgIcon('handshake', 20, 'var(--lime)'), 'Hutang & Piutang', debtSub, 'A.openSub(\'debts\')') +
-        tile(svgIcon('repeat', 20, 'var(--lime)'), 'Rutin & Cicilan', recSub, 'A.openSub(\'rec\')') +
-        tile(svgIcon('target', 20, 'var(--lime)'), 'Goal / Tabungan', goalSub, 'A.openSub(\'goals\')') +
-        tile(svgIcon('moto', 20, 'var(--lime)'), 'Kendaraan & Motor', motoSub, 'A.openSub(\'moto\')') +
+      '<div class="jl-lbl">Rencana & Aset</div><div class="jl-grid">' +
+        jlTile('target', 'Target', goals ? goals + ' goal' : 'Belum ada', A_ + '\'goals\')') +
+        jlTile('handshake', 'Hutang & Piutang', debtsAct ? debtsAct + ' aktif' : (S.debts.length ? 'Semua lunas' : 'Belum ada'), A_ + '\'debts\')') +
+        jlTile('coins', 'Patungan', splits ? splits + ' catatan' : 'Belum ada', A_ + '\'split\')') +
+        jlTile('repeat', 'Rutin & Cicilan', recAct ? recAct + ' aktif' : 'Belum ada', A_ + '\'rec\')') +
+        jlTile('gem', 'Aset', assets ? assets + ' aset' : 'Belum ada', A_ + '\'assets\')') +
+        jlTile('moto', 'Oli Motor', esc(oilSub), A_ + '\'moto\')') +
       '</div>' +
-      '<div class="hub-grid" style="margin-top:0">' +
-        tile(svgIcon('gem', 20, 'var(--lime)'), 'Aset', assetSub, 'A.openSub(\'assets\')') +
-        tile(svgIcon('note', 20, 'var(--lime)'), 'Catatan', notesSub, 'A.openSub(\'notes\')') +
+      '<div class="jl-lbl">Alat Keuangan</div><div class="jl-grid">' +
+        jlTile('note', 'Catatan', notes ? notes + ' catatan' : 'Belum ada', A_ + '\'notes\')') +
+        jlTile('calendar', 'Langganan', subsAct ? subsAct + ' aktif' : 'Belum ada', A_ + '\'subs\')') +
+        jlTile('cash', 'Biaya Admin', rp(nfAdminMonth(curYM()).total) + ' bulan ini', A_ + '\'adm\')') +
+        jlTile('clock', 'Pending & Refund', pend ? pend + ' tertunda' : 'Tidak ada', A_ + '\'pend\')') +
+        jlTile('snack', 'Kantong Jajan', (jj.h > 0 || jj.w > 0) ? 'Batas aktif' : 'Belum diatur', 'A.nfJajan()') +
+        jlTile('chart', 'Anggaran', S.budget.total > 0 ? rpShort(S.budget.total) + ' / bulan' : 'Belum diatur', 'A.jlBudget()') +
       '</div>' +
-      '<div class="sec-lbl">Alat Keuangan</div>' +
-      '<div class="hub-grid nf">' +
-        tile(svgIcon('calendar', 20, 'var(--lime)'), 'Langganan', nfRecList().filter(function (r) { return !r.paused; }).length + ' aktif · ' + rp(nfRecList().filter(function (r) { return !r.paused; }).reduce(function (a, r) { return a + r.amount; }, 0)) + '/bln', 'A.openSub(\'subs\')') +
-        tile(svgIcon('coins', 20, 'var(--lime)'), 'Patungan', (S.splits || []).length ? (S.splits || []).length + ' catatan' : 'Bagi tagihan teman', 'A.openSub(\'split\')') +
-        tile(svgIcon('cash', 20, 'var(--lime)'), 'Biaya Admin', rp(nfAdminMonth(curYM()).total) + ' bulan ini', 'A.openSub(\'adm\')') +
-        tile(svgIcon('clock', 20, 'var(--lime)'), 'Pending & Refund', nfPendList().length ? nfPendList().length + ' perlu tindak lanjut' : 'Tidak ada', 'A.openSub(\'pend\')') +
-        '<div class="hub-tile" style="grid-column:1 / -1;flex-direction:row;align-items:center;gap:12px" onclick="A.nfJajan()"><div class="hub-ic">' + svgIcon('snack', 20, 'var(--lime)') + '</div><div style="flex:1;min-width:0"><b>Kantong Jajan</b><small>' + ((nfJ().h > 0 || nfJ().w > 0) ? 'Aktif · batas harian/mingguan' : 'Atur limit jajan harian & mingguan') + '</small></div><span class="mut">›</span></div>' +
+      '<div class="jl-lbl">Aplikasi & Data</div><div class="jl-grid">' +
+        jlTile('sliders', 'Pengaturan', 'Notifikasi & sambutan', 'A.jlPage(\'set\')') +
+        jlTile('lock', 'Kunci Aplikasi', lockOn ? 'Aktif' : 'Nonaktif', 'A.lockSettings()') +
+        jlTile('json', 'Data & Cadangan', 'Ekspor & impor', 'A.jlPage(\'data\')') +
+        jlTile('sparkles', 'Yang Baru', 'Catatan rilis', 'A.jlPage(\'new\')', 'v' + APP_VERSION) +
       '</div>' +
-      '<div class="card tap" style="margin-bottom:14px" onclick="A.go(\'rep\',\'bud\')"><div class="row"><div class="mid"><b>Anggaran bulanan</b><small>' + budSub + '</small></div><span class="mut">›</span></div></div>' +
-      '<div class="sec-lbl">Pengaturan & Data</div>' +
-      '<div class="list">' +
-        it(svgIcon('bell', 19, 'var(--amber)'), 'Pengingat Harian & Splash', (S.settings.reminderOn ? 'Aktif · ' + S.settings.reminderTime : 'Nonaktif') + ' · Ketuk atur', 'A.notifSettings()') +
-        it(svgIcon('lock', 19, 'var(--lime)'), 'Kunci Aplikasi', (window.CW_LOCK ? CW_LOCK.statusText() : 'Nonaktif · PIN, sidik jari & Face Unlock'), 'A.lockSettings()') +
-        it(svgIcon('pdf', 19, 'var(--lime)'), 'Ekspor PDF, CSV & Cadangan JSON', 'PDF laporan, impor/ekspor CSV & backup', 'A.exportHub()') +
-        it(svgIcon('tag', 19, 'var(--lime)'), 'Kelola kategori & subkategori', 'Atur kategori induk & subkategori transaksi', 'A.cats()') +
-        it(svgIcon('sparkles', 19, 'var(--lime)'), 'Muat data contoh', 'Isi ulang simulasi transaksi, cicilan & motor', 'A.reseed()') +
-        it(svgIcon('trash', 19, 'var(--red)'), 'Hapus semua data', 'Reset aplikasi ke kondisi kosong (Rp 0)', 'A.wipe()') +
-        it(svgIcon('info', 19, '#60a5fa'), 'Tentang ChaWallet', 'Logo resmi, versi offline & informasi data', 'A.about()') +
+      '<div class="jl-foot"><span>ChaWallet v' + APP_VERSION + '</span><button type="button" class="jl-link" onclick="A.jlAbout()">Tentang</button></div>';
+  }
+  function jlRefresh() {
+    if (!JL.open) return;
+    var b = jlEl('jl-body'); if (!b) return;
+    var top = b.scrollTop;
+    b.innerHTML = jlBodyHtml();
+    b.scrollTop = top;
+  }
+  function jlOpen() {
+    jlEnsure();
+    JL.open = true;
+    var b = jlEl('jl-body'); b.innerHTML = jlBodyHtml(); b.scrollTop = 0;
+    jlShow(jlEl('jl'));
+    nav();
+  }
+  function jlClose(instant) {
+    if (!JL.open) return;
+    JL.open = false;
+    jlHideEl(jlEl('jl'), instant);
+    nav();
+  }
+  /* ---------- sub-halaman ---------- */
+  function jlHeader(title) {
+    return '<div class="jl-pghd"><button type="button" class="jl-back" aria-label="Kembali" onclick="A.jlPageClose()">←</button><b>' + esc(title) + '</b></div>';
+  }
+  function jlRow(ic, color, t, s, act, cls) {
+    return '<button type="button" class="jl-row' + (cls ? ' ' + cls : '') + '" onclick="' + act + '"><span class="jl-ic">' + svgIcon(ic, 20, color || '#c6f432') + '</span>' +
+      '<span class="jt"><b>' + t + '</b>' + (s ? '<small>' + s + '</small>' : '') + '</span><span class="jl-chev">›</span></button>';
+  }
+  function jlSwitch(t, s, on, act) {
+    return '<div class="jl-row static"><span class="jt"><b>' + t + '</b><small>' + s + '</small></span>' +
+      '<button type="button" class="jl-sw" role="switch" aria-checked="' + (on ? 'true' : 'false') + '" aria-label="' + t + '" onclick="' + act + '"></button></div>';
+  }
+  function jlPageHtml(name) {
+    if (name === 'set') {
+      var lockOn = !!(window.CW_LOCK && CW_LOCK.isOn && CW_LOCK.isOn());
+      return jlHeader('Pengaturan') + '<div class="jl-pgbody">' +
+        '<div class="jl-lbl">Umum</div>' +
+        jlSwitch('Sambutan saat buka app', 'Tampilkan splash ChaWallet sebentar', S.settings.splashAuto !== false, 'A.jlTog(\'splash\')') +
+        jlSwitch('Grafik tren saldo', 'Tampilkan grafik di halaman Dompet', !S.settings.walChartHide, 'A.jlTog(\'wal\')') +
+        '<div class="jl-lbl">Lainnya</div>' +
+        jlRow('bell', '#f5b041', 'Notifikasi & Pengingat', (S.settings.reminderOn ? 'Pengingat aktif · ' + esc(S.settings.reminderTime || '') : 'Atur pengingat harian'), 'A.notifSettings()') +
+        jlRow('lock', '#c6f432', 'Kunci Aplikasi', lockOn ? 'Aktif' : 'Nonaktif', 'A.lockSettings()') +
+        jlRow('tag', '#c6f432', 'Kelola Kategori', 'Kategori induk & subkategori', 'A.cats()') +
+        '<div class="jl-foot"><span>ChaWallet v' + APP_VERSION + '</span></div>' +
+        '<div style="margin-top:10px">' + jlRow('info', '#7db8ff', 'Tentang ChaWallet', 'Versi & info aplikasi', 'A.jlAbout()') + '</div>' +
       '</div>';
+    }
+    if (name === 'data') {
+      var bk = jlBackupText(), nTx = (S.txs || []).length, nW = (S.wallets || []).length;
+      return jlHeader('Data & Cadangan') + '<div class="jl-pgbody">' +
+        '<div class="jl-sum"><b>' + (bk ? 'Backup terakhir ' + bk.getDate() + ' ' + MS[bk.getMonth()] + ' ' + bk.getFullYear() : 'Belum pernah backup') + '</b>' +
+          '<small>' + nTx + ' transaksi · ' + nW + ' dompet tersimpan di HP ini</small></div>' +
+        '<div class="jl-lbl">Ekspor</div>' +
+        jlRow('json', '#7db8ff', 'Ekspor JSON', 'Cadangan lengkap seluruh data', 'A.jlHub(\'ex-json\')') +
+        jlRow('csv', '#38d27a', 'Ekspor CSV', 'Transaksi dalam format CSV', 'A.jlHub(\'ex-csv\')') +
+        jlRow('pdf', '#c6f432', 'Ekspor PDF', 'Laporan bulan ini', 'A.jlHub(\'ex-pdf-month\')') +
+        jlRow('csv', '#c6f432', 'Ekspor Excel', 'Laporan dalam format Excel', 'A.jlHub(\'ex-xlsx\')') +
+        '<div class="jl-lbl">Pulihkan</div>' +
+        jlRow('repeat', '#f5b041', 'Pulihkan Cadangan (Import JSON)', 'Muat kembali file cadangan ChaWallet', 'A.jlHub(\'im-json\')') +
+        jlRow('json', '#9aa59c', 'Semua opsi ekspor & impor', 'CSV, PDF tahunan, bagikan cadangan, dan lainnya', 'A.exportHub()') +
+        '<div class="jl-lbl">Lainnya</div>' +
+        jlRow('sparkles', '#c6f432', 'Muat data contoh', 'Isi ulang dengan simulasi data', 'A.reseed()') +
+        '<div style="margin-top:22px">' + jlRow('trash', '#ff6b6b', 'Reset Data', 'Hapus semua data dan mulai dari Rp 0', 'A.wipe()', 'danger') + '</div>' +
+      '</div>';
+    }
+    return jlHeader('Yang Baru') + '<div class="jl-pgbody"><input class="jl-search" id="jl-q" type="search" placeholder="Cari catatan rilis" autocomplete="off" oninput="A.jlQ(this.value)" value="' + esc(JL.q) + '">' +
+      '<div class="jl-chips" id="jl-fc"></div><div id="jl-cl"></div></div>';
+  }
+  function jlChangelogDraw() {
+    var q = JL.q.trim().toLowerCase();
+    function match(it) { return !q || it[1].toLowerCase().indexOf(q) >= 0 || it[0].indexOf(q) >= 0; }
+    var counts = { all: 0, baru: 0, peningkatan: 0, perbaikan: 0 };
+    CW_CHANGELOG.forEach(function (g) { g.items.forEach(function (it) { if (match(it)) { counts.all++; counts[it[0]]++; } }); });
+    var names = { all: 'Semua', baru: 'Baru', peningkatan: 'Peningkatan', perbaikan: 'Perbaikan' };
+    jlEl('jl-fc').innerHTML = ['all', 'baru', 'peningkatan', 'perbaikan'].map(function (k) {
+      return '<button type="button" class="jl-fc' + (JL.filter === k ? ' on' : '') + '" onclick="A.jlFilter(\'' + k + '\')">' + names[k] + ' ' + counts[k] + '</button>';
+    }).join('');
+    var html = '';
+    CW_CHANGELOG.forEach(function (g, gi) {
+      var items = g.items.filter(function (it) { return match(it) && (JL.filter === 'all' || it[0] === JL.filter); });
+      if (!items.length) return;
+      html += '<div class="jl-cg"><div class="jl-cgh"><b>v' + esc(g.v) + '</b><span>' + jlDateLong(g.d) + '</span>' + (gi === 0 ? '<span class="jl-new">Terbaru</span>' : '') + '</div>' +
+        items.map(function (it) { return '<div class="jl-ci"><span class="jl-tag ' + it[0] + '">' + names[it[0]] + '</span><span>' + esc(it[1]) + '</span></div>'; }).join('') + '</div>';
+    });
+    jlEl('jl-cl').innerHTML = html || '<div class="jl-empty">Tidak ada catatan yang cocok</div>';
+  }
+  function jlPageDraw() {
+    var el = jlEl('jl-sub'); if (!el || !JL.page) return;
+    var old = el.querySelector('.jl-pgbody'), top = old ? old.scrollTop : 0;
+    el.innerHTML = jlPageHtml(JL.page);
+    var nb = el.querySelector('.jl-pgbody'); if (nb) nb.scrollTop = top;
+    if (JL.page === 'new') jlChangelogDraw();
+  }
+  function jlPageOpen(name) {
+    jlEnsure();
+    JL.page = name;
+    if (name === 'new') { JL.q = ''; JL.filter = 'all'; }
+    var el = jlEl('jl-sub');
+    el.innerHTML = jlPageHtml(name);
+    if (name === 'new') jlChangelogDraw();
+    jlShow(el);
+  }
+  function jlPageClose() {
+    if (!JL.page) return;
+    JL.page = null;
+    jlHideEl(jlEl('jl-sub'));
+    jlRefresh();
+  }
+  /* ---------- Tentang ---------- */
+  function jlInfoText() { return 'ChaWallet v' + APP_VERSION + '\nOffline-first · data tersimpan di perangkat'; }
+  function jlAboutOpen() {
+    jlEnsure();
+    JL.about = true;
+    jlEl('jl-about-sheet').innerHTML =
+      '<div class="jl-hd"><i class="jl-pill"></i></div>' +
+      '<div class="jl-ab"><div style="display:flex;justify-content:center">' + logoSvg(52) + '</div>' +
+        '<h2>ChaWallet</h2><div class="ver">Versi ' + APP_VERSION + '</div>' +
+        '<p>Pencatat keuangan pribadi yang berjalan sepenuhnya di HP kamu: dompet, rekening, e-wallet, cicilan, target, dan perawatan motor. Data tersimpan lokal dan bisa dipakai tanpa internet.</p>' +
+        '<div class="ver" style="margin-bottom:6px">Dibuat oleh <a href="https://instagram.com/chagilliano" target="_blank" rel="noopener" style="color:#c6f432;font-weight:700;text-decoration:none">@chagilliano</a></div>' +
+        '<button type="button" class="jl-btn" onclick="A.jlCopyVer()">Salin info versi</button>' +
+        '<button type="button" class="jl-btn ghost" onclick="A.jlAboutClose()">Tutup</button></div>';
+    jlShow(jlEl('jl-about'));
+  }
+  function jlAboutClose() {
+    if (!JL.about) return;
+    JL.about = false;
+    jlHideEl(jlEl('jl-about'));
+  }
+  function jlCopyVer() {
+    var txt = jlInfoText();
+    function fb() {
+      try {
+        var ta = document.createElement('textarea'); ta.value = txt; ta.style.cssText = 'position:fixed;opacity:0;top:0;left:0';
+        document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta); toast('Info versi disalin');
+      } catch (e) { toast('Salin manual saja'); }
+    }
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(txt).then(function () { toast('Info versi disalin'); }, fb); return; }
+    } catch (e) {}
+    fb();
+  }
+  /* ---------- aksi & tombol Back ---------- */
+  function jlSub(name) {
+    jlClose(true);
+    if (JL.page) { JL.page = null; jlHideEl(jlEl('jl-sub'), true); }
+    V._jl = 1; V.sub = name; render(); $('#view').scrollTop = 0;
+  }
+  function jlReturn() { if (V._jl) { V._jl = 0; jlOpen(); } }
+  function jlBackAbout() { if (JL.about) { jlAboutClose(); return true; } return false; }
+  function jlBackRest() {
+    if (JL.page) { jlPageClose(); return true; }
+    if (JL.open) { jlClose(); return true; }
+    return false;
   }
 
   function vDebts() {
@@ -5625,8 +5954,8 @@ window.cwFetch = function (url, opts, ms) {
   /* ================= BOTTOM NAV & RENDER ================= */
   function nav() {
     function b(id, label, icon, cls) {
-      var active = (V.tab === id) || (id === 'more' && V.sub);
-      return '<button class="' + (cls || '') + (active ? ' on' : '') + '" onclick="' + (id === 'add' ? 'A.scan()' : 'A.go(\'' + id + '\')') + '" aria-label="' + (id === 'add' ? 'Scan Struk' : label) + '"><svg viewBox="0 0 24 24">' + ICON[icon] + '</svg>' + (id === 'add' ? '' : (active ? '<span>' + label + '</span>' : '')) + '</button>';
+      var active = id === 'more' ? !!(V.sub || JL.open) : (V.tab === id && !V.sub && !JL.open);
+      return '<button class="' + (cls || '') + (active ? ' on' : '') + '" onclick="' + (id === 'add' ? 'A.scan()' : id === 'more' ? 'A.jl()' : 'A.go(\'' + id + '\')') + '" aria-label="' + (id === 'add' ? 'Scan Struk' : label) + '"><svg viewBox="0 0 24 24">' + ICON[icon] + '</svg>' + (id === 'add' ? '' : (active ? '<span>' + label + '</span>' : '')) + '</button>';
     }
     $('#nav').innerHTML =
       b('home', 'Beranda', 'home') +
@@ -5648,9 +5977,10 @@ window.cwFetch = function (url, opts, ms) {
     else if (V.sub === 'split') v.innerHTML = vSplit();
     else if (V.sub === 'adm') v.innerHTML = vAdmin();
     else if (V.sub === 'pend') v.innerHTML = vPend();
-    else v.innerHTML = V.tab === 'home' ? vHome() : V.tab === 'wallets' ? vWallets() : V.tab === 'rep' ? vRep() : vExploreHub();
+    else v.innerHTML = V.tab === 'home' ? vHome() : V.tab === 'wallets' ? vWallets() : V.tab === 'rep' ? vRep() : vHome();
 
     nav();
+    jlRefresh();
     var pgKey = (V.sub || '') + '|' + V.tab;
     if (pgKey !== render._k) {
       render._k = pgKey;
@@ -7998,18 +8328,7 @@ window.cwFetch = function (url, opts, ms) {
     };
   }
 
-  function openAbout() {
-    openSheet(
-      '<div class="sh-h"><b>Tentang ChaWallet</b><button class="x" onclick="A.close()">✕</button></div>' +
-      '<div class="card" style="display:flex;align-items:center;gap:14px">' +
-        logoSvg(54) +
-        '<div><b>chawallet v5.5</b><small style="margin-top:3px">IndexedDB + backup mingguan, multi-motor, log BBM, pajak/STNK/SIM, grafik aset & dividen, rutin pemasukan, biaya admin TF, filter multi-dompet, catatan, voice input & perbaikan PDF.</small></div>' +
-      '</div>' +
-      '<p class="mut" style="font-size:13.5px;line-height:1.55">Semua data kamu tersimpan langsung di HP ini dan bisa dipakai tanpa internet. Karena tidak ada server, buat cadangan secara berkala lewat menu <b>Ekspor PDF, CSV & JSON</b> supaya data tetap aman saat ganti HP atau aplikasi dihapus.</p>' +
-      '<div class="card" style="display:flex;align-items:center;gap:12px"><div class="ic">' + svgIcon('user', 19, 'var(--lime)') + '</div><div class="mid"><b>Dibuat oleh</b><small>Instagram <a href="https://instagram.com/chagilliano" target="_blank" rel="noopener" style="color:var(--lime);font-weight:700;text-decoration:none">@chagilliano</a></small></div></div>' +
-      '<button type="button" class="btn full" onclick="A.close()">Tutup</button>'
-    );
-  }
+  function openAbout() { jlAboutOpen(); }
 
   /* ================= PUBLIC ACTIONS API ================= */
 
@@ -10098,10 +10417,35 @@ window.cwFetch = function (url, opts, ms) {
       if (sp) sp.classList.add('hide');
     },
     go: function (t, r) {
+      V._jl = 0;
+      if (t === 'more') { V.sub = null; jlOpen(); return; }
+      jlClose(true);
       V.sub = null; V.tab = t;
       if (r) V.rep = r;
       render();
       $('#view').scrollTop = 0;
+    },
+    jl: jlOpen,
+    jlClose: function () { jlClose(); },
+    jlSub: jlSub,
+    jlPage: jlPageOpen,
+    jlPageClose: jlPageClose,
+    jlAbout: jlAboutOpen,
+    jlAboutClose: jlAboutClose,
+    jlCopyVer: jlCopyVer,
+    jlBudget: function () { jlClose(true); A.go('rep', 'bud'); },
+    jlTog: function (k) {
+      if (k === 'splash') S.settings.splashAuto = (S.settings.splashAuto === false);
+      else if (k === 'wal') S.settings.walChartHide = !S.settings.walChartHide;
+      save(); render(); jlPageDraw();
+    },
+    jlQ: function (v) { JL.q = String(v || ''); jlChangelogDraw(); },
+    jlFilter: function (k) { JL.filter = k; jlChangelogDraw(); },
+    jlHub: function (id) {
+      openExportHub();
+      var el = $('#' + id);
+      if (el) el.click();
+      if (!/^im-/.test(id) && $('#' + id)) closeSheet();
     },
     openSub: function (subName) {
       V.sub = subName;
@@ -10112,6 +10456,7 @@ window.cwFetch = function (url, opts, ms) {
       V.sub = null;
       render();
       $('#view').scrollTop = 0;
+      jlReturn();
     },
     dismissRem: function () { V.dismissedRem = true; render(); },
     dismissBackup: function () { S.settings.backupSnoozeUntil = Date.now() + 86400000; save(); render(); toast('Diingatkan lagi besok'); },
@@ -10326,10 +10671,12 @@ window.cwFetch = function (url, opts, ms) {
     var sp = $('#splash');
     if (sp && !sp.classList.contains('hide')) { A.closeSplash(); return true; }
     if (!$('#lightbox').classList.contains('hidden')) { A.closeLightbox(); return true; }
+    if (jlBackAbout()) return true;
     if (window.cwAI && window.cwAI.handleBack()) return true;
     if (sh2Open) { closeSheet2(); return true; }
     if (shOpen) { closeSheet(); return true; }
-    if (V.sub) { V.sub = null; render(); $('#view').scrollTop = 0; return true; }
+    if (jlBackRest()) return true;
+    if (V.sub) { V.sub = null; render(); $('#view').scrollTop = 0; jlReturn(); return true; }
     if (V.tab !== 'home') { V.tab = 'home'; render(); $('#view').scrollTop = 0; return true; }
     return false;
   }

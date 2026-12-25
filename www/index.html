@@ -1191,6 +1191,40 @@
   #cw-push-banner.on { transform: translateY(0); }
   #cw-push-banner b { color: var(--lime); font-size: 13.5px; }
 </style>
+<style id="cw-applock-css">
+  html.cwl-pre body > *:not(#cw-lock):not(script):not(style) { visibility: hidden !important; }
+  #cw-lock { position: fixed; inset: 0; z-index: 2147483000; background: #0d0d0d; color: #f2f2f2; display: none; flex-direction: column; align-items: center; justify-content: center; padding: calc(24px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom)); text-align: center; overflow-y: auto; -webkit-user-select: none; user-select: none; }
+  #cw-lock.on { display: flex; }
+  #cw-lock .cwl-box { width: 100%; max-width: 340px; margin: auto; }
+  #cw-lock .cwl-logo { font-size: 26px; font-weight: 800; letter-spacing: -.5px; }
+  #cw-lock .cwl-logo b { color: var(--lime, #c6f432); }
+  #cw-lock h2 { font-size: 18px; margin: 14px 0 4px; }
+  #cw-lock p, #cw-lock small { color: #9a9a9a; font-size: 13px; line-height: 1.5; margin: 0; }
+  #cw-lock .cwl-dots { display: flex; justify-content: center; gap: 14px; margin: 22px 0 10px; min-height: 16px; }
+  #cw-lock .cwl-dots i { width: 14px; height: 14px; border-radius: 50%; border: 2px solid #555; transition: background .12s, border-color .12s; }
+  #cw-lock .cwl-dots i.f { background: var(--lime, #c6f432); border-color: var(--lime, #c6f432); }
+  #cw-lock .cwl-dots.bad { animation: cwlShake .35s; }
+  @keyframes cwlShake { 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
+  #cw-lock .cwl-msg { min-height: 20px; color: #ff6b6b; font-size: 13px; margin-bottom: 8px; }
+  #cw-lock .cwl-pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 8px auto 14px; max-width: 280px; }
+  #cw-lock .cwl-pad button { width: 100%; max-width: 76px; aspect-ratio: 1; height: auto; justify-self: center; border-radius: 50%; border: 0; background: #1b1b1b; color: #f2f2f2; font-size: 24px; font-weight: 700; touch-action: manipulation; }
+  #cw-lock .cwl-pad button:active { background: #2a2a2a; }
+  #cw-lock .cwl-pad button.ghost { background: transparent; font-size: 15px; color: var(--lime, #c6f432); }
+  #cw-lock .cwl-link { background: none; border: 0; color: var(--lime, #c6f432); font-size: 14px; font-weight: 600; padding: 10px; }
+  #cw-lock input, .cwl-in { width: 100%; box-sizing: border-box; background: #161616; border: 1px solid #2c2c2c; border-radius: 14px; color: #f2f2f2; font-size: 18px; padding: 14px; text-align: center; letter-spacing: 4px; outline: none; -webkit-user-select: text; user-select: text; }
+  #cw-lock .cwl-btn, .cwl-btn { display: block; width: 100%; box-sizing: border-box; margin-top: 12px; padding: 14px; border-radius: 14px; border: 0; background: var(--lime, #c6f432); color: #10140a; font-weight: 800; font-size: 15px; }
+  #cw-lock .cwl-btn.ghost, .cwl-btn.ghost { background: #1b1b1b; color: #f2f2f2; }
+  #cw-lock .cwl-btn.danger, .cwl-btn.danger { background: #3a1616; color: #ff8a8a; }
+  #cw-lock .cwl-code, .cwl-code { font: 800 20px/1.3 ui-monospace, monospace; letter-spacing: 2px; background: #161616; border: 1px dashed var(--lime, #c6f432); border-radius: 14px; padding: 16px 10px; margin: 12px 0; color: var(--lime, #c6f432); word-break: break-all; -webkit-user-select: text; user-select: text; }
+  .cwl-in { letter-spacing: 6px; }
+  .cwl-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line, #2c2c2c); }
+  .cwl-row small { display: block; margin-top: 2px; }
+  .cwl-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .cwl-chip { padding: 8px 14px; border-radius: 99px; border: 1px solid var(--line, #2c2c2c); background: transparent; color: inherit; font-size: 13px; font-weight: 600; }
+  .cwl-chip.on { background: var(--lime, #c6f432); color: #10140a; border-color: var(--lime, #c6f432); }
+  .cwl-err { color: #ff6b6b; font-size: 13px; min-height: 18px; margin-top: 8px; }
+</style>
+<script>try{var __l=JSON.parse(localStorage.getItem('cw_lock_v1')||'null');if(__l&&__l.on)document.documentElement.className+=' cwl-pre'}catch(e){}</script>
 </head>
 <body>
 <div id="device-frame">
@@ -2214,6 +2248,7 @@ window.cwFetch = function (url, opts, ms) {
     cash: '<rect x="2" y="6" width="20" height="12" rx="2.5"/><circle cx="12" cy="12" r="2.5"/><path d="M6 9h.01M18 15h.01" stroke-linecap="round"/>',
     clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>',
     gift: '<rect x="3" y="9" width="18" height="12" rx="2"/><path d="M3 13h18"/><path d="M12 9v12"/><path d="M12 9c-1.5-2-4-2.5-4.5-1S9.5 9 12 9zm0 0c1.5-2 4-2.5 4.5-1S14.5 9 12 9z"/>',
+    lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/><circle cx="12" cy="16" r="1"/>',
     note: '<path d="M5 4h14a1 1 0 0 1 1 1v10l-5 5H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z"/><path d="M15 20v-4a1 1 0 0 1 1-1h4"/><path d="M8 9h8"/><path d="M8 13h4"/>',
     sparkles: '<path d="M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8L12 3z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z"/>',
     coin: '<circle cx="12" cy="12" r="8"/><path d="M12 8v8"/><path d="M10 10h3a1.5 1.5 0 0 1 0 3h-2a1.5 1.5 0 0 0 0 3h3"/>',
@@ -4380,6 +4415,7 @@ window.cwFetch = function (url, opts, ms) {
       '<div class="sec-lbl">Pengaturan & Data</div>' +
       '<div class="list">' +
         it(svgIcon('bell', 19, 'var(--amber)'), 'Pengingat Harian & Splash', (S.settings.reminderOn ? 'Aktif · ' + S.settings.reminderTime : 'Nonaktif') + ' · Ketuk atur', 'A.notifSettings()') +
+        it(svgIcon('lock', 19, 'var(--lime)'), 'Kunci Aplikasi', (window.CW_LOCK ? CW_LOCK.statusText() : 'Nonaktif · PIN & sidik jari'), 'A.lockSettings()') +
         it(svgIcon('pdf', 19, 'var(--lime)'), 'Ekspor PDF, CSV & Cadangan JSON', 'PDF laporan, impor/ekspor CSV & backup', 'A.exportHub()') +
         it(svgIcon('tag', 19, 'var(--lime)'), 'Kelola kategori & subkategori', 'Atur kategori induk & subkategori transaksi', 'A.cats()') +
         it(svgIcon('sparkles', 19, 'var(--lime)'), 'Muat data contoh', 'Isi ulang simulasi transaksi, cicilan & motor', 'A.reseed()') +
@@ -10269,12 +10305,15 @@ window.cwFetch = function (url, opts, ms) {
         save(); render(); toast('Data contoh dimuat');
       });
     },
+    wipeNow: function () {
+      S = fresh();
+      V.wsel = S.wallets[0] ? S.wallets[0].id : null;
+      V.sub = null;
+      save(); render();
+    },
     wipe: function () {
       askConfirm('Hapus semua data', 'Kosongkan semua saldo dompet, transaksi, cicilan, goal & riwayat servis?', function () {
-        S = fresh();
-        V.wsel = S.wallets[0] ? S.wallets[0].id : null;
-        V.sub = null;
-        save(); render(); toast('Semua data dihapus');
+        window.A.wipeNow(); toast('Semua data dihapus');
       });
     },
     close: closeSheet
@@ -10295,6 +10334,7 @@ window.cwFetch = function (url, opts, ms) {
     try { history.pushState({ cw: 1 }, ''); } catch (e) {}
   }
   function handleBack() {
+    if (window.CW_LOCK && CW_LOCK.isLocked()) { CW_LOCK.onBack(); return true; }
     var sp = $('#splash');
     if (sp && !sp.classList.contains('hide')) { A.closeSplash(); return true; }
     if (!$('#lightbox').classList.contains('hidden')) { A.closeLightbox(); return true; }
@@ -14874,5 +14914,363 @@ window.cwFetch = function (url, opts, ms) {
   /* Streak: tombol Bagikan menempel di dasar sheet, tanpa celah di bawahnya */
   .sk-share { bottom: calc(-22px - env(safe-area-inset-bottom)) !important; margin-bottom: calc(-22px - env(safe-area-inset-bottom)); padding: 14px 0 calc(26px + env(safe-area-inset-bottom)) !important; background: linear-gradient(rgba(22,22,22,0), #161616 32%) !important; z-index: 2; }
 </style>
+<script id="cw-applock">
+/* ===== Kunci Aplikasi (opsional): PIN lokal + biometrik bawaan HP ===== */
+(function () {
+  'use strict';
+  var W = window, D = document;
+  var KEY = 'cw_lock_v1', ITER = 100000, MAXFAIL = 5;
+  var GRACES = [[0, 'Langsung'], [30, '30 detik'], [60, '1 menit'], [300, '5 menit'], [900, '15 menit']];
+  var st = null, locked = false, hiddenAt = 0, authBusy = false, buf = '', view = 'pin', tick = 0;
+
+  /* ---------- penyimpanan (hanya hash, tidak ada PIN polos) ---------- */
+  function load() {
+    try { var o = JSON.parse(localStorage.getItem(KEY) || 'null'); return (o && o.on && o.hash && o.salt) ? o : null; } catch (e) { return null; }
+  }
+  function save() { try { if (st) localStorage.setItem(KEY, JSON.stringify(st)); else localStorage.removeItem(KEY); } catch (e) {} }
+  function isOn() { return !!st; }
+
+  /* ---------- kripto ---------- */
+  function canHash() { return !!(W.crypto && W.crypto.subtle && W.crypto.getRandomValues && W.TextEncoder); }
+  function b64e(buf) { var a = new Uint8Array(buf), s = ''; for (var i = 0; i < a.length; i++) s += String.fromCharCode(a[i]); return btoa(s); }
+  function b64d(s) { var b = atob(s), a = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a; }
+  function rnd(n) { var a = new Uint8Array(n); W.crypto.getRandomValues(a); return a; }
+  function kdf(secret, saltB64, iter) {
+    return W.crypto.subtle.importKey('raw', new TextEncoder().encode(secret), 'PBKDF2', false, ['deriveBits']).then(function (k) {
+      return W.crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: b64d(saltB64), iterations: iter }, k, 256);
+    }).then(b64e);
+  }
+  function same(a, b) { if (a.length !== b.length) return false; var r = 0; for (var i = 0; i < a.length; i++) r |= a.charCodeAt(i) ^ b.charCodeAt(i); return r === 0; }
+  var CODE_ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  function newCode() { var a = rnd(16), s = ''; for (var i = 0; i < 16; i++) { s += CODE_ALPHA[a[i] & 31]; if (i % 4 === 3 && i < 15) s += '-'; } return s; }
+  function normCode(c) { return String(c || '').toUpperCase().replace(/[^A-Z2-9]/g, ''); }
+  function weakPin(p) {
+    if (/^(\d)\1+$/.test(p)) return true;
+    var up = true, dn = true;
+    for (var i = 1; i < p.length; i++) { var d = p.charCodeAt(i) - p.charCodeAt(i - 1); if (d !== 1) up = false; if (d !== -1) dn = false; }
+    return up || dn;
+  }
+
+  /* ---------- batas percobaan ---------- */
+  function waitMs() { return st && st.until > Date.now() ? st.until - Date.now() : 0; }
+  function fail() {
+    st.fails = (st.fails || 0) + 1;
+    if (st.fails >= MAXFAIL) st.until = Date.now() + Math.min(900, 30 * Math.pow(2, st.fails - MAXFAIL)) * 1000;
+    save();
+  }
+  function okAuth() { st.fails = 0; st.until = 0; save(); }
+  function secs(ms) { return Math.ceil(ms / 1000); }
+  function verifyPin(pin) { return kdf(pin, st.salt, st.iter || ITER).then(function (h) { return same(h, st.hash); }); }
+  function verifyCode(code) { return kdf(normCode(code), st.rsalt, st.iter || ITER).then(function (h) { return same(h, st.rhash); }); }
+
+  /* ---------- buat / ganti PIN, kode pemulihan ---------- */
+  function setCredentials(pin) {
+    var code = newCode(), s = b64e(rnd(16)), rs = b64e(rnd(16));
+    return Promise.all([kdf(pin, s, ITER), kdf(normCode(code), rs, ITER)]).then(function (r) {
+      st = { v: 1, on: true, salt: s, hash: r[0], rsalt: rs, rhash: r[1], iter: ITER, len: pin.length,
+        bio: st ? !!st.bio : false, grace: st ? st.grace : 60, fails: 0, until: 0 };
+      save();
+      return code;
+    });
+  }
+  function newRecovery() {
+    var code = newCode(), rs = b64e(rnd(16));
+    return kdf(normCode(code), rs, st.iter || ITER).then(function (h) { st.rsalt = rs; st.rhash = h; save(); return code; });
+  }
+
+  /* ---------- biometrik native (Android BiometricPrompt) ---------- */
+  function bioPlug() { try { return W.Capacitor && W.Capacitor.Plugins && W.Capacitor.Plugins.BiometricAuthNative || null; } catch (e) { return null; } }
+  function bioCheck() {
+    var p = bioPlug();
+    if (!p) return Promise.resolve({ ok: false, why: 'Hanya tersedia di aplikasi Android.' });
+    return p.checkBiometry().then(function (r) {
+      if (r && r.strongBiometryIsAvailable) return { ok: true, type: r.biometryType };
+      var why = (r && (r.strongReason || r.reason)) || '';
+      return { ok: false, why: why ? 'Biometrik belum siap: ' + why : 'Belum ada sidik jari/biometrik kuat yang terdaftar di HP.' };
+    }, function () { return { ok: false, why: 'Biometrik tidak bisa diperiksa.' }; });
+  }
+  function bioAuth() {
+    var p = bioPlug();
+    if (!p) return Promise.resolve({ ok: false, code: 'none' });
+    authBusy = true;
+    return p.internalAuthenticate({ reason: 'Buka ChaWallet', cancelTitle: 'Pakai PIN', allowDeviceCredential: false,
+      androidTitle: 'ChaWallet', androidSubtitle: 'Buka kunci aplikasi', androidConfirmationRequired: false,
+      androidBiometryStrength: 1, androidMaxAttempts: 3 }).then(function () { return { ok: true }; },
+      function (e) { return { ok: false, code: (e && e.code) || 'error' }; }).then(function (r) {
+      setTimeout(function () { authBusy = false; }, 600);
+      return r;
+    });
+  }
+
+  /* ---------- util UI ---------- */
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function toast(m) { try { W.__cw.toast(m); } catch (e) {} }
+  function digitsOnly(el) { el.addEventListener('input', function () { var v = el.value.replace(/\D/g, '').slice(0, 8); if (v !== el.value) el.value = v; }); }
+  function copyText(t) {
+    try { if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(t).then(function () { toast('Kode disalin'); }, function () { toast('Salin manual saja'); }); return; } } catch (e) {}
+    toast('Salin manual saja');
+  }
+
+  /* ---------- alur buat PIN (dipakai di sheet & layar kunci) ---------- */
+  function setupFlow(el, o) {
+    var first = '';
+    function stepPin() {
+      el.innerHTML = '<h2 style="margin:0 0 6px">' + esc(o.title || 'Buat PIN') + '</h2><p>Pilih PIN 4 sampai 8 angka. Jangan pakai tanggal lahir atau angka berurutan.</p>' +
+        '<input class="cwl-in" id="cwl-i1" type="password" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="PIN baru" style="margin-top:14px">' +
+        '<div class="cwl-err" id="cwl-e"></div><button class="cwl-btn" id="cwl-ok">Lanjut</button>' + (o.onCancel ? '<button class="cwl-btn ghost" id="cwl-cx">Batal</button>' : '');
+      var i = el.querySelector('#cwl-i1'); digitsOnly(i); setTimeout(function () { try { i.focus(); } catch (e) {} }, 100);
+      el.querySelector('#cwl-ok').onclick = function () {
+        var v = i.value, e = el.querySelector('#cwl-e');
+        if (v.length < 4) { e.textContent = 'Minimal 4 angka.'; return; }
+        if (weakPin(v)) { e.textContent = 'PIN terlalu mudah ditebak. Pakai angka lain.'; return; }
+        first = v; stepConfirm();
+      };
+      var cx = el.querySelector('#cwl-cx'); if (cx) cx.onclick = o.onCancel;
+    }
+    function stepConfirm() {
+      el.innerHTML = '<h2 style="margin:0 0 6px">Ulangi PIN</h2><p>Masukkan PIN yang sama sekali lagi.</p>' +
+        '<input class="cwl-in" id="cwl-i2" type="password" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="Ulangi PIN" style="margin-top:14px">' +
+        '<div class="cwl-err" id="cwl-e"></div><button class="cwl-btn" id="cwl-ok">Simpan PIN</button><button class="cwl-btn ghost" id="cwl-bk">Kembali</button>';
+      var i = el.querySelector('#cwl-i2'); digitsOnly(i); setTimeout(function () { try { i.focus(); } catch (e) {} }, 100);
+      el.querySelector('#cwl-bk').onclick = stepPin;
+      el.querySelector('#cwl-ok').onclick = function () {
+        var e = el.querySelector('#cwl-e'), b = el.querySelector('#cwl-ok');
+        if (i.value !== first) { e.textContent = 'PIN tidak sama. Coba lagi.'; return; }
+        b.disabled = true; b.textContent = 'Menyimpan…';
+        setCredentials(first).then(stepCode, function () { e.textContent = 'Gagal menyimpan PIN.'; b.disabled = false; b.textContent = 'Simpan PIN'; });
+      };
+    }
+    function stepCode(code) { showCode(el, code, o.onDone); }
+    stepPin();
+  }
+  function showCode(el, code, done) {
+    el.innerHTML = '<h2 style="margin:0 0 6px">Simpan kode pemulihan</h2><p>Kalau lupa PIN, kode ini satu-satunya cara membuka kunci tanpa menghapus data. Catat di tempat aman di luar HP. Kode hanya ditampilkan sekali.</p>' +
+      '<div class="cwl-code">' + esc(code) + '</div>' +
+      '<button class="cwl-btn ghost" id="cwl-cp">Salin kode</button>' +
+      '<label style="display:flex;gap:10px;align-items:center;margin-top:14px;text-align:left;font-size:13.5px"><input type="checkbox" id="cwl-ck" style="width:20px;height:20px;flex:none"> Saya sudah menyimpan kode ini</label>' +
+      '<button class="cwl-btn" id="cwl-fin" disabled style="opacity:.5">Selesai</button>';
+    el.querySelector('#cwl-cp').onclick = function () { copyText(code); };
+    var ck = el.querySelector('#cwl-ck'), fin = el.querySelector('#cwl-fin');
+    ck.onchange = function () { fin.disabled = !ck.checked; fin.style.opacity = ck.checked ? 1 : .5; };
+    fin.onclick = function () { if (done) done(); };
+  }
+
+  /* ---------- layar kunci ---------- */
+  var ov = null, box = null;
+  function ensureOv() {
+    if (ov) return;
+    ov = D.createElement('div'); ov.id = 'cw-lock';
+    ov.innerHTML = '<div class="cwl-box" id="cwl-box"></div>';
+    D.body.appendChild(ov); box = ov.querySelector('#cwl-box');
+    ov.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  }
+  function showOv() { ensureOv(); ov.classList.add('on'); D.documentElement.classList.remove('cwl-pre'); }
+  function hideOv() { if (ov) ov.classList.remove('on'); D.documentElement.classList.remove('cwl-pre'); }
+  function logo() { return '<div class="cwl-logo">Cha<b>Wallet</b></div>'; }
+
+  function viewCover() { ensureOv(); box.innerHTML = logo(); }
+  function dotsHtml() { var s = ''; for (var i = 0; i < (st ? st.len : 4); i++) s += '<i class="' + (i < buf.length ? 'f' : '') + '"></i>'; return s; }
+  function viewPin() {
+    view = 'pin'; buf = ''; clearInterval(tick);
+    var bioBtn = st.bio ? '<button class="ghost" data-k="bio" aria-label="Pakai biometrik">Bio</button>' : '<button class="ghost" disabled></button>';
+    box.innerHTML = logo() + '<h2>Aplikasi terkunci</h2><p>Masukkan PIN untuk membuka</p>' +
+      '<div class="cwl-dots" id="cwl-d">' + dotsHtml() + '</div><div class="cwl-msg" id="cwl-m"></div>' +
+      '<div class="cwl-pad">' + [1, 2, 3, 4, 5, 6, 7, 8, 9].map(function (n) { return '<button data-k="' + n + '">' + n + '</button>'; }).join('') +
+      bioBtn + '<button data-k="0">0</button><button data-k="del" aria-label="Hapus">⌫</button></div>' +
+      '<button class="cwl-link" id="cwl-fg">Lupa PIN?</button>';
+    box.querySelector('.cwl-pad').onclick = function (e) {
+      var b = e.target.closest('button[data-k]'); if (!b) return; var k = b.getAttribute('data-k');
+      if (k === 'bio') return tryBio();
+      if (k === 'del') buf = buf.slice(0, -1); else if (buf.length < st.len) buf += k;
+      refreshDots(); if (buf.length === st.len) submitPin();
+    };
+    box.querySelector('#cwl-fg').onclick = viewForgot;
+    refreshWait();
+  }
+  function refreshDots() { var d = box.querySelector('#cwl-d'); if (d) d.innerHTML = dotsHtml(); }
+  function setMsg(t) { var m = box.querySelector('#cwl-m'); if (m) m.textContent = t || ''; }
+  function refreshWait() {
+    clearInterval(tick);
+    var w = waitMs(); if (!w) return;
+    function upd() { var r = waitMs(); if (!r) { clearInterval(tick); setMsg(''); return; } setMsg('Terlalu banyak percobaan. Coba lagi dalam ' + secs(r) + ' detik.'); }
+    upd(); tick = setInterval(upd, 1000);
+  }
+  function submitPin() {
+    var pin = buf; buf = '';
+    if (waitMs()) { refreshDots(); refreshWait(); return; }
+    verifyPin(pin).then(function (ok) {
+      if (ok) { okAuth(); unlock(); return; }
+      fail(); var d = box.querySelector('#cwl-d'); refreshDots();
+      if (d) { d.classList.remove('bad'); void d.offsetWidth; d.classList.add('bad'); }
+      if (waitMs()) refreshWait(); else setMsg('PIN salah. Sisa percobaan: ' + Math.max(0, MAXFAIL - st.fails));
+      try { navigator.vibrate && navigator.vibrate(60); } catch (e) {}
+    });
+  }
+  function tryBio() {
+    if (!st || !st.bio || authBusy) return;
+    bioAuth().then(function (r) {
+      if (r.ok) { okAuth(); unlock(); return; }
+      if (r.code === 'biometryLockout') setMsg('Biometrik terkunci sementara. Pakai PIN.');
+      else if (r.code === 'biometryNotEnrolled' || r.code === 'biometryNotAvailable') setMsg('Biometrik tidak tersedia. Pakai PIN.');
+    });
+  }
+  function viewForgot() {
+    view = 'forgot'; clearInterval(tick);
+    box.innerHTML = logo() + '<h2>Lupa PIN?</h2><p>Pilih cara memulihkan akses.</p>' +
+      '<button class="cwl-btn" id="cwl-rc">Pakai kode pemulihan</button>' +
+      '<button class="cwl-btn danger" id="cwl-wp">Hapus semua data & buka kunci</button>' +
+      '<button class="cwl-btn ghost" id="cwl-bk">Kembali</button>';
+    box.querySelector('#cwl-rc').onclick = viewRecovery;
+    box.querySelector('#cwl-wp').onclick = viewWipe;
+    box.querySelector('#cwl-bk').onclick = viewPin;
+  }
+  function viewRecovery() {
+    view = 'recovery';
+    box.innerHTML = logo() + '<h2>Kode pemulihan</h2><p>Masukkan 16 karakter kode yang kamu simpan saat mengaktifkan kunci.</p>' +
+      '<input id="cwl-rcin" autocomplete="off" autocapitalize="characters" maxlength="19" placeholder="XXXX-XXXX-XXXX-XXXX" style="margin-top:14px;font-size:16px;letter-spacing:2px">' +
+      '<div class="cwl-err" id="cwl-e"></div><button class="cwl-btn" id="cwl-ok">Verifikasi</button><button class="cwl-btn ghost" id="cwl-bk">Kembali</button>';
+    box.querySelector('#cwl-bk').onclick = viewForgot;
+    box.querySelector('#cwl-ok').onclick = function () {
+      var e = box.querySelector('#cwl-e'), v = box.querySelector('#cwl-rcin').value;
+      if (waitMs()) { e.textContent = 'Terlalu banyak percobaan. Tunggu ' + secs(waitMs()) + ' detik.'; return; }
+      if (normCode(v).length !== 16) { e.textContent = 'Kode harus 16 karakter.'; return; }
+      verifyCode(v).then(function (ok) {
+        if (!ok) { fail(); e.textContent = waitMs() ? 'Terlalu banyak percobaan. Tunggu ' + secs(waitMs()) + ' detik.' : 'Kode salah.'; return; }
+        okAuth();
+        setupFlow(box, { title: 'Buat PIN baru', onDone: unlock });
+      });
+    };
+  }
+  function viewWipe() {
+    view = 'wipe';
+    box.innerHTML = logo() + '<h2 style="color:#ff8a8a">Hapus semua data?</h2><p>Semua dompet, transaksi, cicilan, goal, dan data lain di HP ini akan dihapus permanen, lalu kunci dimatikan. Tidak bisa dibatalkan. Kalau punya file backup JSON, kamu bisa memulihkannya setelah ini.</p>' +
+      '<input id="cwl-wp" autocomplete="off" autocapitalize="characters" placeholder="Ketik HAPUS" style="margin-top:14px">' +
+      '<div class="cwl-err" id="cwl-e"></div><button class="cwl-btn danger" id="cwl-ok">Hapus & buka kunci</button><button class="cwl-btn ghost" id="cwl-bk">Batal</button>';
+    box.querySelector('#cwl-bk').onclick = viewForgot;
+    box.querySelector('#cwl-ok').onclick = function () {
+      if (box.querySelector('#cwl-wp').value.trim().toUpperCase() !== 'HAPUS') { box.querySelector('#cwl-e').textContent = 'Ketik HAPUS (huruf besar) untuk melanjutkan.'; return; }
+      try { W.A.wipeNow(); } catch (e) { box.querySelector('#cwl-e').textContent = 'Gagal menghapus data.'; return; }
+      st = null; save(); unlock(); toast('Semua data dihapus. Kunci dimatikan.');
+    };
+  }
+
+  function lockNow() {
+    if (!st) return;
+    locked = true; hiddenAt = 0; showOv(); viewPin();
+    if (st.bio && !waitMs()) setTimeout(function () { if (locked && view === 'pin') tryBio(); }, 350);
+  }
+  function unlock() { locked = false; hiddenAt = 0; buf = ''; clearInterval(tick); hideOv(); }
+
+  /* ---------- latar belakang: masa tenggang ---------- */
+  function onHide() {
+    if (!st || authBusy || hiddenAt) return;
+    hiddenAt = Date.now();
+    if (!locked) { showOv(); viewCover(); }   // tutup isi layar di daftar aplikasi terbaru
+  }
+  function onShow() {
+    if (!st || !hiddenAt) return;
+    var away = Date.now() - hiddenAt; hiddenAt = 0;
+    if (locked) return;
+    if (away >= (st.grace || 0) * 1000) lockNow(); else hideOv();
+  }
+  D.addEventListener('visibilitychange', function () { if (D.hidden) onHide(); else onShow(); });
+  function hookApp() {
+    try {
+      var A = W.Capacitor && W.Capacitor.Plugins && W.Capacitor.Plugins.App;
+      if (A && A.addListener) { A.addListener('appStateChange', function (s) { if (s && s.isActive) onShow(); else onHide(); }); return true; }
+    } catch (e) {}
+    return false;
+  }
+
+  /* ---------- pengaturan (sheet) ---------- */
+  function sheetEl() { return D.getElementById('cwl-s'); }
+  function open(html) { W.__cw.openSheet('<div id="cwl-s">' + html + '</div>'); return sheetEl(); }
+  function head(t) { return '<div class="sh-h"><b>' + esc(t) + '</b><button class="x" onclick="A.close()">✕</button></div>'; }
+  function openSettings() {
+    if (!canHash()) { toast('WebView ini tidak mendukung enkripsi untuk kunci aplikasi'); return; }
+    st ? sheetOn() : sheetOff();
+  }
+  function sheetOff() {
+    var el = open(head('Kunci Aplikasi') + '<p class="mut" style="font-size:13.5px;line-height:1.55">Kunci opsional dengan PIN 4–8 angka dan, kalau HP mendukung, sidik jari. Data tetap tersimpan di HP dan bisa dipakai tanpa internet. Kunci ini menutup akses ke aplikasi, tapi tidak mengenkripsi isi data.</p>' +
+      '<button class="cwl-btn" id="cwl-go">Aktifkan Kunci Aplikasi</button>');
+    el.querySelector('#cwl-go').onclick = function () {
+      setupFlow(el, { title: 'Buat PIN', onCancel: sheetOff, onDone: function () { W.__cw.closeSheet(); toast('Kunci Aplikasi aktif'); try { W.__cw.render(); } catch (e) {} } });
+    };
+  }
+  function askPin(el, label, cb, back) {
+    el.innerHTML = head('Konfirmasi PIN') + '<p class="mut" style="font-size:13.5px">' + esc(label) + '</p>' +
+      '<input class="cwl-in" id="cwl-cur" type="password" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="PIN saat ini" style="margin-top:12px">' +
+      '<div class="cwl-err" id="cwl-e"></div><button class="cwl-btn" id="cwl-ok">Lanjut</button><button class="cwl-btn ghost" id="cwl-bk">Batal</button>';
+    var i = el.querySelector('#cwl-cur'); digitsOnly(i); setTimeout(function () { try { i.focus(); } catch (e) {} }, 100);
+    el.querySelector('#cwl-bk').onclick = back;
+    el.querySelector('#cwl-ok').onclick = function () {
+      var e = el.querySelector('#cwl-e');
+      if (waitMs()) { e.textContent = 'Terlalu banyak percobaan. Tunggu ' + secs(waitMs()) + ' detik.'; return; }
+      verifyPin(i.value).then(function (ok) {
+        if (!ok) { fail(); e.textContent = waitMs() ? 'Terlalu banyak percobaan. Tunggu ' + secs(waitMs()) + ' detik.' : 'PIN salah.'; return; }
+        okAuth(); cb();
+      });
+    };
+  }
+  function sheetOn() {
+    var chips = GRACES.map(function (g) { return '<button class="cwl-chip' + (st.grace === g[0] ? ' on' : '') + '" data-g="' + g[0] + '">' + g[1] + '</button>'; }).join('');
+    var el = open(head('Kunci Aplikasi') +
+      '<div class="cwl-row"><div><b>Status</b><small class="mut">Aktif · PIN ' + st.len + ' angka</small></div><span style="color:var(--lime)">●</span></div>' +
+      '<div class="cwl-row"><div><b>Sidik jari / biometrik</b><small class="mut" id="cwl-bs">Memeriksa…</small></div><button class="cwl-chip" id="cwl-bt" style="display:none"></button></div>' +
+      '<div style="padding:12px 0"><b>Kunci otomatis setelah ditinggal</b><small class="mut" style="display:block;margin-top:2px">Kalau kamu pindah aplikasi sebentar, tidak perlu PIN lagi selama masih dalam waktu ini.</small><div class="cwl-chips" id="cwl-gr">' + chips + '</div></div>' +
+      '<button class="cwl-btn ghost" id="cwl-now">Kunci sekarang</button>' +
+      '<button class="cwl-btn ghost" id="cwl-chg">Ubah PIN</button>' +
+      '<button class="cwl-btn ghost" id="cwl-rcv">Buat kode pemulihan baru</button>' +
+      '<button class="cwl-btn danger" id="cwl-off">Matikan Kunci Aplikasi</button>');
+    bioCheck().then(function (b) {
+      var s = el.querySelector('#cwl-bs'), t = el.querySelector('#cwl-bt'); if (!s || !t) return;
+      if (!b.ok) { s.textContent = b.why; return; }
+      function paint() { s.textContent = st.bio ? 'Aktif. PIN tetap jadi cadangan.' : 'Nonaktif'; t.textContent = st.bio ? 'ON' : 'OFF'; t.className = 'cwl-chip' + (st.bio ? ' on' : ''); t.style.display = ''; }
+      paint();
+      t.onclick = function () {
+        if (st.bio) { st.bio = false; save(); paint(); return; }
+        bioAuth().then(function (r) { if (r.ok) { st.bio = true; save(); paint(); toast('Biometrik diaktifkan'); } else if (r.code !== 'userCancel') toast('Biometrik gagal diverifikasi'); });
+      };
+    });
+    el.querySelector('#cwl-gr').onclick = function (e) {
+      var b = e.target.closest('[data-g]'); if (!b) return; st.grace = parseInt(b.getAttribute('data-g'), 10); save();
+      [].forEach.call(el.querySelectorAll('#cwl-gr .cwl-chip'), function (c) { c.classList.toggle('on', c === b); });
+    };
+    el.querySelector('#cwl-now').onclick = function () { W.__cw.closeSheet(); setTimeout(lockNow, 200); };
+    el.querySelector('#cwl-chg').onclick = function () {
+      askPin(el, 'Masukkan PIN saat ini untuk menggantinya.', function () {
+        setupFlow(el, { title: 'PIN baru', onCancel: sheetOn, onDone: function () { W.__cw.closeSheet(); toast('PIN diganti'); } });
+      }, sheetOn);
+    };
+    el.querySelector('#cwl-rcv').onclick = function () {
+      askPin(el, 'Masukkan PIN untuk membuat kode pemulihan baru. Kode lama langsung tidak berlaku.', function () {
+        newRecovery().then(function (code) { showCode(el, code, sheetOn); });
+      }, sheetOn);
+    };
+    el.querySelector('#cwl-off').onclick = function () {
+      askPin(el, 'Masukkan PIN untuk mematikan kunci.', function () { st = null; save(); W.__cw.closeSheet(); toast('Kunci Aplikasi dimatikan'); try { W.__cw.render(); } catch (e) {} }, sheetOn);
+    };
+  }
+
+  /* ---------- API publik ---------- */
+  W.CW_LOCK = {
+    isOn: isOn, isLocked: function () { return locked; }, lock: lockNow, settings: openSettings,
+    statusText: function () { return st ? 'Aktif · PIN' + (st.bio ? ' + biometrik' : '') : 'Nonaktif · PIN & sidik jari'; },
+    onBack: function () { try { var A = W.Capacitor.Plugins.App; if (A && A.minimizeApp) A.minimizeApp(); } catch (e) {} }
+  };
+  if (W.A) { W.A.lockSettings = openSettings; W.A.lockNow = lockNow; }
+
+  /* ---------- mulai ---------- */
+  function init() {
+    st = load();
+    if (!st) { D.documentElement.classList.remove('cwl-pre'); return; }
+    if (!canHash()) { D.documentElement.classList.remove('cwl-pre'); return; }
+    var n = 0; (function hk() { if (!hookApp() && n++ < 20) setTimeout(hk, 250); })();
+    locked = true; showOv(); viewPin();
+    if (st.bio && !waitMs()) { var t = 0; (function w() { if (bioPlug() || t++ > 12) setTimeout(function () { if (locked && view === 'pin') tryBio(); }, 250); else setTimeout(w, 250); })(); }
+  }
+  init();
+})();
+</script>
 </body>
 </html>

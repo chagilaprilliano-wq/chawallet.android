@@ -172,6 +172,21 @@ jobs:
               || { echo "::error::Plugin text-to-speech untuk Capacitor ${CAPMAJOR} gagal dipasang"; exit 1; }
           fi
 
+      - name: Pasang plugin biometrik native (Kunci Aplikasi, versi mengikuti Capacitor)
+        run: |
+          CAPMAJOR="$(node -p "require('@capacitor/core/package.json').version.split('.')[0]")"
+          case "$CAPMAJOR" in
+            6) BIOV="8.0.2" ;;
+            7) BIOV="9.1.2" ;;
+            *) echo "::error::Belum ada versi plugin biometrik yang dipetakan untuk Capacitor ${CAPMAJOR}"; exit 1 ;;
+          esac
+          if node -e "require.resolve('@aparajita/capacitor-biometric-auth/package.json')" 2>/dev/null; then
+            echo "biometric-auth sudah terpasang."
+          else
+            npm install "@aparajita/capacitor-biometric-auth@${BIOV}" --save --no-audit --no-fund \
+              || { echo "::error::Plugin biometric-auth ${BIOV} untuk Capacitor ${CAPMAJOR} gagal dipasang"; exit 1; }
+          fi
+
       - name: Suntik shim input suara ke www/index.html (idempotent)
         run: |
           cat > www/cw-speech-shim.js <<'JS'
@@ -458,7 +473,7 @@ jobs:
           echo "== capacitor.plugins.json =="; cat "$A/capacitor.plugins.json"
           for p in "@capacitor/app" "@capacitor/local-notifications" "@capacitor/push-notifications" "@capacitor/haptics" \
                    "@capacitor/filesystem" "@capacitor/share" "@capacitor/network" "@capacitor/status-bar" "@capacitor/splash-screen" \
-                   "@capacitor-community/speech-recognition" "@capacitor-community/text-to-speech"; do
+                   "@capacitor-community/speech-recognition" "@capacitor-community/text-to-speech" "@aparajita/capacitor-biometric-auth"; do
             grep -q "\"$p\"" "$A/capacitor.plugins.json" || { echo "::error::Plugin native $p TIDAK terdaftar di capacitor.plugins.json"; exit 1; }
           done
           echo "OK: semua plugin native terdaftar."
@@ -523,7 +538,7 @@ jobs:
           # Izin runtime yang diminta Capacitor saat WebView memakai mikrofon/kamera.
           # TANPA deklarasi di manifest, Android menolak otomatis dan izinnya tidak muncul di Pengaturan.
           for p in ["INTERNET", "ACCESS_NETWORK_STATE", "POST_NOTIFICATIONS", "VIBRATE", "RECEIVE_BOOT_COMPLETED",
-                    "RECORD_AUDIO", "MODIFY_AUDIO_SETTINGS", "CAMERA"]:
+                    "RECORD_AUDIO", "MODIFY_AUDIO_SETTINGS", "CAMERA", "USE_BIOMETRIC"]:
               if ('android.permission.%s"' % p) not in t:
                   add += '    <uses-permission android:name="android.permission.%s" />\n' % p
           if os.environ.get("EXTRA_STORAGE_PERMS", "true") == "true":

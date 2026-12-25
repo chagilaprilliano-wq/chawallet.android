@@ -14,7 +14,7 @@
   /* ================= DESIGN TOKENS & PALETTE ================= */
   :root {
     color-scheme: dark;
-    --bg: #0d0d0d;
+    --bg: #0D0D0D;
     --card: #161616;
     --card2: #1e1e1e;
     --line: #2c2c2c;
@@ -71,7 +71,7 @@
   @media (min-width: 520px) {
     body {
       padding: 14px;
-      background: radial-gradient(circle at 50% 15%, #161b0b 0%, #050505 70%);
+      background: radial-gradient(circle at 50% 15%, #161616 0%, #050505 70%);
     }
     #device-frame {
       height: min(880px, calc(100vh - 28px));
@@ -94,7 +94,7 @@
     flex: 1;
     overflow-y: auto;
     padding: 16px 16px 118px;
-    background: radial-gradient(120% 42% at 50% 0%, rgba(198, 244, 50, .10), transparent 70%);
+    background: #0D0D0D;
     scrollbar-width: none;
   }
   #view::-webkit-scrollbar {
@@ -1221,12 +1221,12 @@
 </style>
 <script>try{var __l=JSON.parse(localStorage.getItem('cw_lock_v1')||'null');if(__l&&__l.on)document.documentElement.className+=' cwl-pre'}catch(e){}</script>
 <style id="cw-jl-css">
-/* ================= JELAJAH: BOTTOM SHEET + SUB-HALAMAN (gelap konsisten) =================
-   z-index: Jelajah 1100 · sub-halaman 1310 · sheet bawaan (Profil, Kunci, dll) 1360 · Tentang 1400
-   Semua di bawah #splash (1500) dan App Lock (2147483000). */
+/* ================= JELAJAH: BOTTOM SHEET + SUB-HALAMAN (netral abu-abu, R=G=B) =================
+   z-index: Jelajah 1100 · sub-halaman 1310 · sheet bawaan 1360 · Tentang 1400
+   Semua di bawah #splash (1500) dan App Lock (2147483000). Lime hanya: ring avatar, CTA banner, toggle aktif, chip aktif, badge Terbaru. */
 .jl-layer {
-  --jl-bg: #0a0e0b; --jl-sheet: #121713; --jl-tile: #181f19; --jl-line: rgba(255, 255, 255, .06);
-  --jl-acc: #c6f432; --jl-t1: #f2f5f2; --jl-t2: #9aa59c; --jl-t3: #667068;
+  --jl-sheet: #141414; --jl-tile: #1F1F1F; --jl-btn: #262626; --jl-btn-p: #2E2E2E; --jl-line: rgba(255, 255, 255, .05);
+  --jl-acc: #C6F432; --jl-t1: #FFFFFF; --jl-t2: #8E8E93; --jl-ic: #EAEAEA; --jl-handle: #3D3D3D;
   --jl-ease: cubic-bezier(0.22, 1, 0.36, 1);
   position: absolute; inset: 0; color: var(--jl-t1); display: flex; flex-direction: column; justify-content: flex-end;
 }
@@ -1235,101 +1235,94 @@
 #jl-sub { z-index: 1310; justify-content: flex-start; background: var(--jl-sheet); transform: translate3d(28px, 0, 0); opacity: 0; transition: transform .22s var(--jl-ease), opacity .22s var(--jl-ease); }
 #jl-sub.on { transform: translate3d(0, 0, 0); opacity: 1; }
 #jl-about { z-index: 1400; }
-.jl-bd { position: absolute; inset: 0; background: rgba(10, 14, 11, .72); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); opacity: 0; transition: opacity .22s var(--jl-ease); }
+.jl-bd { position: absolute; inset: 0; background: rgba(0, 0, 0, .72); opacity: 0; transition: opacity .22s var(--jl-ease); }
 .jl-layer.on .jl-bd { opacity: 1; }
 .jl-sheet {
-  position: relative; display: flex; flex-direction: column; width: 100%; max-height: 92%; background: var(--jl-sheet);
-  border: 1px solid var(--jl-line); border-bottom: 0; border-radius: 24px 24px 0 0;
-  transform: translate3d(0, 100%, 0); transition: transform .22s var(--jl-ease); will-change: transform; overscroll-behavior: contain;
+  position: relative; display: flex; flex-direction: column; width: 100%; max-height: 94%; background: var(--jl-sheet);
+  border-radius: 24px 24px 0 0; transform: translate3d(0, 100%, 0); transition: transform .22s var(--jl-ease); will-change: transform; overscroll-behavior: contain;
 }
 .jl-layer.on .jl-sheet { transform: translate3d(0, 0, 0); }
 .jl-sheet.jl-drag { transition: none; }
 .jl-half { max-height: 62%; }
-.jl-hd { flex: none; padding: 8px 16px 6px; touch-action: none; }
-.jl-pill { display: block; width: 38px; height: 4px; border-radius: 4px; background: rgba(255, 255, 255, .16); margin: 0 auto 10px; }
+.jl-hd { flex: none; padding: 10px 20px 4px; touch-action: none; }
+.jl-pill { display: block; width: 36px; height: 4px; border-radius: 99px; background: var(--jl-handle); margin: 0 auto 12px; }
 .jl-ttl { display: flex; align-items: center; justify-content: space-between; }
-.jl-ttl b { font-size: 19px; letter-spacing: -.2px; }
-.jl-x { width: 34px; height: 34px; border-radius: 50%; border: 0; background: rgba(255, 255, 255, .06); color: var(--jl-t2); font-size: 20px; line-height: 1; cursor: pointer; }
-.jl-body { overflow-y: auto; overscroll-behavior: contain; padding: 4px 16px max(20px, env(safe-area-inset-bottom)); scrollbar-width: none; }
+.jl-ttl b { font-size: 22px; font-weight: 700; letter-spacing: -.3px; }
+.jl-round { flex: none; width: 36px; height: 36px; border-radius: 50%; border: 0; background: var(--jl-btn); color: var(--jl-t1); display: grid; place-items: center; cursor: pointer; font: inherit; font-size: 20px; line-height: 1; padding: 0; transition: background .12s; }
+.jl-round:active { background: var(--jl-btn-p); }
+.jl-round svg { display: block; }
+.jl-body { overflow-y: auto; overscroll-behavior: contain; padding: 8px 20px max(20px, env(safe-area-inset-bottom)); scrollbar-width: none; }
 .jl-body::-webkit-scrollbar { display: none; }
-.jl-body::after { content: ""; display: block; height: 12px; }
-.jl-prof { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; border-radius: 18px; background: var(--jl-tile); border: 1px solid var(--jl-line); color: inherit; font: inherit; text-align: left; cursor: pointer; }
-.jl-av { flex: none; width: 48px; height: 48px; border-radius: 50%; overflow: hidden; background: #0f1410; }
-.jl-av.ring { box-shadow: 0 0 0 2px var(--jl-acc); }
+.jl-profrow { display: flex; align-items: center; gap: 14px; padding: 4px 0 10px; }
+.jl-profmain { flex: 1; min-width: 0; display: flex; align-items: center; gap: 14px; background: none; border: 0; padding: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.jl-av { flex: none; border-radius: 50%; overflow: hidden; background: var(--jl-btn); box-shadow: 0 0 0 2px var(--jl-acc); border: 2px solid var(--jl-sheet); box-sizing: content-box; width: 46px; height: 46px; }
 .jl-av img, .jl-av svg { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: 50%; }
-.jl-prof .jt { flex: 1; min-width: 0; }
-.jl-prof b { display: block; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.jl-prof small, .jl-tile small { display: block; font-size: 12px; color: var(--jl-t2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
-.jl-chev { flex: none; color: var(--jl-t3); font-size: 20px; line-height: 1; }
-.jl-strip { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
-.jl-chip { display: flex; flex-direction: column; gap: 3px; min-width: 0; padding: 10px 12px; border-radius: 14px; background: var(--jl-tile); border: 1px solid var(--jl-line); color: inherit; font: inherit; text-align: left; cursor: pointer; }
-.jl-chip span { font-size: 11.5px; color: var(--jl-t3); }
-.jl-chip b { font-size: 13.5px; color: var(--jl-t2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; gap: 6px; }
-.jl-chip b.ok { color: var(--jl-acc); }
-.jl-chip b i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; flex: none; }
-.jl-lbl { margin: 18px 2px 8px; font-size: 11.5px; letter-spacing: .6px; text-transform: uppercase; color: var(--jl-t3); font-weight: 700; }
+.jl-ini { width: 100%; height: 100%; display: grid; place-items: center; color: #FFFFFF; font-weight: 700; font-size: 20px; }
+.jl-who { min-width: 0; }
+.jl-who b { display: block; font-size: 16px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.jl-who small { display: block; margin-top: 2px; font-size: 13px; color: var(--jl-t2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.jl-lbl { margin: 16px 2px 8px; font-size: 13px; color: var(--jl-t2); font-weight: 500; }
 .jl-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-.jl-tile { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; min-width: 0; padding: 12px; min-height: 96px; border-radius: 18px; background: var(--jl-tile); border: 1px solid var(--jl-line); color: inherit; font: inherit; text-align: left; cursor: pointer; transition: transform .12s var(--jl-ease); }
-.jl-tile:active, .jl-prof:active, .jl-chip:active, .jl-row:active { transform: scale(0.97); }
-.jl-tile b { display: block; max-width: 100%; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.jl-tile .jt { min-width: 0; max-width: 100%; margin-top: auto; }
-.jl-ic { flex: none; width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; background: rgba(198, 244, 50, .10); }
-.jl-badge { position: absolute; top: 12px; right: 12px; padding: 3px 8px; border-radius: 999px; background: rgba(198, 244, 50, .14); color: var(--jl-acc); font-size: 11px; font-weight: 700; }
-.jl-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 18px; padding: 0 2px; font-size: 12.5px; color: var(--jl-t3); }
-.jl-link { background: none; border: 0; padding: 8px 4px; color: var(--jl-t2); font: inherit; font-size: 12.5px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.jl-tile { display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 54px; padding: 12px 14px; border-radius: 16px; background: var(--jl-tile); border: 1px solid var(--jl-line); color: var(--jl-t1); font: inherit; text-align: left; cursor: pointer; transition: transform .12s var(--jl-ease); }
+.jl-tile:active, .jl-row:active, .jl-banner:active { transform: scale(0.97); }
+.jl-tile svg, .jl-row svg { flex: none; display: block; }
+.jl-tile b { flex: 1; min-width: 0; font-size: 14px; font-weight: 600; line-height: 1.2; }
+.jl-tile b:has(+ em) { white-space: nowrap; }
+.jl-tile em { flex: none; font-style: normal; font-size: 13px; color: var(--jl-t2); }
+.jl-banner { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; padding: 14px 16px; border-radius: 18px; background: var(--jl-tile); border: 1px solid var(--jl-line); cursor: pointer; transition: transform .12s var(--jl-ease); }
+.jl-banner b { display: block; font-size: 15px; font-weight: 700; }
+.jl-banner small { display: block; margin-top: 2px; font-size: 12px; color: var(--jl-t2); line-height: 1.35; }
+.jl-cta { flex: none; padding: 10px 20px; border: 0; border-radius: 999px; background: var(--jl-acc); color: #111111; font: inherit; font-weight: 700; white-space: nowrap; cursor: pointer; }
 /* sub-halaman */
-.jl-pghd { flex: none; display: flex; align-items: center; gap: 10px; padding: max(14px, env(safe-area-inset-top)) 16px 12px; background: var(--jl-sheet); border-bottom: 1px solid var(--jl-line); position: sticky; top: 0; z-index: 2; }
-.jl-pghd b { font-size: 19px; letter-spacing: -.2px; }
-.jl-back { width: 38px; height: 38px; border-radius: 50%; border: 0; background: rgba(255, 255, 255, .06); color: var(--jl-t1); font-size: 20px; cursor: pointer; }
-.jl-pgbody { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px 16px calc(max(20px, env(safe-area-inset-bottom)) + 24px); scrollbar-width: none; }
+.jl-pghd { flex: none; display: flex; align-items: center; gap: 12px; padding: max(14px, env(safe-area-inset-top)) 20px 12px; background: var(--jl-sheet); position: sticky; top: 0; z-index: 2; }
+.jl-pghd b { font-size: 20px; font-weight: 700; letter-spacing: -.2px; }
+.jl-pgbody { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 20px calc(max(20px, env(safe-area-inset-bottom)) + 24px); scrollbar-width: none; }
 .jl-pgbody::-webkit-scrollbar { display: none; }
-.jl-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 13px 14px; margin-bottom: 8px; border-radius: 16px; background: var(--jl-tile); border: 1px solid var(--jl-line); color: inherit; font: inherit; text-align: left; cursor: pointer; transition: transform .12s var(--jl-ease); }
+.jl-row { display: flex; align-items: center; gap: 14px; width: 100%; padding: 13px 14px; margin-bottom: 8px; border-radius: 16px; background: var(--jl-tile); border: 1px solid var(--jl-line); color: inherit; font: inherit; text-align: left; cursor: pointer; transition: transform .12s var(--jl-ease); }
 .jl-row .jt { flex: 1; min-width: 0; }
-.jl-row b { display: block; font-size: 14.5px; }
-.jl-row small { display: block; font-size: 12px; color: var(--jl-t2); margin-top: 2px; }
+.jl-row b { display: block; font-size: 14.5px; font-weight: 600; }
+.jl-row small { display: block; font-size: 12.5px; color: var(--jl-t2); margin-top: 2px; }
 .jl-row.danger { border-color: rgba(255, 107, 107, .35); }
 .jl-row.danger b { color: #ff8a8a; }
 .jl-row.static { cursor: default; }
 .jl-row.static:active { transform: none; }
-.jl-sw { flex: none; position: relative; width: 46px; height: 28px; border-radius: 999px; border: 0; background: rgba(255, 255, 255, .14); cursor: pointer; transition: background .2s var(--jl-ease); padding: 0; }
-.jl-sw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #f2f5f2; transition: transform .2s var(--jl-ease); }
+.jl-chev { flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--jl-btn); color: var(--jl-t2); display: grid; place-items: center; font-size: 17px; line-height: 1; }
+.jl-sw { flex: none; position: relative; width: 46px; height: 28px; border-radius: 999px; border: 0; background: #3D3D3D; cursor: pointer; transition: background .2s var(--jl-ease); padding: 0; }
+.jl-sw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #FFFFFF; transition: transform .2s var(--jl-ease); }
 .jl-sw[aria-checked="true"] { background: var(--jl-acc); }
-.jl-sw[aria-checked="true"]::after { transform: translateX(18px); background: #10140a; }
-.jl-sum { padding: 14px; border-radius: 18px; background: var(--jl-tile); border: 1px solid var(--jl-line); margin-bottom: 12px; }
+.jl-sw[aria-checked="true"]::after { transform: translateX(18px); background: #111111; }
+.jl-sum { padding: 14px; border-radius: 16px; background: var(--jl-tile); border: 1px solid var(--jl-line); margin-bottom: 12px; }
 .jl-sum b { display: block; font-size: 15px; }
 .jl-sum small { display: block; margin-top: 3px; font-size: 12.5px; color: var(--jl-t2); }
 .jl-search { width: 100%; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--jl-line); background: var(--jl-tile); color: var(--jl-t1); font: inherit; font-size: 14px; outline: none; margin-bottom: 10px; }
-.jl-search:focus { border-color: rgba(198, 244, 50, .45); }
 .jl-chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
 .jl-chips::-webkit-scrollbar { display: none; }
-.jl-fc { flex: none; padding: 8px 12px; border-radius: 999px; border: 1px solid var(--jl-line); background: var(--jl-tile); color: var(--jl-t2); font: inherit; font-size: 13px; cursor: pointer; }
-.jl-fc.on { background: var(--jl-acc); color: #10140a; border-color: transparent; font-weight: 700; }
+.jl-fc { flex: none; padding: 8px 14px; border-radius: 999px; border: 0; background: var(--jl-btn); color: var(--jl-t2); font: inherit; font-size: 13px; cursor: pointer; }
+.jl-fc.on { background: var(--jl-acc); color: #111111; font-weight: 700; }
 .jl-cg { margin-top: 16px; }
 .jl-cgh { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--jl-t2); margin-bottom: 8px; }
 .jl-cgh b { color: var(--jl-t1); font-size: 14px; }
-.jl-new { padding: 2px 8px; border-radius: 999px; background: var(--jl-acc); color: #10140a; font-size: 11px; font-weight: 800; }
+.jl-new { padding: 2px 8px; border-radius: 999px; background: var(--jl-acc); color: #111111; font-size: 11px; font-weight: 800; }
 .jl-ci { display: flex; gap: 10px; align-items: flex-start; padding: 11px 12px; margin-bottom: 8px; border-radius: 14px; background: var(--jl-tile); border: 1px solid var(--jl-line); font-size: 13.5px; line-height: 1.45; }
-.jl-tag { flex: none; margin-top: 1px; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; }
-.jl-tag.baru { background: rgba(198, 244, 50, .14); color: var(--jl-acc); }
-.jl-tag.peningkatan { background: rgba(96, 165, 250, .16); color: #7db8ff; }
-.jl-tag.perbaikan { background: rgba(245, 176, 65, .16); color: #f5b041; }
-.jl-empty { padding: 28px 0; text-align: center; color: var(--jl-t3); font-size: 13.5px; }
+.jl-tag { flex: none; margin-top: 1px; padding: 2px 8px; border-radius: 999px; background: var(--jl-btn); color: var(--jl-ic); font-size: 11px; font-weight: 600; }
+.jl-empty { padding: 28px 0; text-align: center; color: var(--jl-t2); font-size: 13.5px; }
 .jl-ab { text-align: center; padding: 4px 20px max(20px, env(safe-area-inset-bottom)); overflow-y: auto; }
 .jl-ab h2 { margin: 10px 0 2px; font-size: 20px; }
 .jl-ab .ver { color: var(--jl-t2); font-size: 13px; }
 .jl-ab p { margin: 12px auto 14px; max-width: 320px; font-size: 13.5px; line-height: 1.55; color: var(--jl-t2); }
-.jl-btn { display: block; width: 100%; padding: 13px 16px; border-radius: 16px; border: 0; background: var(--jl-acc); color: #10140a; font: inherit; font-weight: 700; cursor: pointer; margin-top: 8px; }
-.jl-btn.ghost { background: rgba(255, 255, 255, .06); color: var(--jl-t1); }
-.jl-btn:active { transform: scale(0.97); }
-/* sheet bawaan (Profil, Kunci Aplikasi, dll) harus di atas Jelajah & sub-halaman; aman dari gesture bar */
-.sheet-bg { z-index: 1360; }
-#bg2 { z-index: 1370; }
+.jl-ab a { color: var(--jl-ic); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.jl-btn { display: block; width: 100%; padding: 13px 16px; border-radius: 16px; border: 0; background: var(--jl-btn); color: var(--jl-t1); font: inherit; font-weight: 600; cursor: pointer; margin-top: 8px; }
+.jl-btn:active { background: var(--jl-btn-p); }
+/* sheet bawaan (Profil, Kunci Aplikasi, dll): di atas Jelajah, netral, aman dari gesture bar */
+.sheet-bg { z-index: 1360; background: rgba(0, 0, 0, .72); }
+#bg2 { z-index: 1370; background: rgba(0, 0, 0, .72); }
 #lightbox { z-index: 1420; }
 #toast { z-index: 1450; }
-.sheet-box { padding-bottom: calc(max(20px, env(safe-area-inset-bottom)) + 28px); }
+.sheet-box { background: #141414; padding-bottom: calc(max(20px, env(safe-area-inset-bottom)) + 28px); }
+:is(#sheet, #sheet2) { background: #141414; -webkit-backdrop-filter: none; backdrop-filter: none; }
 @media (prefers-reduced-motion: reduce) {
-  .jl-bd, .jl-sheet, #jl-sub, .jl-sw, .jl-sw::after, .jl-tile, .jl-row { transition: none !important; }
-  .jl-tile:active, .jl-prof:active, .jl-chip:active, .jl-row:active, .jl-btn:active { transform: none; }
+  .jl-bd, .jl-sheet, #jl-sub, .jl-sw, .jl-sw::after, .jl-tile, .jl-row, .jl-banner { transition: none !important; }
+  .jl-tile:active, .jl-row:active, .jl-banner:active { transform: none; }
 }
 </style>
 </head>
@@ -2376,6 +2369,9 @@ window.cwFetch = function (url, opts, ms) {
     bell: '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>',
     pdf: '<path d="M6 3h9l4 4v14H6V3z"/><path d="M15 3v4h4"/><path d="M9 14h6"/><path d="M9 17h4"/>',
     csv: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18"/><path d="M9 10v10"/><path d="M15 10v10"/>',
+    chev: '<path d="M9 6l6 6-6 6"/>',
+    back: '<path d="M15 6l-6 6 6 6"/>',
+    close: '<path d="M6 6l12 12M18 6L6 18"/>',
     chart: '<path d="M4 20V11M10 20V4M16 20v-6M22 20H2"/>',
     sliders: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
     json: '<path d="M8 4H6a2 2 0 0 0-2 2v4a2 2 0 0 1-2 2 2 2 0 0 1 2 2v4a2 2 0 0 0 2 2h2"/><path d="M16 4h2a2 2 0 0 1 2 2v4a2 2 0 0 0 2 2 2 2 0 0 0-2 2v4a2 2 0 0 1-2 2h-2"/>',
@@ -4468,7 +4464,7 @@ window.cwFetch = function (url, opts, ms) {
       ['baru', 'Grafik tren saldo di Dompet: bisa ditutup, dengan pilihan periode dan cakupan dompet.']
     ] }
   ];
-  var JL = { open: false, page: null, about: false, filter: 'all', q: '' };
+  var JL = { open: false, page: null, pstack: [], about: false, filter: 'all', q: '' };
   function jlEl(id) { return document.getElementById(id); }
   function jlDateLong(k) { var p = String(k).split('-'); return Number(p[2]) + ' ' + MS[Number(p[1]) - 1] + ' ' + p[0]; }
   function jlBackupText() {
@@ -4484,7 +4480,7 @@ window.cwFetch = function (url, opts, ms) {
     box.innerHTML =
       '<div id="jl" class="jl-layer jl-hidden" aria-hidden="true"><div class="jl-bd" onclick="A.jlClose()"></div>' +
         '<div class="jl-sheet" id="jl-sheet" role="dialog" aria-label="Jelajah">' +
-          '<div class="jl-hd" id="jl-hd"><i class="jl-pill"></i><div class="jl-ttl"><b>Jelajah</b><button type="button" class="jl-x" aria-label="Tutup" onclick="A.jlClose()">×</button></div></div>' +
+          '<div class="jl-hd" id="jl-hd"><i class="jl-pill"></i><div class="jl-ttl"><b>Jelajah</b><button type="button" class="jl-round" aria-label="Tutup" onclick="A.jlClose()">'+ svgIcon('close', 16, '#EAEAEA') + '</button></div></div>' +
           '<div class="jl-body" id="jl-body"></div></div></div>' +
       '<div id="jl-sub" class="jl-layer jl-hidden" aria-hidden="true"></div>' +
       '<div id="jl-about" class="jl-layer jl-hidden" aria-hidden="true"><div class="jl-bd" onclick="A.jlAboutClose()"></div><div class="jl-sheet jl-half" id="jl-about-sheet"></div></div>';
@@ -4533,58 +4529,40 @@ window.cwFetch = function (url, opts, ms) {
     if (instant) { el.classList.add('jl-hidden'); return; }
     el._t = setTimeout(function () { if (!el.classList.contains('on')) el.classList.add('jl-hidden'); }, 240);
   }
-  function jlTile(ic, t, s, act, badge) {
-    return '<button type="button" class="jl-tile" onclick="' + act + '"><span class="jl-ic">' + svgIcon(ic, 20, '#c6f432') + '</span>' +
-      (badge ? '<span class="jl-badge">' + esc(badge) + '</span>' : '') +
-      '<span class="jt"><b>' + t + '</b><small>' + s + '</small></span></button>';
+  var JL_IC = '#EAEAEA';
+  function jlTile(ic, t, act, extra) {
+    return '<button type="button" class="jl-tile" onclick="' + act + '">' + svgIcon(ic, 21, JL_IC) + '<b>' + t + '</b>' + (extra ? '<em>' + extra + '</em>' : '') + '</button>';
+  }
+  function jlAvatar() {
+    var p = S.profile || {};
+    if (p.avatarImg || p.avatarPic || (typeof p.avatarPreset === 'number' && p.avatarPreset > 0)) return avatarHtml(p);
+    var n = String(p.name || 'Pengguna').trim(), cols = ['#5B8DEF', '#E8845C', '#9B7BE0', '#D9A441', '#3FA796', '#D9628B'], h = 0;
+    for (var k = 0; k < n.length; k++) h = (h * 31 + n.charCodeAt(k)) % 997;
+    return '<span class="jl-ini" style="background:' + cols[h % cols.length] + '">' + esc(n.charAt(0).toUpperCase()) + '</span>';
   }
   function jlBodyHtml() {
     var stk = 0; try { stk = (window.__cwStk && __cwStk.streak) ? Number(__cwStk.streak()) || 0 : 0; } catch (e) {}
-    var lockOn = !!(window.CW_LOCK && CW_LOCK.isOn && CW_LOCK.isOn());
-    var bk = jlBackupText();
-    var debtsAct = S.debts.filter(function (d) { return !d.settled; }).length;
-    var recAct = S.recurring.filter(function (r) { return !(r.kind === 'cicilan' && r.tenor > 0 && r.paidCount >= r.tenor); }).length;
-    var goals = Array.isArray(S.goals) ? S.goals.length : 0;
-    var assets = Array.isArray(S.assets) ? S.assets.length : 0;
-    var notes = Array.isArray(S.notes) ? S.notes.length : 0;
-    var splits = (S.splits || []).length;
-    var subsAct = nfRecList().filter(function (r) { return !r.paused; }).length;
-    var pend = nfPendList().length;
-    var oil = motoOilStatus(), hasMoto = getMotoHealthList().length > 0;
-    var oilSub = !hasMoto ? 'Belum diatur' : oil.label === 'Ganti Oli!' ? 'Ganti oli!' : 'Sisa ' + oil.label;
-    var jj = nfJ();
-    var A_ = 'A.jlSub(';
-    return '<button type="button" class="jl-prof" onclick="A.editProfile()">' +
-        '<span class="jl-av' + (stk > 0 ? ' ring' : '') + '">' + avatarHtml(S.profile) + '</span>' +
-        '<span class="jt"><b>' + esc(S.profile.name || 'Pengguna') + '</b><small>' + (stk > 0 ? 'Offline-first · ' + stk + ' hari streak' : 'Penyimpanan lokal') + '</small></span>' +
-        '<span class="jl-chev">›</span></button>' +
-      '<div class="jl-strip">' +
-        '<button type="button" class="jl-chip" onclick="A.lockSettings()"><span>Kunci Aplikasi</span><b class="' + (lockOn ? 'ok' : '') + '"><i></i>' + (lockOn ? 'Aktif' : 'Nonaktif') + '</b></button>' +
-        '<button type="button" class="jl-chip" onclick="A.jlPage(\'data\')"><span>Cadangan</span><b class="' + (bk ? 'ok' : '') + '">' + (bk ? 'Backup ' + bk.getDate() + ' ' + MS[bk.getMonth()] : 'Belum backup') + '</b></button>' +
+    var g = function (n) { return 'A.jlSub(\'' + n + '\')'; };
+    return '<div class="jl-profrow"><button type="button" class="jl-profmain" onclick="A.editProfile()">' +
+        '<span class="jl-av">' + jlAvatar() + '</span>' +
+        '<span class="jl-who"><b>' + esc(S.profile.name || 'Pengguna') + '</b><small>' + (stk > 0 ? 'Offline-first · \uD83D\uDD25 ' + stk + ' hari' : 'Penyimpanan lokal') + '</small></span></button>' +
+        '<button type="button" class="jl-round" aria-label="Edit profil & avatar" onclick="A.editProfile()">' + svgIcon('chev', 18, JL_IC) + '</button></div>' +
+      '<div class="jl-lbl" style="margin-top:6px">Rencana & aset</div><div class="jl-grid">' +
+        jlTile('target', 'Target', g('goals')) +
+        jlTile('handshake', 'Hutang & Piutang', g('debts')) +
+        jlTile('coins', 'Patungan', g('split')) +
+        jlTile('repeat', 'Rutin & Cicilan', g('rec')) +
+        jlTile('gem', 'Aset', g('assets')) +
+        jlTile('moto', 'Oli Motor', g('moto')) +
       '</div>' +
-      '<div class="jl-lbl">Rencana & Aset</div><div class="jl-grid">' +
-        jlTile('target', 'Target', goals ? goals + ' goal' : 'Belum ada', A_ + '\'goals\')') +
-        jlTile('handshake', 'Hutang & Piutang', debtsAct ? debtsAct + ' aktif' : (S.debts.length ? 'Semua lunas' : 'Belum ada'), A_ + '\'debts\')') +
-        jlTile('coins', 'Patungan', splits ? splits + ' catatan' : 'Belum ada', A_ + '\'split\')') +
-        jlTile('repeat', 'Rutin & Cicilan', recAct ? recAct + ' aktif' : 'Belum ada', A_ + '\'rec\')') +
-        jlTile('gem', 'Aset', assets ? assets + ' aset' : 'Belum ada', A_ + '\'assets\')') +
-        jlTile('moto', 'Oli Motor', esc(oilSub), A_ + '\'moto\')') +
+      '<div class="jl-lbl">Alat & aplikasi</div><div class="jl-grid">' +
+        jlTile('chart', 'Anggaran', 'A.jlBudget()') +
+        jlTile('calendar', 'Langganan', g('subs')) +
+        jlTile('sliders', 'Pengaturan', 'A.jlPage(\'set\')') +
+        jlTile('sparkles', 'Yang Baru', 'A.jlPage(\'new\')', APP_VERSION) +
       '</div>' +
-      '<div class="jl-lbl">Alat Keuangan</div><div class="jl-grid">' +
-        jlTile('note', 'Catatan', notes ? notes + ' catatan' : 'Belum ada', A_ + '\'notes\')') +
-        jlTile('calendar', 'Langganan', subsAct ? subsAct + ' aktif' : 'Belum ada', A_ + '\'subs\')') +
-        jlTile('cash', 'Biaya Admin', rp(nfAdminMonth(curYM()).total) + ' bulan ini', A_ + '\'adm\')') +
-        jlTile('clock', 'Pending & Refund', pend ? pend + ' tertunda' : 'Tidak ada', A_ + '\'pend\')') +
-        jlTile('snack', 'Kantong Jajan', (jj.h > 0 || jj.w > 0) ? 'Batas aktif' : 'Belum diatur', 'A.nfJajan()') +
-        jlTile('chart', 'Anggaran', S.budget.total > 0 ? rpShort(S.budget.total) + ' / bulan' : 'Belum diatur', 'A.jlBudget()') +
-      '</div>' +
-      '<div class="jl-lbl">Aplikasi & Data</div><div class="jl-grid">' +
-        jlTile('sliders', 'Pengaturan', 'Notifikasi & sambutan', 'A.jlPage(\'set\')') +
-        jlTile('lock', 'Kunci Aplikasi', lockOn ? 'Aktif' : 'Nonaktif', 'A.lockSettings()') +
-        jlTile('json', 'Data & Cadangan', 'Ekspor & impor', 'A.jlPage(\'data\')') +
-        jlTile('sparkles', 'Yang Baru', 'Catatan rilis', 'A.jlPage(\'new\')', 'v' + APP_VERSION) +
-      '</div>' +
-      '<div class="jl-foot"><span>ChaWallet v' + APP_VERSION + '</span><button type="button" class="jl-link" onclick="A.jlAbout()">Tentang</button></div>';
+      '<div class="jl-banner" onclick="A.jlPage(\'tools\')"><div><b>Buka semua alat</b><small>Catatan, biaya admin, pending, kantong jajan.</small></div>' +
+        '<button type="button" class="jl-cta" onclick="event.stopPropagation();A.jlPage(\'tools\')">Lihat</button></div>';
   }
   function jlRefresh() {
     if (!JL.open) return;
@@ -4608,10 +4586,10 @@ window.cwFetch = function (url, opts, ms) {
   }
   /* ---------- sub-halaman ---------- */
   function jlHeader(title) {
-    return '<div class="jl-pghd"><button type="button" class="jl-back" aria-label="Kembali" onclick="A.jlPageClose()">←</button><b>' + esc(title) + '</b></div>';
+    return '<div class="jl-pghd"><button type="button" class="jl-round" aria-label="Kembali" onclick="A.jlPageClose()">' + svgIcon('back', 18, JL_IC) + '</button><b>' + esc(title) + '</b></div>';
   }
-  function jlRow(ic, color, t, s, act, cls) {
-    return '<button type="button" class="jl-row' + (cls ? ' ' + cls : '') + '" onclick="' + act + '"><span class="jl-ic">' + svgIcon(ic, 20, color || '#c6f432') + '</span>' +
+  function jlRow(ic, t, s, act, cls) {
+    return '<button type="button" class="jl-row' + (cls ? ' ' + cls : '') + '" onclick="' + act + '">' + svgIcon(ic, 22, cls === 'danger' ? '#ff8a8a' : JL_IC) +
       '<span class="jt"><b>' + t + '</b>' + (s ? '<small>' + s + '</small>' : '') + '</span><span class="jl-chev">›</span></button>';
   }
   function jlSwitch(t, s, on, act) {
@@ -4621,34 +4599,47 @@ window.cwFetch = function (url, opts, ms) {
   function jlPageHtml(name) {
     if (name === 'set') {
       var lockOn = !!(window.CW_LOCK && CW_LOCK.isOn && CW_LOCK.isOn());
+      var bk = jlBackupText();
       return jlHeader('Pengaturan') + '<div class="jl-pgbody">' +
-        '<div class="jl-lbl">Umum</div>' +
+        '<div class="jl-lbl" style="margin-top:4px">Umum</div>' +
         jlSwitch('Sambutan saat buka app', 'Tampilkan splash ChaWallet sebentar', S.settings.splashAuto !== false, 'A.jlTog(\'splash\')') +
         jlSwitch('Grafik tren saldo', 'Tampilkan grafik di halaman Dompet', !S.settings.walChartHide, 'A.jlTog(\'wal\')') +
-        '<div class="jl-lbl">Lainnya</div>' +
-        jlRow('bell', '#f5b041', 'Notifikasi & Pengingat', (S.settings.reminderOn ? 'Pengingat aktif · ' + esc(S.settings.reminderTime || '') : 'Atur pengingat harian'), 'A.notifSettings()') +
-        jlRow('lock', '#c6f432', 'Kunci Aplikasi', lockOn ? 'Aktif' : 'Nonaktif', 'A.lockSettings()') +
-        jlRow('tag', '#c6f432', 'Kelola Kategori', 'Kategori induk & subkategori', 'A.cats()') +
-        '<div class="jl-foot"><span>ChaWallet v' + APP_VERSION + '</span></div>' +
-        '<div style="margin-top:10px">' + jlRow('info', '#7db8ff', 'Tentang ChaWallet', 'Versi & info aplikasi', 'A.jlAbout()') + '</div>' +
+        '<div class="jl-lbl">Keuangan</div>' +
+        jlRow('tag', 'Kelola Kategori', 'Kategori induk & subkategori', 'A.cats()') +
+        '<div class="jl-lbl">Keamanan & notifikasi</div>' +
+        jlRow('bell', 'Notifikasi & Pengingat', 'Atur pengingat harian', 'A.notifSettings()') +
+        jlRow('lock', 'Kunci Aplikasi', lockOn ? 'Aktif' : 'Nonaktif', 'A.lockSettings()') +
+        '<div class="jl-lbl">Data</div>' +
+        jlRow('json', 'Data & Cadangan', bk ? 'Backup terakhir ' + bk.getDate() + ' ' + MS[bk.getMonth()] + ' ' + bk.getFullYear() : 'Ekspor & impor', 'A.jlPage(\'data\')') +
+        '<div class="jl-lbl">Info</div>' +
+        jlRow('info', 'Tentang ChaWallet', 'Versi ' + APP_VERSION + ' · Info aplikasi', 'A.jlAbout()') +
       '</div>';
     }
+    if (name === 'tools') {
+      var g = function (n) { return 'A.jlSub(\'' + n + '\')'; };
+      return jlHeader('Alat Lainnya') + '<div class="jl-pgbody"><div class="jl-grid" style="margin-top:6px">' +
+        jlTile('note', 'Catatan', g('notes')) +
+        jlTile('cash', 'Biaya Admin', g('adm')) +
+        jlTile('clock', 'Pending & Refund', g('pend')) +
+        jlTile('snack', 'Kantong Jajan', 'A.nfJajan()') +
+      '</div></div>';
+    }
     if (name === 'data') {
-      var bk = jlBackupText(), nTx = (S.txs || []).length, nW = (S.wallets || []).length;
+      var bk2 = jlBackupText(), nTx = (S.txs || []).length, nW = (S.wallets || []).length;
       return jlHeader('Data & Cadangan') + '<div class="jl-pgbody">' +
-        '<div class="jl-sum"><b>' + (bk ? 'Backup terakhir ' + bk.getDate() + ' ' + MS[bk.getMonth()] + ' ' + bk.getFullYear() : 'Belum pernah backup') + '</b>' +
+        '<div class="jl-sum"><b>' + (bk2 ? 'Backup terakhir ' + bk2.getDate() + ' ' + MS[bk2.getMonth()] + ' ' + bk2.getFullYear() : 'Belum pernah backup') + '</b>' +
           '<small>' + nTx + ' transaksi · ' + nW + ' dompet tersimpan di HP ini</small></div>' +
         '<div class="jl-lbl">Ekspor</div>' +
-        jlRow('json', '#7db8ff', 'Ekspor JSON', 'Cadangan lengkap seluruh data', 'A.jlHub(\'ex-json\')') +
-        jlRow('csv', '#38d27a', 'Ekspor CSV', 'Transaksi dalam format CSV', 'A.jlHub(\'ex-csv\')') +
-        jlRow('pdf', '#c6f432', 'Ekspor PDF', 'Laporan bulan ini', 'A.jlHub(\'ex-pdf-month\')') +
-        jlRow('csv', '#c6f432', 'Ekspor Excel', 'Laporan dalam format Excel', 'A.jlHub(\'ex-xlsx\')') +
+        jlRow('json', 'Ekspor JSON', 'Cadangan lengkap seluruh data', 'A.jlHub(\'ex-json\')') +
+        jlRow('csv', 'Ekspor CSV', 'Transaksi dalam format CSV', 'A.jlHub(\'ex-csv\')') +
+        jlRow('pdf', 'Ekspor PDF', 'Laporan bulan ini', 'A.jlHub(\'ex-pdf-month\')') +
+        jlRow('csv', 'Ekspor Excel', 'Laporan dalam format Excel', 'A.jlHub(\'ex-xlsx\')') +
         '<div class="jl-lbl">Pulihkan</div>' +
-        jlRow('repeat', '#f5b041', 'Pulihkan Cadangan (Import JSON)', 'Muat kembali file cadangan ChaWallet', 'A.jlHub(\'im-json\')') +
-        jlRow('json', '#9aa59c', 'Semua opsi ekspor & impor', 'CSV, PDF tahunan, bagikan cadangan, dan lainnya', 'A.exportHub()') +
+        jlRow('repeat', 'Pulihkan Cadangan (Import JSON)', 'Muat kembali file cadangan ChaWallet', 'A.jlHub(\'im-json\')') +
+        jlRow('json', 'Semua opsi ekspor & impor', 'CSV, PDF tahunan, bagikan cadangan, dan lainnya', 'A.exportHub()') +
         '<div class="jl-lbl">Lainnya</div>' +
-        jlRow('sparkles', '#c6f432', 'Muat data contoh', 'Isi ulang dengan simulasi data', 'A.reseed()') +
-        '<div style="margin-top:22px">' + jlRow('trash', '#ff6b6b', 'Reset Data', 'Hapus semua data dan mulai dari Rp 0', 'A.wipe()', 'danger') + '</div>' +
+        jlRow('sparkles', 'Muat data contoh', 'Isi ulang dengan simulasi data', 'A.reseed()') +
+        '<div style="margin-top:22px">' + jlRow('trash', 'Reset Data', 'Hapus semua data dan mulai dari Rp 0', 'A.wipe()', 'danger') + '</div>' +
       '</div>';
     }
     return jlHeader('Yang Baru') + '<div class="jl-pgbody"><input class="jl-search" id="jl-q" type="search" placeholder="Cari catatan rilis" autocomplete="off" oninput="A.jlQ(this.value)" value="' + esc(JL.q) + '">' +
@@ -4681,15 +4672,17 @@ window.cwFetch = function (url, opts, ms) {
   }
   function jlPageOpen(name) {
     jlEnsure();
+    var el = jlEl('jl-sub');
+    if (JL.page && JL.page !== name) JL.pstack.push(JL.page);
     JL.page = name;
     if (name === 'new') { JL.q = ''; JL.filter = 'all'; }
-    var el = jlEl('jl-sub');
     el.innerHTML = jlPageHtml(name);
     if (name === 'new') jlChangelogDraw();
-    jlShow(el);
+    if (!el.classList.contains('on')) jlShow(el);
   }
   function jlPageClose() {
     if (!JL.page) return;
+    if (JL.pstack.length) { JL.page = JL.pstack.pop(); jlPageDraw(); return; }
     JL.page = null;
     jlHideEl(jlEl('jl-sub'));
     jlRefresh();
@@ -4704,9 +4697,9 @@ window.cwFetch = function (url, opts, ms) {
       '<div class="jl-ab"><div style="display:flex;justify-content:center">' + logoSvg(52) + '</div>' +
         '<h2>ChaWallet</h2><div class="ver">Versi ' + APP_VERSION + '</div>' +
         '<p>Pencatat keuangan pribadi yang berjalan sepenuhnya di HP kamu: dompet, rekening, e-wallet, cicilan, target, dan perawatan motor. Data tersimpan lokal dan bisa dipakai tanpa internet.</p>' +
-        '<div class="ver" style="margin-bottom:6px">Dibuat oleh <a href="https://instagram.com/chagilliano" target="_blank" rel="noopener" style="color:#c6f432;font-weight:700;text-decoration:none">@chagilliano</a></div>' +
+        '<div class="ver" style="margin-bottom:6px">Dibuat oleh <a href="https://instagram.com/chagilliano" target="_blank" rel="noopener" >@chagilliano</a></div>' +
         '<button type="button" class="jl-btn" onclick="A.jlCopyVer()">Salin info versi</button>' +
-        '<button type="button" class="jl-btn ghost" onclick="A.jlAboutClose()">Tutup</button></div>';
+        '<button type="button" class="jl-btn" onclick="A.jlAboutClose()">Tutup</button></div>';
     jlShow(jlEl('jl-about'));
   }
   function jlAboutClose() {
@@ -4730,7 +4723,7 @@ window.cwFetch = function (url, opts, ms) {
   /* ---------- aksi & tombol Back ---------- */
   function jlSub(name) {
     jlClose(true);
-    if (JL.page) { JL.page = null; jlHideEl(jlEl('jl-sub'), true); }
+    if (JL.page) { JL.page = null; JL.pstack = []; jlHideEl(jlEl('jl-sub'), true); }
     V._jl = 1; V.sub = name; render(); $('#view').scrollTop = 0;
   }
   function jlReturn() { if (V._jl) { V._jl = 0; jlOpen(); } }
@@ -4949,7 +4942,7 @@ window.cwFetch = function (url, opts, ms) {
         '<div style="display:flex;align-items:center;gap:10px"><button class="icon-btn" onclick="A.closeSub()">←</button><h1>Goal / Tabungan</h1></div>' +
         '<button class="pill lime" onclick="A.goalForm()">+ Tambah Goal</button>' +
       '</div>' +
-      '<div class="card" style="background:linear-gradient(145deg,#1d2212,#161616);border:1px solid rgba(198,244,50,0.22)">' +
+      '<div class="card" style="background:linear-gradient(145deg,#1f1f1f,#161616);border:1px solid rgba(255,255,255,0.06)">' +
         '<small style="margin:0">Total tabungan goal terkumpul</small>' +
         '<div class="big" style="margin:2px 0 4px;font-size:32px;color:var(--lime)">' + rp(totSaved) + '</div>' +
         (totTarget > 0
@@ -5060,7 +5053,7 @@ window.cwFetch = function (url, opts, ms) {
         ((S.motos || []).length > 1 ? '<button class="pill" style="color:var(--red)" onclick="A.delMoto()">Hapus Motor</button>' : '<button class="pill lime" onclick="A.motoProfileForm()">' + svgIcon('moto', 14, 'var(--ink)') + ' Edit</button>') +
       '</div>' +
       swHtml +
-      '<div class="card" style="background:linear-gradient(145deg,#202414,#161616);border:1px solid rgba(198,244,50,0.22)">' +
+      '<div class="card" style="background:linear-gradient(145deg,#1f1f1f,#161616);border:1px solid rgba(255,255,255,0.06)">' +
         '<div class="row">' +
           '<div><span class="tag lime">' + esc(m.plate || 'Motor Pribadi') + '</span><h2 style="margin-top:7px">' + esc(m.name) + '</h2></div>' +
           '<button class="btn sm" onclick="A.motoUpdateKm()">+ Update KM</button>' +
@@ -5207,7 +5200,7 @@ window.cwFetch = function (url, opts, ms) {
         '<div style="display:flex;align-items:center;gap:10px"><button class="icon-btn" onclick="A.closeSub()">←</button><h1>Aset</h1></div>' +
         '<button class="pill lime" onclick="A.assetForm()">+ Tambah</button>' +
       '</div>' +
-      '<div class="card" style="background:linear-gradient(145deg,#1d2212,#161616);border:1px solid rgba(198,244,50,0.22)">' +
+      '<div class="card" style="background:linear-gradient(145deg,#1f1f1f,#161616);border:1px solid rgba(255,255,255,0.06)">' +
         '<small style="margin:0">Total nilai aset saat ini</small>' +
         '<div class="big" style="margin:2px 0 6px;font-size:32px;color:var(--lime)">' + rp(totVal) + '</div>' +
         '<div class="row"><small style="margin:0">Total modal ' + rp(totInv) + ' · ' + all.length + ' aset</small>' + plHtml(totInv, totVal) + '</div>' +
@@ -15030,7 +15023,7 @@ window.cwFetch = function (url, opts, ms) {
 </style>
 <style id="cwai-ux">
   /* ===== Ruang chat Bunglon: UX v2 ===== */
-  #cwai { --cw-bot: #1E1F1D; --cw-bot-line: #2c2d2a; --cw-ink: #0a0d05; }
+  #cwai { --cw-bot: #1F1F1F; --cw-bot-line: #2c2c2c; --cw-ink: #0d0d0d; }
 
   /* --- Status online: denyut halus --- */
   .cwai-t small i { position: relative; vertical-align: middle; margin-top: -1px; }
@@ -15162,7 +15155,7 @@ window.cwFetch = function (url, opts, ms) {
   #cwai-down {
     position: absolute; right: 14px; bottom: 12px; z-index: 2; width: 38px; height: 38px; border-radius: 50%;
     display: grid; place-items: center; cursor: pointer; padding: 0;
-    border: 1px solid rgba(198,244,50,.38); background: #1a1b18; color: var(--lime);
+    border: 1px solid rgba(198,244,50,.38); background: #1A1A1A; color: var(--lime);
     box-shadow: 0 6px 18px rgba(0,0,0,.55);
     opacity: 0; transform: translateY(8px) scale(.9); pointer-events: none;
     transition: opacity .18s ease, transform .18s ease; -webkit-tap-highlight-color: transparent;

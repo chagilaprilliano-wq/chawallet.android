@@ -5458,7 +5458,7 @@ window.cwFetch = function (url, opts, ms) {
       '<h2 class="rw-up3">' + (d.inn > 0 ? (d.rate >= 0 ? 'Kamu menyisihkan <em>' + d.rate + '%</em> dari pemasukan.' : 'Pengeluaranmu <em>' + Math.abs(d.rate) + '%</em> di atas pemasukan.') : 'Belum ada pemasukan tercatat.') + '</h2></div>' + rwImg('money', 'rw-corner rw-float') });
     if (d.cats.length) {
       var top = d.cats[0].v || 1;
-      L.push({ bg: 'rw-bg4', h: '<div class="rw-c" style="padding-bottom:150px"><p class="rw-up">Ke mana uangmu paling sering pergi?</p><div class="rw-rank">' + d.cats.map(function (c, i) {
+      L.push({ bg: 'rw-bg9', h: '<div class="rw-c" style="padding-bottom:150px"><p class="rw-up">Ke mana uangmu paling sering pergi?</p><div class="rw-rank">' + d.cats.map(function (c, i) {
         return '<div class="rw-rk" style="animation-delay:' + (0.3 + i * 0.35) + 's"><span class="n">' + (i + 1) + '</span><div><b>' + esc(c.n) + '</b><i><u style="--w:' + Math.round(c.v / top * 100) + '%;animation-delay:' + (0.6 + i * 0.35) + 's"></u></i></div><em>' + rwShort(c.v) + '</em></div>'; }).join('') + '</div></div>' + rwImg('wallet', 'rw-corner rw-float') });
     }
     if (d.out > 0) {
@@ -5495,7 +5495,6 @@ window.cwFetch = function (url, opts, ms) {
     var s = L[i], st = $('#rw-stage');
     var bars = ''; for (var k = 0; k < L.length; k++) bars += '<i class="' + (k < i ? 'd' : '') + '"><u id="rwb' + k + '"></u></i>';
     $('#rw-bars').innerHTML = bars;
-    $('#rw').classList.toggle('rw-lt', s.bg === 'rw-bg2' || s.bg === 'rw-bg4');
     st.className = 'rw-stage ' + s.bg; st.innerHTML = '<div class="rw-in">' + s.h + '</div>';
     var nodes = st.querySelectorAll('[data-count]');
     Array.prototype.forEach.call(nodes, function (n) {
@@ -5526,7 +5525,7 @@ window.cwFetch = function (url, opts, ms) {
   function rwDismissed() { if (RW.memDis) return true; try { return localStorage.getItem('cw_rw_dis_' + new Date().getFullYear()) === '1'; } catch (e) { return false; } }
   function rwBannerHtml() {
     var m = new Date().getMonth();
-    if ((m !== 11 && m !== 0) || rwDismissed() || !(S.txs && S.txs.length)) return '';
+    if ((m !== 11 && m !== 0) || rwDismissed()) return '';
     return '<div class="rw-ban" onclick="A.rw()"><img src="' + RW_IMG.egg + '" alt=""><div><b>Rewind ' + new Date().getFullYear() + '</b><small>Setahun bareng Bunglon, dari catatanmu</small></div><button type="button" class="rw-play" onclick="event.stopPropagation();A.rw()">Putar</button><button type="button" class="rw-x" aria-label="Tutup" onclick="event.stopPropagation();A.rwDismiss()">\u00d7</button></div>';
   }
   function rwShareCard() {
@@ -16718,7 +16717,7 @@ body #jl-sub:has(.hp-v2) .jl-round { background:#E9E9EA !important; }
 .bal-big .mk-d { font-size:34px; letter-spacing:.14em; }
 .rw { position:fixed; inset:0; z-index:1480; color:#fff; font-family:inherit; overflow:hidden; background:#000; transition:opacity .25s, transform .25s; }
 .rw.rw-hide { opacity:0; pointer-events:none; transform:scale(1.03); }
-.rw-stage { position:absolute; inset:0; padding:calc(env(safe-area-inset-top,0px) + 76px) 24px calc(env(safe-area-inset-bottom,0px) + 28px); display:flex; transition:background .4s; }
+.rw-stage { position:absolute; inset:0; padding:calc(env(safe-area-inset-top,0px) + 76px) 24px calc(env(safe-area-inset-bottom,0px) + 28px); display:flex; }
 .rw-in { position:relative; width:100%; display:flex; flex-direction:column; }
 .rw-c { position:relative; z-index:2; flex:1; display:flex; flex-direction:column; justify-content:center; align-items:flex-start; text-align:left; }
 .rw-bars { position:absolute; z-index:10; left:14px; right:14px; top:calc(env(safe-area-inset-top,0px) + 10px); display:flex; gap:5px; }
@@ -16810,6 +16809,28 @@ body #jl-sub:has(.hp-v2) .jl-round { background:#E9E9EA !important; }
 @media (max-height:700px) { .rw-num { font-size:92px; } .rw-m.rw-big { width:min(60vw,240px); } .rw-tube { height:170px; } .rw-wk { height:150px; } .rw h1 { font-size:28px; } }
 .rw-lt .rw-top { color:#10200A; } .rw-lt .rw-top button { background:rgba(0,0,0,.12); color:#10200A; }
 .rw-lt .rw-bars i { background:rgba(0,0,0,.16); } .rw-lt .rw-bars i u { background:#10200A; }
+
+/* Rewind: semua slide hijau-hitam khas ChaWallet */
+.rw-bg1 { background:radial-gradient(120% 70% at 50% 6%, #1F6B33 0%, #0C2A16 45%, #050E08 100%); }
+.rw-bg2 { background:radial-gradient(110% 60% at 85% 0%, #1A5A2C 0%, #0A2112 50%, #050E08 100%); color:#fff; }
+.rw-bg3 { background:radial-gradient(110% 60% at 10% 0%, #17502A 0%, #0A2112 50%, #040A06 100%); }
+.rw-bg4 { background:radial-gradient(120% 60% at 50% 100%, #1F6B33 0%, #0C2A16 45%, #050E08 100%); color:#fff; }
+.rw-bg5 { background:radial-gradient(110% 60% at 90% 10%, #206B2F 0%, #0B2414 50%, #050E08 100%); }
+.rw-bg6 { background:radial-gradient(110% 60% at 15% 100%, #1B5E2E 0%, #0A2112 50%, #040A06 100%); }
+.rw-bg7 { background:radial-gradient(100% 60% at 50% 100%, #3A6B1C 0%, #0F2A12 48%, #050E08 100%); }
+.rw-months u { background:#C6F432; }
+.rw-bg9 .rw-rk { background:rgba(198,244,50,.1); border:1px solid rgba(198,244,50,.28); }
+.rw-bg9 .rw-rk .n { background:#C6F432; color:#0B1A10; }
+.rw-wk .on u { background:#C6F432; box-shadow:0 0 28px rgba(198,244,50,.55); }
+.rw-wk u { background:rgba(198,244,50,.22); }
+.rw-flame { filter:drop-shadow(0 8px 22px rgba(198,244,50,.45)); }
+.rw-flame path { fill:#C6F432; }
+.rw-bg7 .rw-num { color:#C6F432; }
+.rw h2 em { color:#C6F432; }
+.rw-stamp { color:#C6F432; border-color:#C6F432; }
+.rw-paper { background:#F3F8E6; }
+.rw-tube u.out { background:linear-gradient(#FFB3B3,#FF6B81); }
+.rw-bg9 { background:radial-gradient(120% 60% at 50% 100%, #1F6B33 0%, #0C2A16 45%, #050E08 100%); color:#fff; }
 </style>
 </body>
 </html>

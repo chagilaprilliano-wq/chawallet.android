@@ -5488,6 +5488,18 @@ window.cwFetch = function (url, opts, ms) {
     }
     return h + '</div>';
   }
+  function rwFinal(d) {
+    var pz = d.persona, nm = (S.profile && S.profile.name) || 'kamu', tot = d.out || 1, i;
+    var cats = d.cats.map(function (c) { return '<li><span>' + esc(c.n) + '</span><b data-p="' + Math.round(c.v / tot * 100) + '%" data-n="' + rwShort(c.v) + '">' + (RW.nom ? rwShort(c.v) : Math.round(c.v / tot * 100) + '%') + '</b></li>'; }).join('');
+    return '<h2 class="rw-up">Setahunmu, siap dibagikan</h2>' +
+      '<div class="rw-cardx rw-pop"><div class="rw-ctop"><div class="rw-yr">' + d.yr + '</div><div class="rw-pod"></div>' + rwImg(pz[2], 'rw-pm') + '</div>' +
+      '<div class="rw-cbot"><small>' + esc(nm) + ' adalah</small><h3>' + esc(pz[0]) + '</h3>' +
+      '<div class="rw-cst"><div><b>' + d.n + '</b><s>transaksi</s></div><div><b>' + d.days + '</b><s>hari mencatat</s></div><div><b>' + (d.streak || 0) + '</b><s>hari beruntun</s></div></div>' +
+      (cats ? '<ul class="rw-cl">' + cats + '</ul>' : '') + '<div class="rw-cft"><span>Wrapped ' + d.yr + '</span><span>ChaWallet</span></div></div></div>' +
+      '<label class="rw-tg" onclick="event.stopPropagation()"><span>Tampilkan nominal</span><input type="checkbox" ' + (RW.nom ? 'checked ' : '') + 'onchange="A.rwNom(this.checked)"><i></i></label>' +
+      '<div class="rw-act"><button type="button" class="rw-btn" onclick="event.stopPropagation();A.rwShare()">Bagikan</button></div>' +
+      '<button type="button" class="rw-rp" onclick="event.stopPropagation();A.rwReplay()">Putar ulang</button>';
+  }
   function rwSlides(d) {
     var nm = (S.profile && S.profile.name) || 'kamu', L = [];
     if (!d.n) {
@@ -5509,13 +5521,9 @@ window.cwFetch = function (url, opts, ms) {
       L.push({ bg: 'rw-bg5 rw-dk', dark: 1, h: '<div class="rw-c"><p class="rw-up">Hari paling boros</p><h2 class="rw-up2">' + RW_DAYS[d.topDay] + '</h2><div class="rw-wk">' + order.map(function (k, i) { return '<div class="' + (k === d.topDay ? 'on' : '') + '"><u style="--h:' + Math.max(5, Math.round(d.wk[k] / mw * 100)) + '%;animation-delay:' + (0.3 + i * 0.08) + 's"></u><s>' + RW_DAYS[k].slice(0, 3) + '</s></div>'; }).join('') + '</div><p class="rw-sm rw-up4">Total belanja hari ' + RW_DAYS[d.topDay] + ': <b>' + rp(d.wk[d.topDay]) + '</b></p></div>' });
     }
     if (d.big) {
-      L.push({ bg: 'rw-bg6', h: '<div class="rw-c"><p class="rw-up">Satu pengeluaran terbesar</p><div class="rw-sheet" style="background-image:url(' + RW_IMG.paper + ')"><div class="rw-sin"><small class="rw-brand">CHAWALLET \u00b7 STRUK ' + d.yr + '</small><b>' + esc(d.big.desc || 'Pengeluaran') + '</b><i class="rw-stamp">TERBESAR</i><div class="r"><span>Tanggal</span><span>' + Number(String(d.big.d).slice(8, 10)) + ' ' + RW_MON[+String(d.big.d).slice(5, 7) - 1] + '</span></div><div class="r"><span>Kategori</span><span>' + esc(rwCatName('out', d.big.c)) + '</span></div><div class="r"><span>Porsi keluar</span><span>' + (d.out ? Math.round(d.big.a / d.out * 100) : 0) + '%</span></div><div class="r t"><span>TOTAL</span><span>' + rp(d.big.a) + '</span></div><div class="rw-bar"></div></div></div></div>' + rwImg('wallet', 'rw-corner rw-float') });
+      L.push({ bg: 'rw-bg6', h: '<div class="rw-c"><p class="rw-up">Satu pengeluaran terbesar</p><div class="rw-slot"><div class="rw-sheet" style="background-image:url(' + RW_IMG.paper + ')"><div class="rw-sin"><small class="rw-brand">CHAWALLET \u00b7 STRUK ' + d.yr + '</small><b>' + esc(d.big.desc || 'Pengeluaran') + '</b><div class="r"><span>Tanggal</span><span>' + Number(String(d.big.d).slice(8, 10)) + ' ' + RW_MON[+String(d.big.d).slice(5, 7) - 1] + '</span></div><div class="r"><span>Kategori</span><span>' + esc(rwCatName('out', d.big.c)) + '</span></div><div class="r"><span>Porsi keluar</span><span>' + (d.out ? Math.round(d.big.a / d.out * 100) : 0) + '%</span></div><div class="r t"><span>TOTAL</span><span>' + rp(d.big.a) + '</span></div><div class="rw-bar"></div></div><i class="rw-stamp">TERBESAR</i></div></div></div>' + rwImg('wallet', 'rw-corner rw-float') });
     }
-    var pz = d.persona;
-    L.push({ bg: 'rw-bg8', h: rwConf(22) + '<div class="rw-c" style="align-items:center;text-align:center"><div class="rw-flipw" onclick="event.stopPropagation();A.rwFlip(this)"><div class="rw-flip"><div class="rw-ff rw-front" style="--pc:' + pz[3] + '">' + rwImg(pz[2], 'rw-pm') + '<div class="rw-fb"><span>Wrapped ' + d.yr + '</span><h2>' + esc(pz[0]) + '</h2><p>' + esc(pz[1]) + '</p></div></div>' +
-      '<div class="rw-ff rw-back"><small>Alasannya</small><div class="rw-bs"><div><b>' + d.n + '</b><s>transaksi</s></div><div><b>' + d.days + '</b><s>hari mencatat</s></div><div><b>' + (d.streak || 0) + '</b><s>hari beruntun</s></div><div><b>' + Math.max(0, d.rate) + '%</b><s>uang disisakan</s></div></div><em>ChaWallet</em></div></div></div>' +
-      '<p class="rw-sm rw-hint">Ketuk kartu untuk membalik</p>' +
-      '<div class="rw-act"><button type="button" class="rw-btn" onclick="event.stopPropagation();A.rwShare()">Bagikan kartu</button><button type="button" class="rw-btn g" onclick="event.stopPropagation();A.rwClose()">Selesai</button></div></div>' });
+    L.push({ bg: 'rw-bg8 rw-dk', dark: 1, h: rwConf(22) + '<div class="rw-c rw-fin">' + rwFinal(d) + '</div>' });
     return L;
   }
   function rwEnsure() {
@@ -5573,25 +5581,35 @@ window.cwFetch = function (url, opts, ms) {
     return '<div class="rw-ban" onclick="A.rw()"><img src="' + RW_IMG.egg + '" alt=""><div><b>Wrapped ' + new Date().getFullYear() + '</b><small>Setahun bareng Bunglon, dari catatanmu</small></div><button type="button" class="rw-play" onclick="event.stopPropagation();A.rw()">Putar</button><button type="button" class="rw-x" aria-label="Tutup" onclick="event.stopPropagation();A.rwDismiss()">\u00d7</button></div>';
   }
   function rwShareCard() {
-    var d = RW.d, c = document.createElement('canvas'); c.width = 1080; c.height = 1920;
-    var x = c.getContext('2d'), g = x.createLinearGradient(0, 0, 1080, 1920);
-    g.addColorStop(0, '#E6FF5C'); g.addColorStop(.4, '#D4FF00'); g.addColorStop(1, '#C4F000'); x.fillStyle = g; x.fillRect(0, 0, 1080, 1920);
-    x.fillStyle = '#0B1200'; x.font = '800 44px sans-serif'; x.textAlign = 'center'; x.fillText('WRAPPED ' + d.yr, 540, 190);
+    var d = RW.d, pz = d.persona, nm = (S.profile && S.profile.name) || 'kamu', c = document.createElement('canvas'); c.width = 1080; c.height = 1920;
+    var x = c.getContext('2d');
+    var rr = function (px, py, w, hh, r) { x.beginPath(); if (x.roundRect) x.roundRect(px, py, w, hh, r); else x.rect(px, py, w, hh); };
+    x.fillStyle = '#101111'; x.fillRect(0, 0, 1080, 1920);
+    var X = 90, Y = 120, W = 900, H = 1640;
+    x.save(); rr(X, Y, W, H, 70); x.clip();
+    var g = x.createLinearGradient(0, Y, 0, Y + 900); g.addColorStop(0, '#E6FF5C'); g.addColorStop(1, '#D4FF00'); x.fillStyle = g; x.fillRect(X, Y, W, 960);
+    x.textAlign = 'center'; x.font = '900 250px sans-serif'; x.lineJoin = 'round';
+    x.fillStyle = '#0B1200'; x.fillText(d.yr, 540 + 10, Y + 270 + 10);
+    x.lineWidth = 12; x.strokeStyle = '#0B1200'; x.strokeText(d.yr, 540, Y + 270); x.fillStyle = '#fff'; x.fillText(d.yr, 540, Y + 270);
+    x.fillStyle = '#0B1200'; x.fillRect(X + 120, Y + 860, W - 240, 100); x.fillRect(X + 260, Y + 800, W - 520, 70); x.fillRect(X + 380, Y + 750, W - 760, 60);
+    x.fillStyle = '#0B1200'; x.fillRect(X, Y + 960, W, H - 960);
     var im = new Image();
     return new Promise(function (res) {
       im.onload = function () {
-        x.fillStyle = d.persona[3]; x.beginPath(); x.roundRect ? x.roundRect(120, 260, 840, 760, 60) : x.rect(120, 260, 840, 760); x.fill(); x.drawImage(im, 190, 290, 700, 700);
-        x.fillStyle = '#0B1200'; x.font = '800 92px sans-serif'; x.fillText(d.persona[0], 540, 1140);
-        x.fillStyle = 'rgba(11,18,0,.75)'; x.font = '500 40px sans-serif';
-        var w = d.persona[1].split(' '), line = '', y = 1220;
-        w.forEach(function (t) { var tt = line + t + ' '; if (x.measureText(tt).width > 860 && line) { x.fillText(line.trim(), 540, y); y += 56; line = t + ' '; } else line = tt; });
-        x.fillText(line.trim(), 540, y);
-        var st = [[d.n, 'transaksi'], [d.days, 'hari aktif'], [d.streak || 0, 'hari rekor']];
-        st.forEach(function (s, i) { var cx = 220 + i * 320; x.fillStyle = '#0B1200'; x.beginPath(); x.roundRect ? x.roundRect(cx - 140, 1480, 280, 200, 36) : x.rect(cx - 140, 1480, 280, 200); x.fill(); x.fillStyle = '#D4FF00'; x.font = '800 80px sans-serif'; x.fillText(String(s[0]), cx, 1592); x.fillStyle = 'rgba(255,255,255,.75)'; x.font = '500 32px sans-serif'; x.fillText(s[1], cx, 1646); });
-        x.fillStyle = 'rgba(11,18,0,.6)'; x.font = '600 34px sans-serif'; x.fillText('ChaWallet \u00b7 dicatat 100% di HP', 540, 1820);
+        x.drawImage(im, 290, Y + 330, 500, 500);
+        x.textAlign = 'left'; var L = X + 70;
+        x.fillStyle = '#fff'; x.font = '500 40px sans-serif'; x.fillText(nm + ' adalah', L, Y + 1030);
+        x.fillStyle = '#D4FF00'; var fs = 104; x.font = '900 ' + fs + 'px sans-serif'; while (x.measureText(pz[0]).width > W - 140 && fs > 50) { fs -= 4; x.font = '900 ' + fs + 'px sans-serif'; }
+        x.fillText(pz[0], L, Y + 1140);
+        [[d.n, 'transaksi'], [d.days, 'hari mencatat'], [d.streak || 0, 'hari beruntun']].forEach(function (s, i) { var cx = L + i * 270; x.fillStyle = '#fff'; x.font = '800 80px sans-serif'; x.fillText(String(s[0]), cx, Y + 1260); x.fillStyle = 'rgba(255,255,255,.7)'; x.font = '500 32px sans-serif'; x.fillText(s[1], cx, Y + 1306); });
+        var tot = d.out || 1;
+        d.cats.forEach(function (ct, i) { var yy = Y + 1400 + i * 62; x.fillStyle = '#fff'; x.font = '600 40px sans-serif'; x.textAlign = 'left'; x.fillText(ct.n, L, yy); x.textAlign = 'right'; x.fillStyle = '#D4FF00'; x.font = '800 40px sans-serif'; x.fillText(RW.nom ? rwShort(ct.v) : Math.round(ct.v / tot * 100) + '%', X + W - 70, yy); });
+        x.textAlign = 'left'; x.fillStyle = 'rgba(255,255,255,.55)'; x.font = '500 32px sans-serif'; x.fillText('Wrapped ' + d.yr, L, Y + H - 40); x.textAlign = 'right'; x.fillText('ChaWallet', X + W - 70, Y + H - 40);
+        x.restore();
+        x.textAlign = 'center'; x.fillStyle = 'rgba(255,255,255,.6)'; x.font = '600 34px sans-serif'; x.fillText("Dicatat 100% di HP \u00b7 ChaWallet", 540, 1850);
         c.toBlob(res, 'image/png');
       };
-      im.src = RW_IMG[d.persona[2]] || RW_IMG.wave;
+      im.src = RW_IMG[pz[2]] || RW_IMG.wave;
     });
   }
   function rwShare() {
@@ -11721,6 +11739,8 @@ window.cwFetch = function (url, opts, ms) {
     rwPause: function () { RW.userPaused = !RW.userPaused; RW.paused = RW.userPaused; rwPzIcon(); },
     rwShare: function () { rwShare(); },
     rwFlip: function (el) { el.classList.toggle('fl'); },
+    rwNom: function (on) { RW.nom = !!on; Array.prototype.forEach.call(document.querySelectorAll('#rw .rw-cl b'), function (e) { e.textContent = e.getAttribute(on ? 'data-n' : 'data-p'); }); },
+    rwReplay: function () { RW.paused = false; RW.userPaused = false; rwPzIcon(); rwShow(0); },
     rwDismiss: function () { RW.memDis = true; try { localStorage.setItem('cw_rw_dis_' + new Date().getFullYear(), '1'); } catch (e) {} render(); },
     balToggle: function () { balMem = !balHidden(); try { localStorage.setItem('cw_balhide', balMem ? '1' : '0'); } catch (e) {} balApply(); },
     balTap: function () { if (!balHidden()) A.balToggle(); },
@@ -16974,6 +16994,36 @@ body #jl-sub:has(.hp-v2) .jl-round { background:#E9E9EA !important; }
 #rw .rw-sin .rw-stamp { position:static; align-self:flex-end; margin:1.5cqw 0 2.5cqw; font-size:11px; font-size:3.4cqw; padding:.8cqw 2.4cqw; border-width:2px; transform:rotate(-8deg) scale(1); animation:rwStampIn .4s .9s both; }
 @keyframes rwStampIn { from { opacity:0; transform:rotate(-8deg) scale(2); } to { opacity:.92; transform:rotate(-8deg) scale(1); } }
 #rw .rw-stage.rw-bg8 .rw-c { z-index:auto; }
+
+/* Wrapped v5: struk keluar dari slot + layar akhir */
+.rw-slot { position:relative; width:min(100%,340px); margin:18px auto 0; clip-path:inset(0 -40px -80px -40px); }
+.rw-slot::before { content:''; position:absolute; left:-4%; right:-4%; top:-2px; height:7px; border-radius:6px; background:#0B1200; z-index:4; box-shadow:0 3px 8px rgba(11,18,0,.35); }
+#rw .rw-slot .rw-sheet { margin:0; transform:none; width:100%; animation:rwPrint 1.4s .3s cubic-bezier(.22,.75,.25,1) both; }
+@keyframes rwPrint { from { transform:translateY(-104%); } to { transform:translateY(0); } }
+#rw .rw-sheet > .rw-stamp { position:absolute; right:5%; bottom:19%; top:auto; margin:0; font-size:15px; font-size:5.2cqw; padding:1cqw 3cqw; border-width:3px; background:rgba(255,255,255,.35); transform:rotate(-8deg); opacity:0; animation:rwSlam .35s 2s cubic-bezier(.2,1.4,.4,1) both; z-index:3; }
+@keyframes rwSlam { from { opacity:0; transform:rotate(-8deg) scale(2.6); } to { opacity:.95; transform:rotate(-8deg) scale(1); } }
+.rw-fin { align-items:center !important; text-align:center !important; justify-content:flex-start !important; padding-top:0; }
+#rw .rw-fin h2 { font-size:22px; margin:0 0 12px; color:#fff; }
+.rw-cardx { position:relative; z-index:8; container-type:inline-size; width:min(76vw,310px); width:min(76vw,310px,calc((100vh - 340px) * .64)); border-radius:7cqw; overflow:hidden; background:#101111; box-shadow:0 0 0 1px rgba(255,255,255,.12), 0 24px 50px rgba(0,0,0,.5); text-align:left; }
+.rw-ctop { position:relative; height:74cqw; background:linear-gradient(#E6FF5C,#D4FF00); overflow:hidden; }
+.rw-yr { position:absolute; top:3cqw; left:0; right:0; text-align:center; font-size:27cqw; font-weight:900; line-height:1; letter-spacing:.02em; color:#fff; -webkit-text-stroke:1.2cqw #0B1200; paint-order:stroke fill; text-shadow:1.6cqw 1.6cqw 0 #0B1200; }
+.rw-pod { position:absolute; left:14%; right:14%; bottom:0; height:12cqw; background:#0B1200; clip-path:polygon(0 100%,0 62%,16% 62%,16% 38%,34% 38%,34% 0,66% 0,66% 38%,84% 38%,84% 62%,100% 62%,100% 100%); }
+#rw .rw-ctop .rw-pm { position:absolute; left:50%; bottom:6cqw; width:54cqw; height:54cqw; transform:translateX(-50%); object-fit:contain; filter:drop-shadow(0 2cqw 2cqw rgba(0,0,0,.25)); }
+.rw-cbot { padding:5cqw 6cqw 5cqw; color:#fff; }
+.rw-cbot small { font-size:4.2cqw; opacity:.85; }
+#rw .rw-cbot h3 { margin:1cqw 0 3.5cqw; font-size:10cqw; font-weight:900; line-height:1.05; color:#D4FF00; }
+.rw-cst { display:flex; gap:4cqw; } .rw-cst div { flex:1; min-width:0; }
+.rw-cst b { display:block; font-size:9.5cqw; font-weight:800; line-height:1; } .rw-cst s { text-decoration:none; font-size:3.4cqw; opacity:.72; }
+.rw-cl { list-style:none; margin:4cqw 0 0; padding:0; } .rw-cl li { display:flex; justify-content:space-between; gap:3cqw; font-size:4.4cqw; font-weight:600; padding:.8cqw 0; } .rw-cl b { color:#D4FF00; font-weight:800; }
+.rw-cft { display:flex; justify-content:space-between; margin-top:4cqw; font-size:3.4cqw; opacity:.5; }
+.rw-tg { position:relative; z-index:8; display:flex; align-items:center; justify-content:space-between; width:min(86vw,340px); margin:12px auto 0; font-size:15px; color:#fff; cursor:pointer; }
+.rw-tg input { position:absolute; opacity:0; pointer-events:none; }
+.rw-tg i { width:46px; height:26px; border-radius:20px; background:rgba(255,255,255,.25); position:relative; transition:background .2s; }
+.rw-tg i::after { content:''; position:absolute; top:3px; left:3px; width:20px; height:20px; border-radius:50%; background:#fff; transition:transform .2s; }
+.rw-tg input:checked + i { background:#D4FF00; } .rw-tg input:checked + i::after { transform:translateX(20px); background:#0B1200; }
+#rw .rw-fin .rw-act { width:min(86vw,340px); margin-top:12px; }
+#rw .rw-fin .rw-btn { background:#D4FF00; color:#0B1200; }
+.rw-rp { position:relative; z-index:8; background:none; border:0; color:#fff; font-size:15px; font-weight:700; padding:12px; }
 </style>
 </body>
 </html>

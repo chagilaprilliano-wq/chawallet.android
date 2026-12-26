@@ -5050,6 +5050,8 @@ window.cwFetch = function (url, opts, ms) {
   var APP_VERSION = '1.2.0'; // satu-satunya sumber versi di UI; samakan dengan VERSION_NAME di .github/workflows/build-apk.yml
   var CW_CHANGELOG = [
     { d: '2026-12-26', v: APP_VERSION, items: [
+      ['baru', 'Wrapped 2026: rangkuman setahun gaya story dengan Bunglon, heatmap hari mencatat, struk pengeluaran terbesar, dan kartu persona yang bisa dibalik dan dibagikan.'],
+      ['baru', 'Saldo di Beranda bisa disembunyikan, termasuk kotak geser. Tombol Catat, Transfer, dan suara juga dibesarkan.'],
       ['baru', 'Pusat Bantuan baru: kategori dengan ikon hijau, daftar artikel, halaman artikel lengkap dengan langkah dan artikel terkait, serta puluhan panduan tambahan.'],
       ['baru', 'Jelajah ditata ulang: Buka semua alat di bawah Pengaturan, dan Yang Baru kini ada di Butuh bantuan.'],
       ['baru', 'Pengaturan Bahasa untuk teks aplikasi, dan Bahasa suara untuk dikte di Catat serta chat Bunglon.'],
@@ -5404,16 +5406,18 @@ window.cwFetch = function (url, opts, ms) {
   function rwData() {
     var yr = String(new Date().getFullYear());
     var tx = (S.txs || []).filter(function (t) { return String(t.d || '').slice(0, 4) === yr; });
-    var d = { yr: yr, n: tx.length, days: 0, inn: 0, out: 0, cats: [], wk: [0, 0, 0, 0, 0, 0, 0], mon: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], big: null, streak: 0 };
+    var d = { yr: yr, n: tx.length, days: 0, inn: 0, out: 0, cats: [], wk: [0, 0, 0, 0, 0, 0, 0], mon: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], big: null, streak: 0, hr: [0, 0, 0], we: 0, tf: 0, sk: {}, dayN: {} };
     var dset = {}, cat = {};
     tx.forEach(function (t) {
-      var k = String(t.d).slice(0, 10); dset[k] = 1;
+      var k = String(t.d).slice(0, 10); dset[k] = 1; d.dayN[k] = (d.dayN[k] || 0) + 1;
+      var hh = +String(t.d).slice(11, 13); if (!isNaN(hh)) d.hr[(hh >= 22 || hh < 4) ? 0 : (hh >= 5 && hh < 10) ? 1 : 2]++;
+      if (t.t === 'tf') d.tf++;
       d.mon[+k.slice(5, 7) - 1]++;
       if (t.t === 'in') d.inn += t.a;
       if (t.t === 'out') {
         d.out += t.a;
         cat[t.c || ''] = (cat[t.c || ''] || 0) + t.a;
-        d.wk[new Date(+k.slice(0, 4), +k.slice(5, 7) - 1, +k.slice(8, 10)).getDay()] += t.a;
+        var wd = new Date(+k.slice(0, 4), +k.slice(5, 7) - 1, +k.slice(8, 10)).getDay(); d.wk[wd] += t.a; if (wd === 0 || wd === 6) d.we += t.a;
         if (!d.big || t.a > d.big.a) d.big = t;
       }
     });
@@ -5423,19 +5427,35 @@ window.cwFetch = function (url, opts, ms) {
     ks.forEach(function (k) {
       var cur = Date.UTC(+k.slice(0, 4), +k.slice(5, 7) - 1, +k.slice(8, 10)) / 86400000;
       run = (prev !== null && cur - prev === 1) ? run + 1 : 1; prev = cur;
-      if (run > d.streak) d.streak = run;
+      if (run > d.streak) { d.streak = run; d.sEnd = k; d.sLen = run; }
     });
     d.rate = d.inn > 0 ? Math.round((d.inn - d.out) / d.inn * 100) : 0;
     var mx = 0; d.wk.forEach(function (v, i) { if (v > d.wk[mx]) mx = i; }); d.topDay = mx;
     var mm = 0; d.mon.forEach(function (v, i) { if (v > d.mon[mm]) mm = i; }); d.topMon = mm;
-    var p;
-    if (d.n < 5) p = ['Si Pemula Pemberani', 'Baru mulai, tapi langkah pertamamu sudah benar.'];
-    else if (d.rate >= 30) p = ['Si Penabung Sakti', 'Pemasukanmu banyak tersisa. Dompetmu tersenyum.'];
-    else if (d.days >= 20) p = ['Si Rajin Catat', 'Hampir tidak ada hari yang terlewat dari catatanmu.'];
-    else if (d.out > d.inn && d.inn > 0) p = ['Si Dermawan', 'Pengeluaran melewati pemasukan. Saatnya atur ulang pelan-pelan.'];
-    else p = ['Si Seimbang', 'Masuk dan keluar berjalan beriringan. Pertahankan.'];
+    var p = rwPersona(d);
     d.persona = p;
     return d;
+  }
+  function rwPersona(d) {
+    var tc = d.cats.length ? d.cats[0].n.toLowerCase() : '', nn = d.n || 1, hs = d.hr[0] + d.hr[1] + d.hr[2] || 1;
+    var P = function (n, t, im, c) { return [n, t, im, c]; };
+    if (d.n < 5) return P('Si Pemula Pemberani', 'Baru mulai, tapi langkah pertamamu sudah benar.', 'egg', '#FFD9A8');
+    if (d.out > d.inn && d.inn > 0) return P('Si Dermawan', 'Pengeluaran melewati pemasukan. Saatnya atur ulang pelan-pelan.', 'money', '#FFC2CF');
+    if (d.rate >= 40) return P('Si Penabung Sakti', 'Lebih dari separuh pemasukanmu tersisa. Dompetmu tersenyum.', 'wallet', '#BFEFC4');
+    if (d.streak >= 14) return P('Si Rantai Baja', 'Dua pekan lebih tanpa putus mencatat. Disiplinmu luar biasa.', 'wave', '#C9D8FF');
+    if (d.days >= 25) return P('Si Rajin Catat', 'Hampir tidak ada hari yang terlewat dari catatanmu.', 'struk', '#DDBBF9');
+    if (/makan|jajan|kopi|kuliner|minum|snack/.test(tc)) return P('Si Pemburu Kuliner', 'Perutmu jadi pos terbesar. Selera tinggi, catatan rapi.', 'money', '#FFD9A8');
+    if (/transport|bensin|ojek|bbm|parkir|motor|mobil|angkut/.test(tc)) return P('Si Pejalan Jauh', 'Mobilitasmu tinggi tahun ini. Jalan terus, catat terus.', 'wave', '#BFE3FF');
+    if (/belanja|fashion|baju|shop|online/.test(tc)) return P('Si Tukang Belanja', 'Keranjangmu paling sering penuh. Untung semuanya tercatat.', 'wallet', '#FFC2CF');
+    if (/tagihan|cicil|listrik|pulsa|internet|sewa|kost|kos/.test(tc)) return P('Si Tertib Tagihan', 'Kewajiban selalu kamu bereskan. Hidup jadi lebih tenang.', 'struk', '#C9D8FF');
+    if (/hibur|game|film|langgan|musik|hobi/.test(tc)) return P('Si Penikmat Hiburan', 'Kamu tahu cara bersenang-senang tanpa lupa mencatat.', 'wave', '#DDBBF9');
+    if (d.hr[0] / hs >= 0.4) return P('Si Burung Hantu', 'Catatanmu paling ramai saat orang lain tidur.', 'egg', '#C9D8FF');
+    if (d.hr[1] / hs >= 0.4) return P('Si Pagi Produktif', 'Kamu mencatat saat dunia baru bangun. Hari dimulai rapi.', 'wave', '#FFF0A8');
+    if (d.out > 0 && d.we / d.out >= 0.5) return P('Si Anak Akhir Pekan', 'Dompetmu paling bergerak saat libur. Wajar, kamu butuh senang.', 'money', '#FFD9A8');
+    if (d.tf / nn >= 0.2) return P('Si Pemindah Dana', 'Kamu lihai memutar uang antar dompet. Rapi dan terkontrol.', 'wallet', '#BFEFC4');
+    if (d.big && d.out > 0 && d.big.a / d.out >= 0.5) return P('Si Sekali Sikat', 'Satu pengeluaran besar mendominasi tahunmu. Sisanya hemat.', 'struk', '#FFC2CF');
+    if (d.rate >= 15) return P('Si Hemat Cermat', 'Pelan tapi pasti, ada saja yang tersisa tiap bulan.', 'wallet', '#BFEFC4');
+    return P('Si Seimbang', 'Masuk dan keluar berjalan beriringan. Pertahankan.', 'wave', '#DDBBF9');
   }
   function rwImg(k, cls) { return '<img class="rw-m ' + (cls || '') + '" src="' + RW_IMG[k] + '" alt="Bunglon">'; }
   function rwConf(n) {
@@ -5443,42 +5463,65 @@ window.cwFetch = function (url, opts, ms) {
     for (var i = 0; i < n; i++) h += '<i style="left:' + Math.round(Math.random() * 100) + '%;background:' + c[i % c.length] + ';animation-delay:' + (Math.random() * 1.2).toFixed(2) + 's;animation-duration:' + (2.2 + Math.random() * 1.6).toFixed(2) + 's"></i>';
     return '<div class="rw-conf">' + h + '</div>';
   }
+  function rwStreakText(d) {
+    if (!d.sEnd) return 'Mulai tahun ini, ceritamu baru dimulai.';
+    var e = new Date(+d.sEnd.slice(0, 4), +d.sEnd.slice(5, 7) - 1, +d.sEnd.slice(8, 10)), s = new Date(e.getTime() - (d.sLen - 1) * 86400000);
+    var f = function (x) { return x.getDate() + ' ' + ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'][x.getMonth()]; };
+    return d.sLen > 1 ? 'Rekormu <b>' + d.sLen + ' hari</b> beruntun, ' + f(s) + ' sampai ' + f(e) + '.' : 'Rekormu <b>1 hari</b>. Besok coba dua hari beruntun.';
+  }
+  function rwHeat(d) {
+    var yr = +d.yr, sk = {}, i;
+    if (d.sEnd) for (i = 0; i < d.sLen; i++) { var dt = new Date(+d.sEnd.slice(0, 4), +d.sEnd.slice(5, 7) - 1, +d.sEnd.slice(8, 10) - i); sk[dt.getFullYear() + '-' + ('0' + (dt.getMonth() + 1)).slice(-2) + '-' + ('0' + dt.getDate()).slice(-2)] = 1; }
+    var mx = 1; Object.keys(d.dayN).forEach(function (k) { if (d.dayN[k] > mx) mx = d.dayN[k]; });
+    var h = '<div class="rw-heat">';
+    for (var m = 0; m < 12; m++) {
+      var len = new Date(yr, m + 1, 0).getDate();
+      h += '<b>' + RW_MON[m] + '</b><div class="rw-hr">';
+      for (var dd = 1; dd <= 31; dd++) {
+        if (dd > len) { h += '<i class="rw-nx"></i>'; continue; }
+        var k = yr + '-' + ('0' + (m + 1)).slice(-2) + '-' + ('0' + dd).slice(-2), n = d.dayN[k] || 0, c = '';
+        if (n) c = 'l' + Math.min(3, n + 1);
+        if (sk[k]) c += ' s';
+        h += '<i class="' + c + '" style="animation-delay:' + (0.25 + (m * 31 + dd) * 0.0035).toFixed(2) + 's"></i>';
+      }
+      h += '</div>';
+    }
+    return h + '</div>';
+  }
   function rwSlides(d) {
     var nm = (S.profile && S.profile.name) || 'kamu', L = [];
     if (!d.n) {
       return [{ bg: 'rw-bg1', h: '<div class="rw-c">' + rwImg('egg', 'rw-float rw-big') + '<h2 class="rw-up">Ceritamu belum menetas</h2><p class="rw-up2">Catat transaksi dulu. Setelah itu Bunglon bisa merangkum ' + d.yr + '-mu di sini.</p></div>' }];
     }
-    L.push({ bg: 'rw-bg1', h: rwConf(16) + '<div class="rw-c"><span class="rw-tag rw-up">REWIND ' + d.yr + '</span>' + rwImg('egg', 'rw-pop rw-big') + '<h1 class="rw-up2">Setahun bareng Bunglon,<br><b>' + esc(nm) + '</b></h1><p class="rw-up3">Ketuk untuk lanjut. Semua cerita ini dihitung di HP-mu, tidak dikirim ke mana pun.</p></div>' });
-    var mxm = Math.max.apply(null, d.mon) || 1;
-    L.push({ bg: 'rw-bg2', h: '<div class="rw-c" style="padding-bottom:130px"><p class="rw-up">Kamu sudah mencatat</p><div class="rw-num rw-up2" data-count="' + d.n + '">0</div><p class="rw-up3">transaksi, tersebar di <b>' + d.days + ' hari</b> berbeda.</p>' +
-      '<div class="rw-months">' + d.mon.map(function (v, i) { return '<div><u style="--h:' + Math.max(6, Math.round(v / mxm * 100)) + '%;animation-delay:' + (0.4 + i * 0.05) + 's"></u><s>' + RW_MON[i].charAt(0) + '</s></div>'; }).join('') + '</div>' +
-      '<p class="rw-sm rw-up4">Paling ramai: <b>' + RW_MON[d.topMon] + '</b></p></div>' + rwImg('struk', 'rw-corner rw-float') });
+    L.push({ bg: 'rw-bg1', h: rwConf(16) + '<div class="rw-c"><span class="rw-tag rw-up">WRAPPED ' + d.yr + '</span>' + rwImg('egg', 'rw-pop rw-big') + '<h1 class="rw-up2">Setahun bareng Bunglon,<br><b>' + esc(nm) + '</b></h1><p class="rw-up3">Ketuk untuk lanjut. Semua cerita ini dihitung di HP-mu, tidak dikirim ke mana pun.</p></div>' });
+    L.push({ bg: 'rw-bg2 rw-dk', dark: 1, h: '<div class="rw-c" style="padding-bottom:8px;justify-content:flex-start"><p class="rw-up">Kamu mencatat</p><div class="rw-num rw-up2" data-count="' + d.n + '">0</div><p class="rw-up3">transaksi, di <b>' + d.days + ' hari</b> berbeda.</p>' + rwHeat(d) +
+      '<p class="rw-sm rw-up4" style="font-size:16px">' + rwStreakText(d) + '</p></div>' });
     var mxio = Math.max(d.inn, d.out) || 1;
     L.push({ bg: 'rw-bg3', h: '<div class="rw-c" style="padding-bottom:150px"><p class="rw-up">Uang masuk vs uang keluar</p><div class="rw-tubes"><div><div class="rw-tube"><u class="in" style="--h:' + Math.max(8, Math.round(d.inn / mxio * 100)) + '%"></u></div><b>' + rwShort(d.inn) + '</b><s>Masuk</s></div><div><div class="rw-tube"><u class="out" style="--h:' + Math.max(8, Math.round(d.out / mxio * 100)) + '%"></u></div><b>' + rwShort(d.out) + '</b><s>Keluar</s></div></div>' +
       '<h2 class="rw-up3">' + (d.inn > 0 ? (d.rate >= 0 ? 'Kamu menyisihkan <em>' + d.rate + '%</em> dari pemasukan.' : 'Pengeluaranmu <em>' + Math.abs(d.rate) + '%</em> di atas pemasukan.') : 'Belum ada pemasukan tercatat.') + '</h2></div>' + rwImg('money', 'rw-corner rw-float') });
     if (d.cats.length) {
       var top = d.cats[0].v || 1;
-      L.push({ bg: 'rw-bg9', h: '<div class="rw-c" style="padding-bottom:150px"><p class="rw-up">Ke mana uangmu paling sering pergi?</p><div class="rw-rank">' + d.cats.map(function (c, i) {
+      L.push({ bg: 'rw-bg9 rw-dk', dark: 1, h: '<div class="rw-c" style="padding-bottom:150px"><p class="rw-up">Ke mana uangmu paling sering pergi?</p><div class="rw-rank">' + d.cats.map(function (c, i) {
         return '<div class="rw-rk" style="animation-delay:' + (0.3 + i * 0.35) + 's"><span class="n">' + (i + 1) + '</span><div><b>' + esc(c.n) + '</b><i><u style="--w:' + Math.round(c.v / top * 100) + '%;animation-delay:' + (0.6 + i * 0.35) + 's"></u></i></div><em>' + rwShort(c.v) + '</em></div>'; }).join('') + '</div></div>' + rwImg('wallet', 'rw-corner rw-float') });
     }
     if (d.out > 0) {
       var mw = Math.max.apply(null, d.wk) || 1, order = [1, 2, 3, 4, 5, 6, 0];
-      L.push({ bg: 'rw-bg5', h: '<div class="rw-c"><p class="rw-up">Hari paling boros</p><h2 class="rw-up2">' + RW_DAYS[d.topDay] + '</h2><div class="rw-wk">' + order.map(function (k, i) { return '<div class="' + (k === d.topDay ? 'on' : '') + '"><u style="--h:' + Math.max(5, Math.round(d.wk[k] / mw * 100)) + '%;animation-delay:' + (0.3 + i * 0.08) + 's"></u><s>' + RW_DAYS[k].slice(0, 3) + '</s></div>'; }).join('') + '</div><p class="rw-sm rw-up4">Total belanja hari ' + RW_DAYS[d.topDay] + ': <b>' + rp(d.wk[d.topDay]) + '</b></p></div>' });
+      L.push({ bg: 'rw-bg5 rw-dk', dark: 1, h: '<div class="rw-c"><p class="rw-up">Hari paling boros</p><h2 class="rw-up2">' + RW_DAYS[d.topDay] + '</h2><div class="rw-wk">' + order.map(function (k, i) { return '<div class="' + (k === d.topDay ? 'on' : '') + '"><u style="--h:' + Math.max(5, Math.round(d.wk[k] / mw * 100)) + '%;animation-delay:' + (0.3 + i * 0.08) + 's"></u><s>' + RW_DAYS[k].slice(0, 3) + '</s></div>'; }).join('') + '</div><p class="rw-sm rw-up4">Total belanja hari ' + RW_DAYS[d.topDay] + ': <b>' + rp(d.wk[d.topDay]) + '</b></p></div>' });
     }
     if (d.big) {
-      L.push({ bg: 'rw-bg6', h: '<div class="rw-c"><p class="rw-up">Satu pengeluaran terbesar</p><div class="rw-sheet" style="background-image:url(' + RW_IMG.paper + ');aspect-ratio:0.8724"><div class="rw-sin"><small class="rw-brand">CHAWALLET \u00b7 STRUK ' + d.yr + '</small><b>' + esc(d.big.desc || 'Pengeluaran') + '</b><div class="r"><span>Tanggal</span><span>' + Number(String(d.big.d).slice(8, 10)) + ' ' + RW_MON[+String(d.big.d).slice(5, 7) - 1] + '</span></div><div class="r"><span>Kategori</span><span>' + esc(rwCatName('out', d.big.c)) + '</span></div><div class="r"><span>Porsi dari total keluar</span><span>' + (d.out ? Math.round(d.big.a / d.out * 100) : 0) + '%</span></div><div class="r t"><span>TOTAL</span><span>' + rp(d.big.a) + '</span></div><div class="rw-bar"></div><i class="rw-stamp">TERBESAR</i></div></div></div>' + rwImg('wallet', 'rw-corner rw-float') });
+      L.push({ bg: 'rw-bg6', h: '<div class="rw-c"><p class="rw-up">Satu pengeluaran terbesar</p><div class="rw-sheet" style="background-image:url(' + RW_IMG.paper + ')"><div class="rw-sin"><small class="rw-brand">CHAWALLET \u00b7 STRUK ' + d.yr + '</small><b>' + esc(d.big.desc || 'Pengeluaran') + '</b><i class="rw-stamp">TERBESAR</i><div class="r"><span>Tanggal</span><span>' + Number(String(d.big.d).slice(8, 10)) + ' ' + RW_MON[+String(d.big.d).slice(5, 7) - 1] + '</span></div><div class="r"><span>Kategori</span><span>' + esc(rwCatName('out', d.big.c)) + '</span></div><div class="r"><span>Porsi keluar</span><span>' + (d.out ? Math.round(d.big.a / d.out * 100) : 0) + '%</span></div><div class="r t"><span>TOTAL</span><span>' + rp(d.big.a) + '</span></div><div class="rw-bar"></div></div></div></div>' + rwImg('wallet', 'rw-corner rw-float') });
     }
-    if (d.streak > 1) {
-      L.push({ bg: 'rw-bg7', h: '<div class="rw-c"><svg class="rw-flame" viewBox="0 0 64 64"><path d="M34 4c2 10-4 14-8 20-5 7-4 13 0 17-6-1-10-7-9-14-7 7-9 15-5 23 4 8 14 13 24 11 12-2 18-12 15-23-2-8-8-11-9-19-1 4-3 6-6 6 2-7 1-14-2-21z" fill="#FFF3C4"/></svg><div class="rw-num rw-up2" data-count="' + d.streak + '">0</div><h2 class="rw-up3">hari beruntun mencatat</h2><p class="rw-sm rw-up4">Rekor terbaikmu tahun ini. Konsisten itu kebiasaan, bukan bakat.</p></div>' });
-    }
-    L.push({ bg: 'rw-bg8', h: rwConf(22) + '<div class="rw-c"><div class="rw-card rw-pop">' + rwImg('wave', 'rw-float') + '<span class="rw-tag">KARTU REWIND ' + d.yr + '</span><h2>' + esc(d.persona[0]) + '</h2><p>' + esc(d.persona[1]) + '</p><div class="rw-st"><div><b>' + d.n + '</b><s>transaksi</s></div><div><b>' + d.days + '</b><s>hari aktif</s></div><div><b>' + (d.streak || 0) + '</b><s>hari rekor</s></div></div></div>' +
-      '<div class="rw-act rw-up4"><button type="button" class="rw-btn" onclick="event.stopPropagation();A.rwShare()">Bagikan kartu</button><button type="button" class="rw-btn g" onclick="event.stopPropagation();A.rwClose()">Selesai</button></div></div>' });
+    var pz = d.persona;
+    L.push({ bg: 'rw-bg8', h: rwConf(22) + '<div class="rw-c" style="align-items:center;text-align:center"><div class="rw-flipw" onclick="event.stopPropagation();A.rwFlip(this)"><div class="rw-flip"><div class="rw-ff rw-front" style="--pc:' + pz[3] + '">' + rwImg(pz[2], 'rw-pm') + '<div class="rw-fb"><span>Wrapped ' + d.yr + '</span><h2>' + esc(pz[0]) + '</h2><p>' + esc(pz[1]) + '</p></div></div>' +
+      '<div class="rw-ff rw-back"><small>Alasannya</small><div class="rw-bs"><div><b>' + d.n + '</b><s>transaksi</s></div><div><b>' + d.days + '</b><s>hari mencatat</s></div><div><b>' + (d.streak || 0) + '</b><s>hari beruntun</s></div><div><b>' + Math.max(0, d.rate) + '%</b><s>uang disisakan</s></div></div><em>ChaWallet</em></div></div></div>' +
+      '<p class="rw-sm rw-hint">Ketuk kartu untuk membalik</p>' +
+      '<div class="rw-act"><button type="button" class="rw-btn" onclick="event.stopPropagation();A.rwShare()">Bagikan kartu</button><button type="button" class="rw-btn g" onclick="event.stopPropagation();A.rwClose()">Selesai</button></div></div>' });
     return L;
   }
   function rwEnsure() {
     if ($('#rw')) return;
     var b = document.createElement('div'); b.id = 'rw'; b.className = 'rw rw-hide';
-    b.innerHTML = '<div class="rw-bars" id="rw-bars"></div><div class="rw-top"><span>Rewind <b>' + new Date().getFullYear() + '</b></span><div><button type="button" id="rw-pz" aria-label="Jeda" onclick="A.rwPause()"></button><button type="button" aria-label="Tutup" onclick="A.rwClose()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div></div><div class="rw-stage" id="rw-stage"></div><div class="rw-zl" onclick="A.rwNav(-1)"></div><div class="rw-zr" onclick="A.rwNav(1)"></div>';
+    b.innerHTML = '<div class="rw-bars" id="rw-bars"></div><div class="rw-top"><span>Wrapped <b>' + new Date().getFullYear() + '</b></span><div><button type="button" id="rw-pz" aria-label="Jeda" onclick="A.rwPause()"></button><button type="button" aria-label="Tutup" onclick="A.rwClose()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div></div><div class="rw-stage" id="rw-stage"></div><div class="rw-zl" onclick="A.rwNav(-1)"></div><div class="rw-zr" onclick="A.rwNav(1)"></div>';
     document.body.appendChild(b);
     var hold = 0, st = $('#rw');
     ['rw-zl', 'rw-zr'].forEach(function (c) {
@@ -5495,6 +5538,7 @@ window.cwFetch = function (url, opts, ms) {
     var s = L[i], st = $('#rw-stage');
     var bars = ''; for (var k = 0; k < L.length; k++) bars += '<i class="' + (k < i ? 'd' : '') + '"><u id="rwb' + k + '"></u></i>';
     $('#rw-bars').innerHTML = bars;
+    $('#rw').classList.toggle('rw-dark', !!s.dark);
     st.className = 'rw-stage ' + s.bg; st.innerHTML = '<div class="rw-in">' + s.h + '</div>';
     var nodes = st.querySelectorAll('[data-count]');
     Array.prototype.forEach.call(nodes, function (n) {
@@ -5526,17 +5570,17 @@ window.cwFetch = function (url, opts, ms) {
   function rwBannerHtml() {
     var m = new Date().getMonth();
     if ((m !== 11 && m !== 0) || rwDismissed()) return '';
-    return '<div class="rw-ban" onclick="A.rw()"><img src="' + RW_IMG.egg + '" alt=""><div><b>Rewind ' + new Date().getFullYear() + '</b><small>Setahun bareng Bunglon, dari catatanmu</small></div><button type="button" class="rw-play" onclick="event.stopPropagation();A.rw()">Putar</button><button type="button" class="rw-x" aria-label="Tutup" onclick="event.stopPropagation();A.rwDismiss()">\u00d7</button></div>';
+    return '<div class="rw-ban" onclick="A.rw()"><img src="' + RW_IMG.egg + '" alt=""><div><b>Wrapped ' + new Date().getFullYear() + '</b><small>Setahun bareng Bunglon, dari catatanmu</small></div><button type="button" class="rw-play" onclick="event.stopPropagation();A.rw()">Putar</button><button type="button" class="rw-x" aria-label="Tutup" onclick="event.stopPropagation();A.rwDismiss()">\u00d7</button></div>';
   }
   function rwShareCard() {
     var d = RW.d, c = document.createElement('canvas'); c.width = 1080; c.height = 1920;
     var x = c.getContext('2d'), g = x.createLinearGradient(0, 0, 1080, 1920);
     g.addColorStop(0, '#E6FF5C'); g.addColorStop(.4, '#D4FF00'); g.addColorStop(1, '#C4F000'); x.fillStyle = g; x.fillRect(0, 0, 1080, 1920);
-    x.fillStyle = '#0B1200'; x.font = '800 44px sans-serif'; x.textAlign = 'center'; x.fillText('REWIND ' + d.yr, 540, 190);
+    x.fillStyle = '#0B1200'; x.font = '800 44px sans-serif'; x.textAlign = 'center'; x.fillText('WRAPPED ' + d.yr, 540, 190);
     var im = new Image();
     return new Promise(function (res) {
       im.onload = function () {
-        x.drawImage(im, 190, 280, 700, 700);
+        x.fillStyle = d.persona[3]; x.beginPath(); x.roundRect ? x.roundRect(120, 260, 840, 760, 60) : x.rect(120, 260, 840, 760); x.fill(); x.drawImage(im, 190, 290, 700, 700);
         x.fillStyle = '#0B1200'; x.font = '800 92px sans-serif'; x.fillText(d.persona[0], 540, 1140);
         x.fillStyle = 'rgba(11,18,0,.75)'; x.font = '500 40px sans-serif';
         var w = d.persona[1].split(' '), line = '', y = 1220;
@@ -5547,15 +5591,15 @@ window.cwFetch = function (url, opts, ms) {
         x.fillStyle = 'rgba(11,18,0,.6)'; x.font = '600 34px sans-serif'; x.fillText('ChaWallet \u00b7 dicatat 100% di HP', 540, 1820);
         c.toBlob(res, 'image/png');
       };
-      im.src = RW_IMG.wave;
+      im.src = RW_IMG[d.persona[2]] || RW_IMG.wave;
     });
   }
   function rwShare() {
     rwShareCard().then(function (blob) {
       if (!blob) { toast('Gagal membuat kartu'); return; }
-      var f; try { f = new File([blob], 'ChaWallet-Rewind.png', { type: 'image/png' }); } catch (e) { f = null; }
-      if (f && navigator.canShare && navigator.canShare({ files: [f] })) { navigator.share({ files: [f], title: 'Rewind ChaWallet' }).catch(function () {}); return; }
-      var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'ChaWallet-Rewind.png'; document.body.appendChild(a); a.click(); a.remove(); toast('Kartu disimpan');
+      var f; try { f = new File([blob], 'ChaWallet-Wrapped.png', { type: 'image/png' }); } catch (e) { f = null; }
+      if (f && navigator.canShare && navigator.canShare({ files: [f] })) { navigator.share({ files: [f], title: 'Wrapped ChaWallet' }).catch(function () {}); return; }
+      var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'ChaWallet-Wrapped.png'; document.body.appendChild(a); a.click(); a.remove(); toast('Kartu disimpan');
     });
   }
 
@@ -5606,7 +5650,7 @@ window.cwFetch = function (url, opts, ms) {
         jlTile('cash', 'Biaya Admin', g('adm')) +
         jlTile('clock', 'Pending & Refund', g('pend')) +
         jlTile('snack', 'Kantong Jajan', 'A.nfJajan()') +
-        jlTile('sparkles', 'Rewind '+new Date().getFullYear(), 'A.rw()') +
+        jlTile('sparkles', 'Wrapped '+new Date().getFullYear(), 'A.rw()') +
       '</div></div>';
     }
     if (name === 'data') {
@@ -11676,6 +11720,7 @@ window.cwFetch = function (url, opts, ms) {
     rwNav: function (n) { if (RW.swallow || RW.hold) return; if (RW.i + n < 0) { rwShow(0); return; } rwShow(RW.i + n); },
     rwPause: function () { RW.userPaused = !RW.userPaused; RW.paused = RW.userPaused; rwPzIcon(); },
     rwShare: function () { rwShare(); },
+    rwFlip: function (el) { el.classList.toggle('fl'); },
     rwDismiss: function () { RW.memDis = true; try { localStorage.setItem('cw_rw_dis_' + new Date().getFullYear(), '1'); } catch (e) {} render(); },
     balToggle: function () { balMem = !balHidden(); try { localStorage.setItem('cw_balhide', balMem ? '1' : '0'); } catch (e) {} balApply(); },
     balTap: function () { if (!balHidden()) A.balToggle(); },
@@ -16864,7 +16909,7 @@ body #jl-sub:has(.hp-v2) .jl-round { background:#E9E9EA !important; }
 #rw .rw-card h2 { color:#D4FF00; }#rw .rw-st div { background:rgba(255,255,255,.08); }#rw .rw-st b { color:#D4FF00; }
 #rw .rw-btn { background:#0B1200; color:#D4FF00; }#rw .rw-btn.g { background:rgba(11,18,0,.12); color:#0B1200; }
 #rw .rw-sheet { position:relative; width:min(100%,360px); margin:18px auto 0; background-size:100% 100%; background-repeat:no-repeat; filter:drop-shadow(0 18px 22px rgba(11,18,0,.3)); transform:rotate(-1.2deg); animation:rwPop .8s cubic-bezier(.2,1.3,.4,1) both; }
-#rw .rw-sin { position:absolute; inset:15% 15% 20% 11%; display:flex; flex-direction:column; color:#1d1d1d; font-family:'Courier New',ui-monospace,monospace; }
+#rw .rw-sin { position:absolute; inset:14% 14% 17% 11%; display:flex; flex-direction:column; color:#1d1d1d; font-family:'Courier New',ui-monospace,monospace; }
 #rw .rw-brand { font-size:10.5px; letter-spacing:.16em; opacity:.6; margin-bottom:10px; }
 #rw .rw-sin > b { font-size:19px; line-height:1.2; margin-bottom:12px; font-family:inherit; }
 #rw .rw-sin .r { display:flex; justify-content:space-between; gap:10px; font-size:13px; padding:6px 0; border-bottom:1px dashed #b5b2aa; }
@@ -16875,6 +16920,60 @@ body #jl-sub:has(.hp-v2) .jl-round { background:#E9E9EA !important; }
 .rw-ban b { color:#0B1200; }.rw-ban small { color:rgba(11,18,0,.7); }
 .rw-play { background:#0B1200; color:#D4FF00; }.rw-x { background:#0B1200; color:#D4FF00; border-color:#D4FF00; }
 .rw-holding .rw-top, .rw-holding .rw-bars { opacity:.3; }
+
+/* Wrapped v4: slide gelap + heatmap + kartu balik + struk responsif */
+#rw .rw-stage.rw-dk { background:#101111; color:#fff; }
+#rw.rw-dark .rw-top { color:#fff; }
+#rw.rw-dark .rw-top button { background:rgba(255,255,255,.14); color:#fff; }
+#rw.rw-dark .rw-bars i { background:rgba(255,255,255,.24); }
+#rw.rw-dark .rw-bars i u { background:#fff; }
+#rw .rw-dk h2 em { color:#D4FF00; background:none; padding:0; }
+#rw .rw-dk p { opacity:.85; }
+#rw .rw-dk .rw-num { color:#fff; }
+#rw .rw-dk .rw-rk { background:#1C1E18; color:#fff; border:1px solid rgba(212,255,0,.25); }
+#rw .rw-dk .rw-rk .n { background:#D4FF00; color:#0B1200; }
+#rw .rw-dk .rw-rk i { background:rgba(255,255,255,.14); } #rw .rw-dk .rw-rk i u { background:#D4FF00; }
+#rw .rw-dk .rw-wk u { background:rgba(255,255,255,.2); }
+#rw .rw-dk .rw-wk .on u { background:#D4FF00; box-shadow:0 0 30px rgba(212,255,0,.5); }
+#rw .rw-dk .rw-wk s { opacity:.8; }
+#rw .rw-dk .rw-m { filter:drop-shadow(0 10px 18px rgba(0,0,0,.5)); }
+.rw-heat { width:100%; display:grid; grid-template-columns:30px minmax(0,1fr); gap:7px 8px; align-items:center; margin:22px 0 14px; font-size:11px; }
+.rw-heat > b { font-weight:600; opacity:.7; }
+.rw-hr { display:grid; grid-template-columns:repeat(31,minmax(0,1fr)); gap:1.5px; }
+.rw-hr i { aspect-ratio:1/2.3; border-radius:2px; background:#222421; opacity:0; animation:rwFade .35s forwards; }
+.rw-hr i.rw-nx { visibility:hidden; animation:none; opacity:0; width:auto; height:auto; }
+#rw .rw-hr i.l1 { background:#6B8000; } #rw .rw-hr i.l2 { background:#A6C700; } #rw .rw-hr i.l3 { background:#D4FF00; }
+#rw .rw-hr i.s { box-shadow:0 0 0 1.5px #fff; position:relative; z-index:1; }
+@keyframes rwFade { to { opacity:1; } }
+#rw .rw-dk .rw-sm b { color:#D4FF00; }
+.rw-flipw { position:relative; z-index:8; width:min(74vw,310px); aspect-ratio:0.66; perspective:1200px; cursor:pointer; margin:0 auto; }
+.rw-flip { position:absolute; inset:0; transform-style:preserve-3d; transition:transform .7s cubic-bezier(.3,1.2,.4,1); animation:rwSway 4.5s ease-in-out infinite; }
+.rw-flipw.fl .rw-flip { transform:rotateY(180deg); animation:none; }
+@keyframes rwSway { 0%,100% { transform:rotateY(-12deg) rotateX(2deg); } 50% { transform:rotateY(12deg) rotateX(-2deg); } }
+.rw-ff { position:absolute; inset:0; border-radius:30px; overflow:hidden; backface-visibility:hidden; -webkit-backface-visibility:hidden; box-shadow:0 22px 44px rgba(11,18,0,.35); }
+.rw-front { background:var(--pc,#DDBBF9); display:flex; flex-direction:column; }
+#rw .rw-front .rw-pm { flex:1; min-height:0; width:78%; margin:10% auto 0; object-fit:contain; filter:drop-shadow(0 10px 12px rgba(0,0,0,.18)); }
+.rw-fb { background:#101111; color:#fff; text-align:left; padding:14px 18px 18px; }
+.rw-fb span { font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:#D4FF00; font-weight:800; }
+#rw .rw-fb h2 { font-size:24px; margin:4px 0 4px; color:#fff; line-height:1.1; }
+#rw .rw-fb p { font-size:12.5px; line-height:1.35; margin:0; opacity:.8; color:#fff; }
+.rw-back { background:#fff; color:#0B1200; transform:rotateY(180deg); padding:22px; display:flex; flex-direction:column; text-align:left; }
+.rw-back small { font-size:14px; font-weight:700; }
+.rw-bs { display:grid; grid-template-columns:1fr 1fr; gap:22px 10px; margin:auto 0; }
+.rw-bs b { display:block; font-size:36px; line-height:1; font-weight:900; } .rw-bs s { text-decoration:none; font-size:12.5px; opacity:.7; }
+.rw-back em { font-style:normal; font-weight:800; font-size:15px; }
+#rw .rw-hint { margin-top:16px; text-align:center; opacity:.7; }
+#rw .rw-act { position:relative; z-index:8; margin-top:12px; }
+.rw-sheet { container-type:inline-size; width:min(100%,340px); aspect-ratio:0.8724; }
+.rw-sin { color:#1d1d1d; overflow:hidden; box-sizing:border-box; }
+#rw .rw-sin small.rw-brand { font-size:11px; font-size:3.3cqw; letter-spacing:.12em; opacity:.65; margin-bottom:2.5cqw; }
+#rw .rw-sin > b { font-size:18px; font-size:5.6cqw; line-height:1.15; margin-bottom:0; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; overflow-wrap:anywhere; }
+#rw .rw-sin .r { font-size:13px; font-size:4cqw; padding:1.8cqw 0; gap:3cqw; }
+#rw .rw-sin .r span:first-child { min-width:0; } #rw .rw-sin .r span:last-child { text-align:right; white-space:nowrap; font-weight:700; }
+#rw .rw-sin .r.t { font-size:19px; font-size:5.8cqw; padding-top:3cqw; }
+#rw .rw-sin .rw-stamp { position:static; align-self:flex-end; margin:1.5cqw 0 2.5cqw; font-size:11px; font-size:3.4cqw; padding:.8cqw 2.4cqw; border-width:2px; transform:rotate(-8deg) scale(1); animation:rwStampIn .4s .9s both; }
+@keyframes rwStampIn { from { opacity:0; transform:rotate(-8deg) scale(2); } to { opacity:.92; transform:rotate(-8deg) scale(1); } }
+#rw .rw-stage.rw-bg8 .rw-c { z-index:auto; }
 </style>
 </body>
 </html>

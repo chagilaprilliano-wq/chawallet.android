@@ -5034,12 +5034,19 @@ window.cwFetch = function (url, opts, ms) {
   /* ================= JELAJAH: BOTTOM SHEET + SUB-HALAMAN ================= */
   var APP_VERSION = '1.2.0'; // satu-satunya sumber versi di UI; samakan dengan VERSION_NAME di .github/workflows/build-apk.yml
   var CW_CHANGELOG = [
+    { d: '2026-12-26', v: APP_VERSION, items: [
+      ['baru', 'Pusat Bantuan baru: kategori dengan ikon hijau, daftar artikel, halaman artikel lengkap dengan langkah dan artikel terkait, serta puluhan panduan tambahan.'],
+      ['baru', 'Jelajah ditata ulang: Buka semua alat di bawah Pengaturan, dan Yang Baru kini ada di Butuh bantuan.'],
+      ['baru', 'Pengaturan Bahasa untuk teks aplikasi, dan Bahasa suara untuk dikte di Catat serta chat Bunglon.'],
+      ['baru', 'Tema Terang, Dua warna, dan Gelap, lengkap dengan pilihan warna aksen dan latar.'],
+      ['baru', 'Mata uang pembukuan dan tampilan nilai dalam mata uang lain.'],
+      ['peningkatan', 'Chat Bunglon dan header Dompet serta Laporan dirapikan.']
+    ] },
     { d: '2026-12-25', v: APP_VERSION, items: [
       ['baru', 'Kunci Aplikasi opsional: PIN lokal, sidik jari, atau Face Unlock bila HP mendukung.'],
       ['baru', 'Jelajah baru berbentuk bottom sheet dengan grid dua kolom, plus halaman Pengaturan, Data & Cadangan, dan Yang Baru.'],
       ['peningkatan', 'Splash baru dengan logo ChaWallet HD dan animasi halus tanpa flash warna.'],
-      ['peningkatan', 'Rilis APK ditandatangani dengan kunci privat dari GitHub Secrets.'],
-      ['perbaikan', 'Chat Bunglon, header Dompet dan Laporan, tampilan streak, serta daftar transaksi dirapikan.'],
+      ['perbaikan', 'Chat Bunglon, tampilan streak, dan daftar transaksi dirapikan.'],
       ['perbaikan', 'Layar sambutan tidak lagi bocor ke dashboard di belakangnya.']
     ] },
     { d: '2026-12-24', v: APP_VERSION, items: [
@@ -5122,9 +5129,7 @@ window.cwFetch = function (url, opts, ms) {
         '<span class="jl-av">' + avatarHtml(S.profile) + '</span>' +
         '<span class="jl-who"><b>' + esc(S.profile.name || 'Pengguna') + '</b><small>' + esc(S.profile.role || 'Personal Wallet') + (stk > 0 ? ' · \uD83D\uDD25 ' + stk + ' hari' : '') + '</small></span></button>' +
         '<button type="button" class="jl-round" aria-label="Edit profil & avatar" onclick="A.editProfile()">' + svgIcon('chev', 18, JL_IC) + '</button></div>' +
-      '<div class="jl-banner" style="margin:2px 0 4px" onclick="A.jlPage(\'tools\')"><div><b>Buka semua alat</b><small>Catatan, admin, pending, jajan</small></div>' +
-        '<button type="button" class="jl-cta" onclick="event.stopPropagation();A.jlPage(\'tools\')">Lihat</button></div>' +
-      '<div class="jl-lbl">Rencana & aset</div><div class="jl-grid">' +
+      '<div class="jl-lbl" style="margin-top:6px">Rencana & aset</div><div class="jl-grid">' +
         jlTile('target', 'Target', g('goals')) +
         jlTile('handshake', 'Hutang & Piutang', g('debts')) +
         jlTile('coins', 'Patungan', g('split')) +
@@ -5137,6 +5142,8 @@ window.cwFetch = function (url, opts, ms) {
         jlTile('calendar', 'Langganan', g('subs')) +
         jlTile('sliders', 'Pengaturan', 'A.jlPage(\'set\')') +
       '</div>' +
+      '<div class="jl-banner" style="margin:8px 0 0" onclick="A.jlPage(\'tools\')"><div><b>Buka semua alat</b><small>Catatan, admin, pending, jajan</small></div>' +
+        '<button type="button" class="jl-cta" onclick="event.stopPropagation();A.jlPage(\'tools\')">Lihat</button></div>' +
       '<div class="jl-lbl">Butuh bantuan?</div><div class="jl-grid">' +
         jlTile('info', 'Pusat Bantuan', 'A.jlPage(\'help\')') +
         jlTile('note', 'Bantuan', 'A.jlPage(\'tiket\')') +

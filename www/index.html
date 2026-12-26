@@ -1315,7 +1315,8 @@ T.paint()})();
 .jl-who { min-width: 0; }
 .jl-who b { display: block; font-size: 16px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .jl-who small { display: block; margin-top: 2px; font-size: 13px; color: var(--jl-t2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.jl-lbl { margin: 16px 2px 8px; font-size: 13px; color: var(--jl-t2); font-weight: 500; }
+.jl-grid > .jl-tile:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.jl-lbl { margin: 14px 2px 7px; font-size: 13px; color: var(--jl-t2); font-weight: 500; }
 .hp-hero, .hp-team, .hp-art, .hp-cat, .hp-list { background: var(--jl-tile); border: 1px solid var(--jl-line); border-radius: 18px; }
 .hp-hero { padding: 18px 16px; margin: 6px 0 12px; }
 .hp-hero b { display: block; font-size: 22px; margin-bottom: 12px; }
@@ -1347,8 +1348,8 @@ T.paint()})();
 .hp-btn { display: block; width: 100%; font: inherit; font-weight: 700; border: 0; border-radius: 99px; padding: 14px; background: var(--lime); color: #111; }
 .hp-btn.ghost { background: var(--jl-tile); color: inherit; border: 1px solid var(--jl-line); }
 .hp-file { display: block; text-align: center; border: 1px dashed var(--jl-line); border-radius: 14px; padding: 14px; margin: 10px 0; font-size: 13px; }
-.jl-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-.jl-tile { display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 54px; padding: 12px 14px; border-radius: 16px; background: var(--jl-tile); border: 1px solid var(--jl-line); color: var(--jl-t1); font: inherit; text-align: left; cursor: pointer; transition: transform .12s var(--jl-ease); }
+.jl-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.jl-tile { display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 50px; padding: 10px 14px; border-radius: 16px; background: var(--jl-tile); border: 1px solid var(--jl-line); color: var(--jl-t1); font: inherit; text-align: left; cursor: pointer; transition: transform .12s var(--jl-ease); }
 .jl-tile:active, .jl-row:active, .jl-banner:active { transform: scale(0.97); }
 .jl-tile svg, .jl-row svg { flex: none; display: block; }
 .jl-tile b { flex: 1; min-width: 0; font-size: 14px; font-weight: 600; line-height: 1.2; }
@@ -5121,7 +5122,9 @@ window.cwFetch = function (url, opts, ms) {
         '<span class="jl-av">' + avatarHtml(S.profile) + '</span>' +
         '<span class="jl-who"><b>' + esc(S.profile.name || 'Pengguna') + '</b><small>' + esc(S.profile.role || 'Personal Wallet') + (stk > 0 ? ' · \uD83D\uDD25 ' + stk + ' hari' : '') + '</small></span></button>' +
         '<button type="button" class="jl-round" aria-label="Edit profil & avatar" onclick="A.editProfile()">' + svgIcon('chev', 18, JL_IC) + '</button></div>' +
-      '<div class="jl-lbl" style="margin-top:6px">Rencana & aset</div><div class="jl-grid">' +
+      '<div class="jl-banner" style="margin:2px 0 4px" onclick="A.jlPage(\'tools\')"><div><b>Buka semua alat</b><small>Catatan, admin, pending, jajan</small></div>' +
+        '<button type="button" class="jl-cta" onclick="event.stopPropagation();A.jlPage(\'tools\')">Lihat</button></div>' +
+      '<div class="jl-lbl">Rencana & aset</div><div class="jl-grid">' +
         jlTile('target', 'Target', g('goals')) +
         jlTile('handshake', 'Hutang & Piutang', g('debts')) +
         jlTile('coins', 'Patungan', g('split')) +
@@ -5133,14 +5136,12 @@ window.cwFetch = function (url, opts, ms) {
         jlTile('chart', 'Anggaran', 'A.jlBudget()') +
         jlTile('calendar', 'Langganan', g('subs')) +
         jlTile('sliders', 'Pengaturan', 'A.jlPage(\'set\')') +
-        jlTile('sparkles', 'Yang Baru', 'A.jlPage(\'new\')', APP_VERSION) +
       '</div>' +
       '<div class="jl-lbl">Butuh bantuan?</div><div class="jl-grid">' +
         jlTile('info', 'Pusat Bantuan', 'A.jlPage(\'help\')') +
         jlTile('note', 'Bantuan', 'A.jlPage(\'tiket\')') +
-      '</div>' +
-      '<div class="jl-banner" onclick="A.jlPage(\'tools\')"><div><b>Buka semua alat</b><small>Catatan, biaya admin, pending, kantong jajan.</small></div>' +
-        '<button type="button" class="jl-cta" onclick="event.stopPropagation();A.jlPage(\'tools\')">Lihat</button></div>';
+        jlTile('sparkles', 'Yang Baru', 'A.jlPage(\'new\')', APP_VERSION) +
+      '</div>';
   }
   function jlRefresh() {
     if (!JL.open) return;

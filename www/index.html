@@ -3287,7 +3287,8 @@ window.cwFetch = function (url, opts, ms) {
   /* ---------- sembunyikan saldo di Beranda ---------- */
   var balEyeSvg = '<svg class="eye-on" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>' +
     '<svg class="eye-off" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.9 17.9A10.1 10.1 0 0 1 12 19c-6.4 0-10-7-10-7a18.5 18.5 0 0 1 5.1-5.9M9.9 5.2A9.7 9.7 0 0 1 12 5c6.4 0 10 7 10 7a18.6 18.6 0 0 1-2.2 3.2M14.1 14.1a3 3 0 1 1-4.2-4.2"/><path d="M2 2l20 20"/></svg>';
-  function balHidden() { try { return localStorage.getItem('cw_balhide') === '1'; } catch (e) { return false; } }
+  var balMem = null;
+  function balHidden() { if (balMem !== null) return balMem; try { return localStorage.getItem('cw_balhide') === '1'; } catch (e) { return false; } }
   function balApply() { try { document.body.classList.toggle('balhide', balHidden()); } catch (e) {} }
   function hbMask(html) {
     return String(html).replace(/(Rp\s?\d[\d.,]*)/g, '<span class="mk"><span class="mk-v">$1</span><span class="mk-d">\u2022\u2022\u2022\u2022\u2022\u2022</span></span>');
@@ -4444,8 +4445,8 @@ window.cwFetch = function (url, opts, ms) {
       budgetBannerHtml() +
       nfDraftBannerHtml() +
       nfPendBannerHtml() +
-      '<div class="mut bal-lbl">Total saldo tercatat (' + S.wallets.length + ' dompet)<button type="button" class="bal-eye" aria-label="Tampilkan atau sembunyikan saldo" onclick="A.balToggle()">' + balEyeSvg + '</button></div>' +
-      '<div class="big bal-big" onclick="A.balToggle()">' + hbMask(rp(total)) + '</div>' +
+      '<div class="mut bal-lbl">Total saldo tercatat (' + S.wallets.length + ' dompet)</div>' +
+      '<div class="big bal-big" onclick="A.balTap()"><span>' + hbMask(rp(total)) + '</span><button type="button" class="bal-eye" aria-label="Tampilkan saldo" onclick="event.stopPropagation();A.balToggle()">' + balEyeSvg + '</button></div>' +
       '<input class="search" placeholder="Cari transaksi, kategori, atau dompet…" value="' + esc(V.q) + '" oninput="A.q(this.value)">' +
       nfJajanCardHtml() + hbMask(deck) + hbMaskBoxes(pulse) +
 
@@ -11493,7 +11494,8 @@ window.cwFetch = function (url, opts, ms) {
       V.sub = null;
       save(); render();
     },
-    balToggle: function () { try { localStorage.setItem('cw_balhide', balHidden() ? '0' : '1'); } catch (e) {} balApply(); },
+    balToggle: function () { balMem = !balHidden(); try { localStorage.setItem('cw_balhide', balMem ? '1' : '0'); } catch (e) {} balApply(); },
+    balTap: function () { if (!balHidden()) A.balToggle(); },
     wipe: function () {
       askConfirm('Hapus semua data', 'Kosongkan semua saldo dompet, transaksi, cicilan, goal & riwayat servis?', function () {
         window.A.wipeNow(); toast('Semua data dihapus');
@@ -16506,8 +16508,10 @@ body #jl-sub:has(.hp-v2) .jl-round { background:#E9E9EA !important; }
 
 .bal-lbl { display:flex; align-items:center; gap:8px; font-size:15px; }
 .bal-eye { background:none; border:0; color:var(--muted); padding:4px; display:inline-flex; cursor:pointer; }
-.bal-eye .eye-off, .balhide .bal-eye .eye-on { display:none; }
-.balhide .bal-eye .eye-off { display:inline; }
+.bal-eye { display:none; }
+.balhide .bal-eye { display:inline-flex; vertical-align:middle; margin-left:14px; }
+.bal-eye .eye-on { display:none; }
+.bal-eye .eye-off { display:inline; }
 .big.bal-big { font-size:46px; margin:4px 0 16px; cursor:pointer; }
 .mk .mk-d { display:none; letter-spacing:.08em; }
 .balhide .mk .mk-v { display:none; }

@@ -3284,6 +3284,18 @@ window.cwFetch = function (url, opts, ms) {
     var val = Math.round(Number(n) || 0);
     return (val < 0 ? '-' : '') + String(Math.abs(val)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
   }
+  /* ---------- sembunyikan saldo di Beranda ---------- */
+  var balEyeSvg = '<svg class="eye-on" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>' +
+    '<svg class="eye-off" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.9 17.9A10.1 10.1 0 0 1 12 19c-6.4 0-10-7-10-7a18.5 18.5 0 0 1 5.1-5.9M9.9 5.2A9.7 9.7 0 0 1 12 5c6.4 0 10 7 10 7a18.6 18.6 0 0 1-2.2 3.2M14.1 14.1a3 3 0 1 1-4.2-4.2"/><path d="M2 2l20 20"/></svg>';
+  function balHidden() { try { return localStorage.getItem('cw_balhide') === '1'; } catch (e) { return false; } }
+  function balApply() { try { document.body.classList.toggle('balhide', balHidden()); } catch (e) {} }
+  function hbMask(html) {
+    return String(html).replace(/(Rp\s?\d[\d.,]*)/g, '<span class="mk"><span class="mk-v">$1</span><span class="mk-d">\u2022\u2022\u2022\u2022\u2022\u2022</span></span>');
+  }
+  function hbMaskBoxes(html) { // dua kotak bawah berisi uang: Bulan ini & Cicilan/Rutin; kotak Motor tidak
+    var parts = String(html).split('<div class="pulse-card"');
+    return parts.map(function (x, i) { return (i === 1 || i === 2) ? hbMask(x) : x; }).join('<div class="pulse-card"');
+  }
   function rp(n) {
     var m = window.CWT && CWT.money ? CWT.money(n) : null; if (m !== null) return m;
     var val = Math.round(Number(n) || 0);
@@ -4417,6 +4429,7 @@ window.cwFetch = function (url, opts, ms) {
       return '<button class="chip ' + (V.f === c[0] ? 'on' : '') + '" onclick="A.filt(\'' + c[0] + '\')">' + c[1] + '</button>';
     }).join('');
 
+    balApply();
     var micSvg = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>';
     return topHeaderHtml('', '<button class="pill" onclick="A.openSub(\'moto\')">' + svgIcon('moto', 14, 'var(--lime)') + ' ' + fmtNum(S.moto.km) + ' km</button>') +
       reminderBannerHtml() +
@@ -4431,9 +4444,10 @@ window.cwFetch = function (url, opts, ms) {
       budgetBannerHtml() +
       nfDraftBannerHtml() +
       nfPendBannerHtml() +
-      '<div class="mut">Total saldo tercatat (' + S.wallets.length + ' dompet)</div><div class="big">' + rp(total) + '</div>' +
+      '<div class="mut bal-lbl">Total saldo tercatat (' + S.wallets.length + ' dompet)<button type="button" class="bal-eye" aria-label="Tampilkan atau sembunyikan saldo" onclick="A.balToggle()">' + balEyeSvg + '</button></div>' +
+      '<div class="big bal-big" onclick="A.balToggle()">' + hbMask(rp(total)) + '</div>' +
       '<input class="search" placeholder="Cari transaksi, kategori, atau dompet…" value="' + esc(V.q) + '" oninput="A.q(this.value)">' +
-      nfJajanCardHtml() + deck + pulse +
+      nfJajanCardHtml() + hbMask(deck) + hbMaskBoxes(pulse) +
 
       '<div class="actions dk-act" style="grid-template-columns:1fr 1.2fr auto"><button class="btn ghost" onclick="A.add(\'tf\')">' + svgIcon('swap', 16) + ' Transfer</button><button class="btn" onclick="A.add()">+ Catat</button><button class="btn ghost" style="padding:12px 14px" title="Input Suara" onclick="A.voiceInput()">' + micSvg + '</button></div>' +
       '<h1 style="font-size:18.5px;margin:6px 0 10px">Transaksi</h1>' +
@@ -11479,6 +11493,7 @@ window.cwFetch = function (url, opts, ms) {
       V.sub = null;
       save(); render();
     },
+    balToggle: function () { try { localStorage.setItem('cw_balhide', balHidden() ? '0' : '1'); } catch (e) {} balApply(); },
     wipe: function () {
       askConfirm('Hapus semua data', 'Kosongkan semua saldo dompet, transaksi, cicilan, goal & riwayat servis?', function () {
         window.A.wipeNow(); toast('Semua data dihapus');
@@ -16488,6 +16503,29 @@ body #jl-sub:has(.hp-v2) .jl-round { background:#E9E9EA !important; }
 .hp-v2 .hp-team { background:#fff; border:1px solid #EBEBEB; border-radius:24px; padding:16px; margin:20px 0; }
 .hp-v2 .hp-team b { font-size:17px; }
 .hp-v2 .hp-btn { background:#111; color:#fff; padding:16px; font-size:16px; }
+
+.bal-lbl { display:flex; align-items:center; gap:8px; font-size:15px; }
+.bal-eye { background:none; border:0; color:var(--muted); padding:4px; display:inline-flex; cursor:pointer; }
+.bal-eye .eye-off, .balhide .bal-eye .eye-on { display:none; }
+.balhide .bal-eye .eye-off { display:inline; }
+.big.bal-big { font-size:46px; margin:4px 0 16px; cursor:pointer; }
+.mk .mk-d { display:none; letter-spacing:.08em; }
+.balhide .mk .mk-v { display:none; }
+.balhide .mk .mk-d { display:inline; }
+.search { font-size:16px; padding-top:16px; padding-bottom:16px; margin-bottom:14px; }
+.actions.dk-act .btn { padding:17px 16px; font-size:17px; border-radius:20px; }
+.dk-card { padding:14px 16px; }
+.dk-h { font-size:14px; }
+.dk-big { font-size:23px; }
+.dk-sub { font-size:13px; }
+.dk-ln, .dk-legend { font-size:13px; }
+.dk-two b { font-size:20px; }
+.dk-boxes .pulse-card { padding:13px 12px; }
+.dk-boxes .pulse-top { font-size:12px; }
+.dk-boxes .pulse-val { font-size:15px; }
+.dk-boxes .pulse-card:first-child .pulse-val { font-size:13.5px; }
+.dk-boxes .pulse-sub { font-size:12px; }
+.bal-big .mk-d { font-size:34px; letter-spacing:.14em; }
 </style>
 </body>
 </html>

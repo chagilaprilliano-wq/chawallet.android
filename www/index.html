@@ -2622,6 +2622,27 @@ new MutationObserver(run).observe(document.body,{childList:true,subtree:true})})
 </script>
 
 <script>
+/* Keamanan: hanya gambar data:image base64 atau path aset lokal yang boleh masuk atribut src */
+window.cwSafeImg = function (v) {
+  v = String(v == null ? '' : v);
+  if (/^data:image\/(png|jpe?g|webp|gif|svg\+xml);base64,[A-Za-z0-9+\/=\r\n]*$/.test(v)) return v;
+  if (v.indexOf('..') < 0 && v.charAt(0) !== '/' && /^[A-Za-z0-9_\-\/.]{1,160}\.(webp|png|jpe?g|gif|svg)$/.test(v)) return v;
+  return '';
+};
+window.cwSanitize = function (o, depth) {
+  depth = depth || 0;
+  if (!o || typeof o !== 'object' || depth > 12) return o;
+  if (Array.isArray(o)) { for (var i = 0; i < o.length; i++) cwSanitize(o[i], depth + 1); return o; }
+  for (var k in o) {
+    if (!Object.prototype.hasOwnProperty.call(o, k)) continue;
+    var v = o[k];
+    if (typeof v === 'string') {
+      if (k === 'img' || k === 'logoImg' || k === 'avatarImg' || k === 'customImg' || k === 'iconImg' || k === 'proof') o[k] = cwSafeImg(v);
+      else if (k === 'logoId' || k === 'avatarPic') { if (!/^[\w\-]{0,60}$/.test(v)) o[k] = ''; }
+    } else if (v && typeof v === 'object') cwSanitize(v, depth + 1);
+  }
+  return o;
+};
 /* fetch dengan batas waktu TANPA AbortSignal (beberapa pembungkus APK gagal meneruskan AbortSignal) */
 window.cwFetch = function (url, opts, ms) {
   if (window.CW_OFFLINE === true) { var oe = new Error('offline'); oe.name = 'OfflineError'; return Promise.reject(oe); }
@@ -3221,7 +3242,7 @@ window.cwFetch = function (url, opts, ms) {
   function avPicPath(n) { return 'assets/avatars/' + n + '.webp'; }
   function avatarHtml(profile) {
     if (profile && profile.avatarImg) {
-      return '<img src="' + profile.avatarImg + '" alt="Avatar">';
+      return '<img src="' + cwSafeImg(profile.avatarImg) + '" alt="Avatar">';
     }
     if (profile && profile.avatarPic && AV_PICS.indexOf(profile.avatarPic) >= 0) {
       return '<img src="' + avPicPath(profile.avatarPic) + '" alt="Avatar" decoding="async">';
@@ -3626,6 +3647,7 @@ window.cwFetch = function (url, opts, ms) {
   }
 
   function migrate(s) {
+    cwSanitize(s);
     s.profile = Object.assign({ name: '', role: 'Personal Wallet', avatarPreset: 0, avatarImg: '', avatarPic: '' }, s.profile || {});
     s.settings = Object.assign({ splashAuto: true, reminderOn: true, reminderTime: '20:00', reminderText: 'Jangan lupa catat pengeluaran hari ini ya!', lastBackupAt: '' }, s.settings || {});
     s.wallets = s.wallets.map(function (w) {
@@ -3875,7 +3897,7 @@ window.cwFetch = function (url, opts, ms) {
     var sz = sizePx || 38;
     var style = 'width:' + sz + 'px;height:' + sz + 'px;';
     if (!w) return '<div class="w-avatar" style="' + style + 'background:#2c2c2c">' + svgIcon('wallet', 18, '#fff') + '</div>';
-    if (w.logoImg) return '<div class="w-avatar" style="' + style + '"><img src="' + w.logoImg + '" alt="logo"></div>';
+    if (w.logoImg) return '<div class="w-avatar" style="' + style + '"><img src="' + cwSafeImg(w.logoImg) + '" alt="logo"></div>';
     var lg = CARD_LOGOS.filter(function (x) { return x.id === w.logoId; })[0];
     if (lg) {
       var lgContent = lg.text && lg.text.indexOf('ic:') === 0 ? svgIcon(lg.text, 18, lg.fg) : esc(lg.text);
@@ -4652,6 +4674,7 @@ window.cwFetch = function (url, opts, ms) {
     }).catch(function () { bkBusy = false; bkErr('Enkripsi gagal. Data kamu tidak berubah.'); });
   }
   function bkIncoming(obj) {
+    cwSanitize(obj);
     if (obj && obj.format === BK_FMT) {
       if (!bkCan()) { toast(BK_NO); return; }
       bkLocked = obj;
@@ -4854,7 +4877,7 @@ window.cwFetch = function (url, opts, ms) {
     return { W: W, H: Math.round(W / 1.501), HD: 62 };
   }
   function cardLogoBadgeHtml(w) {
-    if (w.logoImg) return '<span class="badge"><img src="' + w.logoImg + '" alt="logo"></span>';
+    if (w.logoImg) return '<span class="badge"><img src="' + cwSafeImg(w.logoImg) + '" alt="logo"></span>';
     var lg = CARD_LOGOS.filter(function (x) { return x.id === w.logoId; })[0];
     if (lg) {
       var bContent = lg.text && lg.text.indexOf('ic:') === 0 ? svgIcon(lg.text, 14, lg.fg) : esc(lg.text);
@@ -4874,15 +4897,15 @@ window.cwFetch = function (url, opts, ms) {
       if (!opts.staticMode) refStyle += 'top:' + opts.top + 'px;left:' + opts.inset + 'px;right:' + opts.inset + 'px;z-index:' + opts.z + ';';
       var refAsset = cwCardAssetPath(w);
       var refImg = refAsset
-        ? '<img class="wc-reference-photo" src="' + refAsset + '" data-fb="' + w.img + '" alt="Desain kartu" onerror="cwAssetMiss(this)">'
-        : '<img class="wc-reference-photo" src="' + w.img + '" alt="Desain kartu referensi">';
+        ? '<img class="wc-reference-photo" src="' + refAsset + '" data-fb="' + cwSafeImg(w.img) + '" alt="Desain kartu" onerror="cwAssetMiss(this)">'
+        : '<img class="wc-reference-photo" src="' + cwSafeImg(w.img) + '" alt="Desain kartu referensi">';
       var refFull = !!(opts.full || opts.staticMode);
       var refBal = (w.balPos === 'hide') ? '' :
         '<div class="wc-bal-cap wc-ref-bal ' + (refFull ? 'ref-full' + (w.balPos === 'mr' ? ' pos-mr' : '') : 'ref-strip') + '">' + rp(opts.customBal != null ? opts.customBal : bal(w)) + '</div>';
       return '<div class="wc ' + (opts.staticMode ? 'static-card ' : '') + 'reference-card" style="' + refStyle + '"' + (opts.onClick ? ' onclick="' + opts.onClick + '"' : '') + '>' + refImg + refBal + '</div>';
     }
     var bg = w.img
-      ? 'background-image:linear-gradient(180deg,rgba(0,0,0,.18),rgba(0,0,0,.45)),url(' + w.img + ');background-size:cover;background-position:center;'
+      ? 'background-image:linear-gradient(180deg,rgba(0,0,0,.18),rgba(0,0,0,.45)),url(' + cwSafeImg(w.img) + ');background-size:cover;background-position:center;'
       : '';
     var styleStr = '--c:' + (w.c || '#1e1e1e') + ';height:' + H + 'px;' + bg;
     if (!opts.staticMode) {
@@ -7346,7 +7369,7 @@ window.cwFetch = function (url, opts, ms) {
     }).join('') : '<div class="empty">Belum ada riwayat servis motor</div>';
 
     var motoVisual = m.customImg
-      ? '<img src="' + m.customImg + '" alt="Foto Motor" onclick="A.openLightbox(\'' + m.customImg + '\')">'
+      ? '<img src="' + cwSafeImg(m.customImg) + '" alt="Foto Motor" onclick="A.openLightbox(\'' + cwSafeImg(m.customImg) + '\')">'
       : motoIllustrationSvg(m.preset);
 
     return '<div class="top">' +
@@ -7402,7 +7425,7 @@ window.cwFetch = function (url, opts, ms) {
   }
   function assetIconHtml(a, size) {
     if (a && a.iconImg) {
-      return '<img src="' + a.iconImg + '" alt="" style="width:' + size + 'px;height:' + size + 'px;border-radius:7px;object-fit:cover;display:block">';
+      return '<img src="' + cwSafeImg(a.iconImg) + '" alt="" style="width:' + size + 'px;height:' + size + 'px;border-radius:7px;object-fit:cover;display:block">';
     }
     return svgIcon((a && a.icon) || 'ic:gem', size, 'var(--lime)');
   }
@@ -8599,7 +8622,7 @@ window.cwFetch = function (url, opts, ms) {
       }
 
       var proofHtml = f.proof
-        ? '<div class="proof-box"><img class="proof-thumb" src="' + f.proof + '" onclick="A.openLightbox(\'' + f.proof + '\')"><div class="btnrow" style="margin-top:8px"><button type="button" class="btn ghost sm" onclick="A.openLightbox(\'' + f.proof + '\')">Perbesar</button><button type="button" class="btn danger sm" id="tx-rmproof">Hapus Foto</button></div></div>'
+        ? '<div class="proof-box"><img class="proof-thumb" src="' + cwSafeImg(f.proof) + '" onclick="A.openLightbox(\'' + cwSafeImg(f.proof) + '\')"><div class="btnrow" style="margin-top:8px"><button type="button" class="btn ghost sm" onclick="A.openLightbox(\'' + cwSafeImg(f.proof) + '\')">Perbesar</button><button type="button" class="btn danger sm" id="tx-rmproof">Hapus Foto</button></div></div>'
         : '<div class="proof-box"><label class="btn ghost sm" style="cursor:pointer;width:100%">Tambah Foto Struk / Bukti Transfer<input id="tx-proof" type="file" accept="image/*" hidden></label><small style="margin-top:5px">Struk belanja, nota, atau bukti transfer</small></div>';
 
       var metaInfo = ex
@@ -9217,7 +9240,7 @@ window.cwFetch = function (url, opts, ms) {
         '</div>' +
         '<small style="margin-top:10px">Dicatat: ' + fmtDateShort(d.date) + (d.due ? ' · Tenggat: ' + fmtDateShort(d.due) : '') + '</small>' +
         (d.note ? '<div style="margin-top:8px;font-size:13.5px">' + esc(d.note) + '</div>' : '') +
-        (d.proof ? '<div style="margin-top:10px"><img class="proof-thumb" src="' + d.proof + '" onclick="A.openLightbox(\'' + d.proof + '\')"><small style="margin-top:4px">Ketuk foto untuk memperbesar bukti</small></div>' : '') +
+        (d.proof ? '<div style="margin-top:10px"><img class="proof-thumb" src="' + cwSafeImg(d.proof) + '" onclick="A.openLightbox(\'' + cwSafeImg(d.proof) + '\')"><small style="margin-top:4px">Ketuk foto untuk memperbesar bukti</small></div>' : '') +
       '</div>' +
       (!d.settled ? '<button type="button" class="btn full" id="dd-pay">Catat Pembayaran / Cicilan</button>' : '') +
       '<div class="btnrow">' +
@@ -9321,7 +9344,7 @@ window.cwFetch = function (url, opts, ms) {
 
     function drawDf() {
       var proofBox = f.proof
-        ? '<div class="proof-box"><img class="proof-thumb" src="' + f.proof + '" onclick="A.openLightbox(\'' + f.proof + '\')"><div class="btnrow" style="margin-top:8px"><button type="button" class="btn danger sm" id="df-rmp">Hapus Bukti</button></div></div>'
+        ? '<div class="proof-box"><img class="proof-thumb" src="' + cwSafeImg(f.proof) + '" onclick="A.openLightbox(\'' + cwSafeImg(f.proof) + '\')"><div class="btnrow" style="margin-top:8px"><button type="button" class="btn danger sm" id="df-rmp">Hapus Bukti</button></div></div>'
         : '<div class="proof-box"><label class="btn ghost sm" style="cursor:pointer;width:100%">Upload Foto Bukti Hutang / Piutang<input id="df-pfile" type="file" accept="image/*" hidden></label></div>';
 
       openSheet(
@@ -9790,7 +9813,7 @@ window.cwFetch = function (url, opts, ms) {
 
       openSheet(
         '<div class="sh-h"><b>Profil & Foto Kendaraan</b><button class="x" onclick="A.close()">✕</button></div>' +
-        '<div class="moto-stage">' + (m.customImg ? '<img src="' + m.customImg + '" alt="Motor">' : motoIllustrationSvg(m.preset)) + '</div>' +
+        '<div class="moto-stage">' + (m.customImg ? '<img src="' + cwSafeImg(m.customImg) + '" alt="Motor">' : motoIllustrationSvg(m.preset)) + '</div>' +
         '<label>Upload Foto Motor Asli (opsional)</label>' +
         '<div class="btnrow" style="margin-top:4px">' +
           '<label class="btn ghost sm" style="cursor:pointer;flex:1">Pilih Foto Motor<input id="mp-file" type="file" accept="image/*" hidden></label>' +
@@ -9953,7 +9976,7 @@ window.cwFetch = function (url, opts, ms) {
       }).join('');
 
       var proofBox = f.proof
-        ? '<div class="proof-box"><img class="proof-thumb" src="' + f.proof + '" onclick="A.openLightbox(\'' + f.proof + '\')"><div class="btnrow" style="margin-top:8px"><button type="button" class="btn danger sm" id="ms-rmp">Hapus Nota</button></div></div>'
+        ? '<div class="proof-box"><img class="proof-thumb" src="' + cwSafeImg(f.proof) + '" onclick="A.openLightbox(\'' + cwSafeImg(f.proof) + '\')"><div class="btnrow" style="margin-top:8px"><button type="button" class="btn danger sm" id="ms-rmp">Hapus Nota</button></div></div>'
         : '<div class="proof-box"><label class="btn ghost sm" style="cursor:pointer;width:100%">Upload Foto Nota / Bon Bengkel<input id="ms-pfile" type="file" accept="image/*" hidden></label></div>';
 
       openSheet(
@@ -10090,7 +10113,7 @@ window.cwFetch = function (url, opts, ms) {
         '<div style="margin:8px 0">' + (lg.types || []).map(function (t) { return '<span class="tag lime" style="margin-right:4px">' + esc(t) + '</span>'; }).join('') + '</div>' +
         '<div style="font-size:14px;line-height:1.45">' + esc(lg.items || '-') + '</div>' +
         (lg.shop ? '<small style="margin-top:8px">Bengkel: <b style="color:var(--text)">' + esc(lg.shop) + '</b></small>' : '') +
-        (lg.proof ? '<div style="margin-top:10px"><img class="proof-thumb" src="' + lg.proof + '" onclick="A.openLightbox(\'' + lg.proof + '\')"><small style="margin-top:4px">Ketuk untuk memperbesar nota</small></div>' : '') +
+        (lg.proof ? '<div style="margin-top:10px"><img class="proof-thumb" src="' + cwSafeImg(lg.proof) + '" onclick="A.openLightbox(\'' + cwSafeImg(lg.proof) + '\')"><small style="margin-top:4px">Ketuk untuk memperbesar nota</small></div>' : '') +
       '</div>' +
       '<div class="btnrow"><button type="button" class="btn ghost" id="mld-edit">Edit</button><button type="button" class="btn" onclick="A.close()">Tutup</button></div>'
     );

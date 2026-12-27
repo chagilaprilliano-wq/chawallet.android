@@ -532,6 +532,12 @@ jobs:
           # 3) AndroidManifest: izin + metadata FCM (idempotent)
           mf = APP / "src/main/AndroidManifest.xml"
           t = read(mf)
+          # Keamanan: data aplikasi tidak ikut cadangan otomatis Android / adb backup (backup lewat menu ChaWallet tetap jalan)
+          if 'android:allowBackup=' in t:
+              t = re.sub(r'android:allowBackup="[^"]*"', 'android:allowBackup="false"', t)
+          else:
+              t = t.replace('<application', '<application android:allowBackup="false"', 1)
+          assert 'android:allowBackup="false"' in t, 'allowBackup gagal di-set false'
           if "xmlns:tools=" not in t:
               t = t.replace("<manifest ", '<manifest xmlns:tools="http://schemas.android.com/tools" ', 1)
           add = ""

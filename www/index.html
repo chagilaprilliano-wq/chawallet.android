@@ -2799,6 +2799,27 @@ window.cwFetch = function (url, opts, ms) {
     if (CW_MISS[p]) return '';
     return '<img class="lg-asset" src="' + p + '" alt="" onload="cwLogoOk(this)" onerror="cwAssetMiss(this)">';
   }
+  /* Tebak logo dari nama dompet (hanya saat tampil; data tidak diubah). Nama umum seperti "Dana Darurat" tidak dicocokkan. */
+  var CW_GUESS = {}, CW_EXACT_ONLY = { dana: 1, mega: 1, capital: 1, maluku: 1, papua: 1, hana: 1, raya: 1, allo: 1, neo: 1, diy: 1, kb: 1, ntb: 1, ntt: 1, banten: 1, lampung: 1, artha: 1, nagari: 1, citi: 1 };
+  function cwNorm(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); }
+  function cwGuessLogoId(name) {
+    var s = cwNorm(name);
+    if (!s) return '';
+    if (CW_GUESS[s] !== undefined) return CW_GUESS[s];
+    var hay = ' ' + s + ' ', best = '', bl = 0;
+    WALLET_PRESETS.forEach(function (p) {
+      if (!p || p.id === 'tunai') return;
+      var keys = [cwNorm(p.n), p.id === 'sp' ? 'shopeepay' : p.id];
+      keys.forEach(function (k) {
+        if (!k || k.length < 3) return;
+        var hit = (CW_EXACT_ONLY[p.id] && k.indexOf(' ') < 0) ? (s === k) : (hay.indexOf(' ' + k + ' ') >= 0);
+        if (hit && k.length > bl) { best = p.id; bl = k.length; }
+      });
+    });
+    if (best === 'shopeepay') best = 'sp';
+    CW_GUESS[s] = best;
+    return best;
+  }
   function cwCardAssetPath(w) {
     if (!w || !w.referenceArt || !w.tpl) return '';
     var ph = String(w.tpl).match(/\|ph:([a-z0-9_-]+)$/i);
@@ -3898,7 +3919,7 @@ window.cwFetch = function (url, opts, ms) {
     var style = 'width:' + sz + 'px;height:' + sz + 'px;';
     if (!w) return '<div class="w-avatar" style="' + style + 'background:#2c2c2c">' + svgIcon('wallet', 18, '#fff') + '</div>';
     if (w.logoImg) return '<div class="w-avatar" style="' + style + '"><img src="' + cwSafeImg(w.logoImg) + '" alt="logo"></div>';
-    var lg = CARD_LOGOS.filter(function (x) { return x.id === w.logoId; })[0];
+    var lg = CARD_LOGOS.filter(function (x) { return x.id === (w.logoId || cwGuessLogoId(w.n)); })[0];
     if (lg) {
       var lgContent = lg.text && lg.text.indexOf('ic:') === 0 ? svgIcon(lg.text, 18, lg.fg) : esc(lg.text);
       return '<div class="w-avatar" style="' + style + 'background:' + lg.bg + ';color:' + lg.fg + '">' + lgContent + cwLogoLayer(lg.id) + '</div>';
@@ -4878,7 +4899,7 @@ window.cwFetch = function (url, opts, ms) {
   }
   function cardLogoBadgeHtml(w) {
     if (w.logoImg) return '<span class="badge"><img src="' + cwSafeImg(w.logoImg) + '" alt="logo"></span>';
-    var lg = CARD_LOGOS.filter(function (x) { return x.id === w.logoId; })[0];
+    var lg = CARD_LOGOS.filter(function (x) { return x.id === (w.logoId || cwGuessLogoId(w.n)); })[0];
     if (lg) {
       var bContent = lg.text && lg.text.indexOf('ic:') === 0 ? svgIcon(lg.text, 14, lg.fg) : esc(lg.text);
       return '<span class="badge" style="background:' + lg.bg + ';color:' + lg.fg + ';font-size:10px">' + bContent + cwLogoLayer(lg.id) + '</span>';
@@ -5568,6 +5589,7 @@ window.cwFetch = function (url, opts, ms) {
   var APP_VERSION = '1.2.0'; // satu-satunya sumber versi di UI; samakan dengan VERSION_NAME di .github/workflows/build-apk.yml
   var CW_CHANGELOG = [
     { d: '2026-12-27', v: APP_VERSION, items: [
+      ['baru', 'Logo asli bank dan dompet digital (BCA, Mandiri, BRI, DANA, GoPay, OVO, dan 60+ lainnya). Dompet bernama bank otomatis memakai logonya.'],
       ['baru', 'Skor Kesehatan Keuangan 0–100 dengan rincian dan prioritas perbaikan. Ada di Laporan.'],
       ['baru', 'Strategi Lunas: bandingkan Snowball dan Avalanche di Hutang & Piutang.'],
       ['baru', 'Simulator Kalau Nanti: coba cicilan, penghematan, atau belanja besar tanpa mengubah data asli.'],
@@ -6626,7 +6648,7 @@ window.cwFetch = function (url, opts, ms) {
         row(svgIcon('note', 20), 'Catatan Rilis', '', "A.jlAboutClose();A.jlPage('new')") +
         row(svgIcon('shield', 20), 'Kebijakan Privasi', '', "A.jlAboutClose();A.jlPage('privacy')") +
         row(copyIc, 'Salin Info Versi', '<span class="ab-r" id="ab-copied" role="status"></span>', 'A.jlCopyVer()') +
-      '</div><footer>© 2026 ChaWallet · Tanpa server, tanpa iklan</footer></div>';
+      '</div><p style="font-size:11px;opacity:.6;margin:14px 18px 0;line-height:1.5;text-align:center">Logo bank dan dompet: koleksi idn-finlogos (CC BY-NC 4.0). Merek dan logo milik masing-masing pemiliknya, dipakai hanya untuk identifikasi.</p><footer>© 2026 ChaWallet · Tanpa server, tanpa iklan</footer></div>';
     jlShow(jlEl('jl-about'));
   }
   function jlAboutClose() {

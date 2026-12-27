@@ -1416,7 +1416,7 @@ body:is(.theme-light,.theme-dual) .ab-row + .ab-row { border-top-color: rgba(0,0
 .jl-btn { display: block; width: 100%; padding: 13px 16px; border-radius: 16px; border: 0; background: var(--jl-btn); color: var(--jl-t1); font: inherit; font-weight: 600; cursor: pointer; margin-top: 8px; }
 .jl-btn:active { background: var(--jl-btn-p); }
 .jl-pgbody.jl-frame { padding: 0; overflow: hidden; }
-.jl-frame iframe { display: block; width: 100%; height: 100%; border: 0; background: #0D0D0D; }
+.jl-frame iframe { display: block; width: 100%; height: 100%; border: 0; background: #ffffff; }
 /* sheet bawaan (Profil, Kunci Aplikasi, dll): di atas Jelajah, netral, aman dari gesture bar */
 .sheet-bg { z-index: 1360; background: rgba(0, 0, 0, .72); }
 #bg2 { z-index: 1370; background: rgba(0, 0, 0, .72); }
@@ -1543,6 +1543,38 @@ body:not([data-bg=Bawaan]):not([data-bg=Polos]) #view{background:transparent!imp
 #view .btn,#view button{overflow-wrap:normal}#view button{white-space:nowrap}#view button:has(small,div,b){white-space:normal}
 body:is(.theme-light,.theme-dual) .jl-layer .bgs .th-o[aria-pressed=true] i,body:is(.theme-light,.theme-dual) .jl-layer .fc[aria-pressed=true]{border-color:var(--accent-ink)}
 .rt-in{display:block;font-size:13px;color:var(--jl-t2)}.rt-in input{display:block;width:100%;margin-top:6px;padding:11px 12px;border-radius:12px;border:1px solid var(--jl-line);background:var(--jl-tile);color:var(--jl-t1);font:inherit}
+</style>
+<style>
+.qk-tabs{display:flex;gap:8px;margin:6px 0}.qk-tabs .chip{flex:1;justify-content:center}
+.qk-row{display:flex;gap:8px;overflow-x:auto;min-width:0;max-width:100%;padding:2px 0 8px;overscroll-behavior-x:contain}.qk-row .chip{flex:none;white-space:nowrap}
+.qk-box input,.qk-box select,.qk-box textarea{display:block;width:100%;min-width:0;box-sizing:border-box;margin:6px 0 0;padding:10px;font:inherit;font-size:16px;color:inherit;background:transparent;border:1px solid rgba(128,128,128,.4);border-radius:12px}
+.qk-box input:focus,.qk-box select:focus,.qk-box textarea:focus{outline:2px solid var(--accent)}.qk-box option{color:#111;background:#fff}
+.qk-2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px}
+.qk-card{border:1px solid rgba(128,128,128,.3);border-radius:14px;padding:10px;margin:8px 0}.qk-card small{display:block;overflow-wrap:anywhere}.qk-card .chip{margin-top:8px}.qk-warn{color:#FF6B6B;font-weight:700}
+.qk-item{display:flex;gap:6px;align-items:center;margin:6px 0}.qk-item span{flex:1;min-width:0;overflow-wrap:anywhere}
+.balhide .qk-amt{-webkit-text-security:disc}
+#fav-undo{position:fixed;left:12px;right:12px;bottom:calc(92px + env(safe-area-inset-bottom,0px));z-index:900;display:flex;gap:12px;align-items:center;justify-content:space-between;padding:10px 14px;border-radius:14px;background:#262626;color:#fff;border:1px solid var(--accent)}
+#fav-undo[hidden]{display:none}#fav-undo span{min-width:0;overflow-wrap:anywhere}#fav-undo button{flex:none;font:inherit;font-weight:700;border:0;border-radius:99px;padding:8px 14px;background:var(--accent);color:#111}
+</style>
+<style>
+.sk-box{border:1px solid rgba(128,128,128,.3);border-radius:14px;padding:12px;margin-top:12px}.sk-box .row{gap:8px;flex-wrap:wrap}
+.sk-chk{display:flex;gap:8px;align-items:center;margin:10px 0 0;font-size:13px}.sk-chk input{width:20px;height:20px;flex:none;margin:0;accent-color:var(--accent)}
+.sk-prog{height:8px;border-radius:9px;background:rgba(128,128,128,.25);margin:8px 0;overflow:hidden}.sk-prog i{display:block;height:100%;background:var(--accent)}
+.sk-stg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px;text-align:center}.sk-stg>div{display:flex;flex-direction:column;align-items:center}.sk-stg small{font-size:11px;margin:0}
+.sk-stg img{max-width:100%;object-fit:contain}.sk-stg .lock{opacity:.4;filter:grayscale(1)}.sk-stg .leg img{border:2px solid var(--accent);border-radius:50%}
+.sk-grid i.z{outline:2px dashed var(--accent);outline-offset:-2px;border-radius:50%}
+.sk-ban{display:flex;gap:8px;align-items:center;justify-content:space-between;border:1px solid var(--accent);border-radius:12px;padding:6px 10px;margin:8px 0;font-size:12.5px}.sk-ban button{background:none;border:0;color:inherit;font:inherit;padding:6px}
+body.sk-calm .sk-home,body.sk-calm .sk-hp{display:none!important}
+</style>
+<style>
+.ob-b{width:100%;margin-top:8px}.kc-go{width:100%;margin:12px 0}.kc-row{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.kc-chk{display:flex;gap:8px;align-items:center;margin:8px 0}.kc-chk input{width:20px;height:20px;flex:none;margin:0;accent-color:var(--accent)}
+#kc-cv{display:block;max-width:100%;max-height:44vh;margin:8px auto;border:1px solid #262626;border-radius:12px}
+</style>
+<style>
+.wk .wk-h{display:flex;justify-content:space-between;align-items:center}.wk .wk-h button{background:none;border:0;color:inherit;font:inherit;padding:4px 8px}
+.wk>b{display:block;font-size:22px;margin:2px 0}.wk>small{display:block;overflow-wrap:anywhere}
+.sts-pay{display:block;width:100%;margin:6px 0 10px;padding:10px;border-radius:12px;border:1px solid rgba(128,128,128,.4);background:var(--card2);color:var(--text);font:inherit}
 </style>
 </head>
 <body>
@@ -1968,7 +2000,7 @@ new MutationObserver(run).observe(document.body,{childList:true,subtree:true})})
       if (good) keep.push(t); else dropped++;
     });
     s.txs = keep;
-    ['debts', 'recurring', 'goals', 'assets', 'notes'].forEach(function (k) {
+    ['debts', 'recurring', 'goals', 'assets', 'notes', 'favTpl'].forEach(function (k) {
       if (s[k] !== undefined && !Array.isArray(s[k])) s[k] = [];
     });
     return { ok: true, dropped: dropped };
@@ -3668,6 +3700,8 @@ window.cwFetch = function (url, opts, ms) {
   }
 
   function migrate(s) {
+    s.favTpl = (Array.isArray(s.favTpl) ? s.favTpl : []).filter(function (f) { return f && typeof f === 'object' && f.id && typeof f.name === 'string' && Number(f.a) > 0 && (f.t === 'in' || f.t === 'out'); });
+    s.favTpl.forEach(function (f) { f.a = Number(f.a); });
     cwSanitize(s);
     s.profile = Object.assign({ name: '', role: 'Personal Wallet', avatarPreset: 0, avatarImg: '', avatarPic: '' }, s.profile || {});
     s.settings = Object.assign({ splashAuto: true, reminderOn: true, reminderTime: '20:00', reminderText: 'Jangan lupa catat pengeluaran hari ini ya!', lastBackupAt: '' }, s.settings || {});
@@ -4406,28 +4440,38 @@ window.cwFetch = function (url, opts, ms) {
     if (w.kind === 'paylater') return false;
     return typeof pref[w.id] === 'boolean' ? pref[w.id] : w.includeTotal !== false;
   }
+  function stsDays(a, b) { return Math.round((b - a) / 86400000); }
+  function stsCycle(tk) {
+    var p = Math.min(31, Math.max(1, parseInt(S.payday, 10) || 1)), t = new Date(+tk.slice(0, 4), +tk.slice(5, 7) - 1, +tk.slice(8, 10));
+    function pay(y, m) { return new Date(y, m, Math.min(p, new Date(y, m + 1, 0).getDate())); }
+    function k(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+    var st = pay(t.getFullYear(), t.getMonth());
+    if (st > t) st = pay(t.getFullYear(), t.getMonth() - 1);
+    var next = pay(st.getFullYear(), st.getMonth() + 1), end = new Date(next.getFullYear(), next.getMonth(), next.getDate() - 1);
+    return { p: p, start: k(st), end: k(end), days: Math.max(1, stsDays(t, next)), day: stsDays(st, t) + 1 };
+  }
   function stsCalc() {
-    var tk = todayKey(), cur = curYM(), day = +tk.slice(8, 10), last = new Date(+cur.slice(0, 4), +cur.slice(5, 7), 0).getDate();
+    var tk = todayKey(), cy = stsCycle(tk);
     var pref = stsPref(), ids = {}, saldo = 0, n = 0;
     S.wallets.forEach(function (w) { if (stsUses(w, pref)) { ids[w.id] = 1; saldo += bal(w); n++; } });
     var bills = [], due = 0, late = 0;
     nfRecList().forEach(function (r) {
       if (r.paused) return;
       var nd = nfNextDue(r), a = Number(r.amount) || 0;
-      if (nd.ym !== cur) return;
+      if (nd.key < cy.start || nd.key > cy.end) return;
       if (nd.key < tk) { late += a; return; }
       bills.push({ n: r.name, a: a, k: nd.key }); due += a;
     });
     bills.sort(function (a, b) { return a.k < b.k ? -1 : 1; });
-    var days = Math.max(1, last - day + 1), net = saldo - due, spent = 0, today = 0;
+    var days = cy.days, net = saldo - due, spent = 0, today = 0;
     S.txs.forEach(function (t) {
       var d = String(t.d || '').slice(0, 10);
-      if (t.t !== 'out' || !ids[t.w] || t.c === 'tagihan' || t.c === 'cicilan' || d.slice(0, 7) !== cur || d > tk) return;
+      if (t.t !== 'out' || !ids[t.w] || t.c === 'tagihan' || t.c === 'cicilan' || d < cy.start || d > tk) return;
       spent += Number(t.a) || 0; if (d === tk) today += Number(t.a) || 0;
     });
-    var avg = spent / day, unit = window.CWT && CWT.sen === '1' ? 100 : 1;
+    var avg = spent / cy.day, unit = window.CWT && CWT.sen === '1' ? 100 : 1;
     return { n: n, saldo: saldo, due: due, late: late, bills: bills, days: days, net: net, free: Math.floor(net / days * unit) / unit, avg: avg,
-      end: net - Math.max(0, avg - today) - avg * (days - 1), endKey: cur + '-' + pad(last) };
+      end: net - Math.max(0, avg - today) - avg * (days - 1), endKey: cy.end, payday: cy.p };
   }
   function stsMoney(v) { return '<span class="mk"><span class="mk-v">' + rp(v) + '</span><span class="mk-d">Rp \u2022\u2022\u2022\u2022\u2022\u2022</span></span>'; }
   function stsDate(k) { return +k.slice(8, 10) + '/' + +k.slice(5, 7); }
@@ -4441,7 +4485,10 @@ window.cwFetch = function (url, opts, ms) {
   function stsSheet() {
     var c = stsCalc(), pref = stsPref();
     var row = function (l, v) { return '<div class="sts-row"><span>' + l + '</span><b>' + v + '</b></div>'; };
+    var opts = '';
+    for (var i = 1; i <= 31; i++) opts += '<option value="' + i + '"' + (i === c.payday ? ' selected' : '') + '>' + (i === 1 ? 'Tanggal 1 (bulan kalender)' : 'Tanggal ' + i) + '</option>';
     return '<div class="sts-sheet"><h3>Rincian Uang Bebas</h3>' +
+      '<label for="sts-pay">Siklus mulai (tanggal gajian)</label><select id="sts-pay" class="sts-pay" onchange="A.stsPayday(this.value)">' + opts + '</select>' +
       row('Saldo dihitung', stsMoney(c.saldo)) + row('\u2212 Kewajiban sebelum akhir siklus ' + stsDate(c.endKey), stsMoney(c.due)) +
       row('= Sisa dana bersih', stsMoney(c.net)) + row('\u00f7 ' + c.days + ' hari', c.n ? stsMoney(c.free) : '\u2014') +
       (c.n && c.net < 0 ? '<p class="sts-bad">Dana kurang untuk tagihan siklus ini. Angka minus adalah defisit per hari.</p>' : '') +
@@ -4454,6 +4501,35 @@ window.cwFetch = function (url, opts, ms) {
       }).join('') || '<p>Belum ada dompet.</p>') + '</div>';
   }
   function stsOpen() { openSheet(stsSheet()); }
+  function stsPayday(v) { S.payday = parseInt(v, 10) || 1; save(); render(); stsOpen(); }
+
+  /* ---------- Ringkasan mingguan: minggu lalu (Sen–Min) vs minggu sebelumnya ---------- */
+  function weekData() {
+    var now = new Date(), mon = new Date(now.getFullYear(), now.getMonth(), now.getDate() - (now.getDay() + 6) % 7);
+    function k(off) { var d = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + off); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+    var thisMon = k(0), lastMon = k(-7), prevMon = k(-14), cur = 0, old = 0, cats = {};
+    S.txs.forEach(function (t) {
+      var d = String(t.d || '').slice(0, 10), a = Number(t.a) || 0, id = t.c || '';
+      if (t.t !== 'out' || d < prevMon || d >= thisMon) return;
+      var c = cats[id] || (cats[id] = [0, 0]);
+      if (d >= lastMon) { cur += a; c[0] += a; } else { old += a; c[1] += a; }
+    });
+    var up = null;
+    Object.keys(cats).forEach(function (id) { var x = cats[id][0] - cats[id][1]; if (x > 0 && (!up || x > up.d)) up = { id: id, d: x }; });
+    return { key: thisMon, cur: cur, old: old, up: up };
+  }
+  function weekCard() {
+    if (S.weekOff) return '';
+    var w = weekData();
+    if (!w.cur || S.weekHide === w.key) return '';
+    var pct = w.old ? Math.round((w.cur - w.old) / w.old * 100) : null;
+    var trend = pct === null ? 'Belum ada pembanding dari minggu sebelumnya' : (pct === 0 ? 'Sama dengan minggu sebelumnya' : (pct > 0 ? 'Naik ' : 'Turun ') + Math.abs(pct) + '% dari minggu sebelumnya');
+    var name = w.up && w.up.id ? esc(catInfo('out', w.up.id).n) : (w.up ? 'Tanpa kategori' : '');
+    var tip = !w.old ? 'Catat rutin agar minggu depan bisa dibandingkan.' : (!w.up ? 'Tidak ada kategori yang naik. Pertahankan.' : (w.up.id ? 'Coba pasang batas untuk ' + name + ' di Anggaran.' : 'Beri kategori pada transaksimu agar sumber kenaikan terlihat.'));
+    return '<div class="card wk"><div class="wk-h"><small>Ringkasan minggu lalu</small><button type="button" aria-label="Tutup sampai minggu depan" onclick="A.weekHide()">✕</button></div>' +
+      '<b>' + stsMoney(w.cur) + '</b><small>' + trend + '</small>' +
+      (w.old && w.up ? '<small>Kenaikan terbesar: ' + name + ' +' + stsMoney(w.up.d) + '</small>' : '') + '<small>' + tip + '</small></div>';
+  }
   function stsWallet(id) {
     var w = walletById(id), pref = stsPref(); if (!w) return;
     pref[id] = !stsUses(w, pref);
@@ -4762,6 +4838,11 @@ window.cwFetch = function (url, opts, ms) {
       if ((t.id && ids[t.id]) || prints[fp(t)]) return;
       cur.txs.push(t); ids[t.id] = 1; added++;
     });
+    (Array.isArray(inc.favTpl) ? inc.favTpl : []).forEach(function (f) { if (f && f.w) f.w = to(f.w); });
+    if (inc.stk && Array.isArray(inc.stk.frozen)) {
+      var z = cur.stk || (cur.stk = {});
+      z.frozen = (z.frozen || []).concat(inc.stk.frozen).filter(function (k, i, a) { return a.indexOf(k) === i; });
+    }
     var lists = function (a, b) {
       b.forEach(function (x) {
         if (!x || typeof x !== 'object') return;
@@ -4882,7 +4963,7 @@ window.cwFetch = function (url, opts, ms) {
       nfPendBannerHtml() +
       '<div class="mut bal-lbl">Total saldo tercatat (' + S.wallets.length + ' dompet)</div>' +
       '<div class="big bal-big" onclick="A.balTap()"><span>' + hbMask(rp(total)) + '</span><button type="button" class="bal-eye" aria-label="Tampilkan saldo" onclick="event.stopPropagation();A.balToggle()">' + balEyeSvg + '</button></div>' +
-      stsCard() +
+      stsCard() + weekCard() +
       '<input class="search" placeholder="Cari transaksi, kategori, atau dompet…" value="' + esc(V.q) + '" oninput="A.q(this.value)">' +
       rwBannerHtml() + nfJajanCardHtml() + hbMask(deck) + hbMaskBoxes(pulse) + (S.settings.runHome ? runCard() : '') +
 
@@ -5581,14 +5662,18 @@ window.cwFetch = function (url, opts, ms) {
       }).join('') +
     '</div>';
     return topHeaderHtml('Laporan', '<button class="pill lime" onclick="A.exportHub()">' + svgIcon('pdf', 14, 'var(--ink)') + ' Ekspor PDF</button>') +
-      '<div class="chips">' + tabs + '</div>' + (S.wallets.length > 1 ? wChips : '') + body;
+      '<div class="chips">' + tabs + '</div>' + (S.wallets.length > 1 ? wChips : '') + body + '<button type="button" class="btn ghost kc-go" onclick="__cwCard.open(\'recap\')">Buat Kartu Shareable</button>';
   }
 
   /* ================= VIEW 4: SUB-VIEWS JELAJAH ================= */
   /* ================= JELAJAH: BOTTOM SHEET + SUB-HALAMAN ================= */
-  var APP_VERSION = '1.2.3'; // satu-satunya sumber versi di UI; samakan dengan VERSION_NAME di .github/workflows/build-apk.yml
+  var APP_VERSION = '1.3.0'; // satu-satunya sumber versi di UI; samakan dengan VERSION_NAME di .github/workflows/build-apk.yml
   var CW_CHANGELOG = [
     { d: '2026-12-27', v: APP_VERSION, items: [
+      ['baru', 'Uang Bebas Hari Ini bisa mengikuti tanggal gajian, dan ada Ringkasan Mingguan di Beranda.'],
+      ['baru', 'Onboarding Preset 30 Detik untuk pemakai baru, dan Kartu Shareable PNG offline di Laporan, Tahan Dulu, serta Streak.'],
+      ['baru', 'Streak Freeze 2× per bulan, 6 tahap evolusi Bunglon, dan Mode tenang di Pengaturan.'],
+      ['baru', 'Template Favorit 1-Tap dan Ketik Cepat (banyak transaksi sekaligus, offline) di form Catat transaksi.'],
       ['baru', 'Logo asli bank dan dompet digital (BCA, Mandiri, BRI, DANA, GoPay, OVO, dan 60+ lainnya). Dompet bernama bank otomatis memakai logonya.'],
       ['baru', 'Skor Kesehatan Keuangan 0–100 dengan rincian dan prioritas perbaikan. Ada di Laporan.'],
       ['baru', 'Strategi Lunas: bandingkan Snowball dan Avalanche di Hutang & Piutang.'],
@@ -5954,7 +6039,7 @@ window.cwFetch = function (url, opts, ms) {
   [ /* patch: judul, ringkasan, pembuka, sebelum mulai, langkah, tambahan, faq, terkait */
   ['Membuka layar Streak dan Bunglon','Cara masuk dari Beranda dan arti tiap bagian layar streak.','Layar ini merangkum hari beruntun, tahap Bunglon, jalur pencapaian, dan kalender. Semuanya gratis dan dihitung di HP.','Sebelum ada catatan, Bunglon masih berupa telur dan itu wajar.',['Buka <b>Beranda</b>.','Ketuk angka api atau Bunglon.','Baca angka <b>HARI STREAK</b>, <b>Tahap</b>, <b>Rekor terbaik</b>, dan <b>Berikutnya</b>.','Gulir ke <b>Jalur streak</b> dan <b>Kalender aktivitas</b>.'],hcT('Bagian|Fungsinya;Makan, Mandi, Main, Tidur|Merawat Bunglon, tidak menambah streak;Rapor|Skor kesehatan keuangan bulan ini;Lemari|Memilih Aura;Bagikan streak|Membuat gambar untuk dibagikan'),[['Angkanya 0 padahal baru pasang?','Catat satu transaksi hari ini atau ketuk Tanpa belanja. Layar ini bekerja offline.'],['Bunglon lapar, apakah streak putus?','Tidak. Kondisi Bunglon terpisah dari hitungan hari.']],['Cara kerja streak, level, dan lencana Bunglon','Aura, Lemari, dan bagikan streak']],
   ['Yang dihitung dan tidak dihitung streak','Pemasukan, transfer, tanggal mundur, edit, dan tanda tanpa belanja.','Streak memakai tanggal tiap transaksi. Jumlah catatan dan nominalnya tidak menambah nilai satu hari.','Periksa tanggal HP dan tanggal transaksi sebelum menyimpulkan hitungan salah.',['Buka layar streak dari <b>Beranda</b>.','Lihat <b>Kalender aktivitas</b>.','Cocokkan hari kosong dengan tanggal transaksimu.'],hcT('Kejadian|Dihitung?;Pemasukan atau pengeluaran|Ya, pada tanggalnya;Transfer|Ya;Catatan bertanggal mundur|Ya, pada tanggal itu;Mengedit tanpa mengubah tanggal|Tidak menambah hari;Memindah tanggal|Hari mengikuti tanggal baru;Tanpa belanja|Ya, hari ini;Membuka aplikasi atau merawat Bunglon|Tidak')+hcC('Tiga transaksi masing-masing Rp 10.000 di hari Senin tetap dihitung 1 hari.'),[['Menghapus transaksi berpengaruh?','Bisa, jika itu satu-satunya catatan di hari tersebut dan tidak ada tanda tanpa belanja.'],['Bisa dicek offline?','Bisa, semua dihitung dari data di HP.']],['Kenapa streak putus dan cara membangunnya lagi','Mengatur tanggal dan jam transaksi']],
-  ['Kenapa streak putus dan cara membangunnya lagi','Sehari penuh kosong memulai hitungan baru, datamu tetap aman.','Streak berhenti ketika ada satu hari penuh tanpa transaksi atau tanda. Yang kembali ke awal hanya hitungannya.','Tidak ada tombol reset dan tidak ada pelindung streak. Jangan menghapus data untuk mengulang.',['Cari hari kosong di <b>Kalender aktivitas</b>.','Kalau memang ada transaksi yang lupa, catat dengan tanggal aslinya.','Kalau tidak ada, mulai lagi dengan <b>+ Catat</b> atau <b>Tanpa belanja</b>.','Pasang pengingat harian.'],hcC('Lupa mencatat bensin Rp 20.000 kemarin? Catat dengan tanggal kemarin, jangan hari ini.'),[['Aura hilang saat putus?','Aura mengikuti rekor terbaik, bukan streak berjalan.'],['Data keuangan ikut terhapus?','Tidak. Saldo dan transaksi tidak diubah oleh putusnya streak, juga saat offline.']],['Streak tidak nambah atau tiba-tiba reset, kenapa?','Notifikasi & pengingat']],
+  ['Kenapa streak putus dan cara membangunnya lagi','Hari kosong tanpa Streak Freeze memulai hitungan baru, datamu tetap aman.','Streak berhenti ketika ada satu hari penuh tanpa transaksi atau tanda. Yang kembali ke awal hanya hitungannya.','Tidak ada tombol reset. Streak Freeze (2 per bulan) bisa menjembatani 1–2 hari yang terlewat. Jangan menghapus data untuk mengulang.',['Cari hari kosong di <b>Kalender aktivitas</b>.','Kalau memang ada transaksi yang lupa, catat dengan tanggal aslinya.','Kalau tidak ada, mulai lagi dengan <b>+ Catat</b> atau <b>Tanpa belanja</b>.','Pasang pengingat harian.'],hcC('Lupa mencatat bensin Rp 20.000 kemarin? Catat dengan tanggal kemarin, jangan hari ini.'),[['Aura hilang saat putus?','Aura mengikuti rekor terbaik, bukan streak berjalan.'],['Data keuangan ikut terhapus?','Tidak. Saldo dan transaksi tidak diubah oleh putusnya streak, juga saat offline.']],['Streak tidak nambah atau tiba-tiba reset, kenapa?','Notifikasi & pengingat']],
   ['Daftar level, evolusi, dan lencana Bunglon','Semua tahap dari hari pertama sampai 100 hari, gratis.','Ada dua hal berbeda: tahap Bunglon mengikuti streak berjalan, sedangkan jalur pencapaian mengikuti rekor. Semuanya dibuka lewat konsistensi.','Catat apa adanya. Transaksi palsu merusak saldo.',['Buka layar streak dari <b>Beranda</b>.','Lihat <b>Jalur streak</b>.','Ketuk <b>Bagikan streak</b> lalu pilih <b>Lencana</b> untuk membagikannya.'],hcT('Streak berjalan|Evolusi;1–6|Bayi Bunglon;7–13|Bunglon Aktif;14–29|Bunglon Evolusi;30+|Bunglon Legend')+hcT('Rekor|Pencapaian;1|Bayi Bunglon;3|Siap Mencatat;7|Aura Oranye;14|Aura Biru;21|Aura Ungu;30|Aura Emas;45|Aura Pink;60|Aura Pelangi;100|Gelar Legenda'),[['Kenapa Bunglon kembali bayi?','Evolusi mengikuti streak berjalan. Jalur pencapaian tetap mengingat rekor.'],['Harus bayar atau online?','Tidak, semua gratis dan offline.']],['Aura, Lemari, dan bagikan streak','Membuka layar Streak dan Bunglon']],
   ['Tips streak cepat setiap hari','Kebiasaan singkat plus pengingat agar tidak terlewat.','Menjaga streak cukup beberapa detik sehari. Pilih satu jam tetap.','Pengingat butuh izin notifikasi Android.',['Buka <b>Pengaturan</b> lalu <b>Notifikasi & Pengingat</b>.','Pilih jam setelah belanja terakhir.','Catat lewat <b>+ Catat</b> atau mikrofon.','Kalau tidak belanja, tandai <b>Tanpa belanja</b>.'],hcC('Parkir Rp 3.000 langsung diucapkan setelah bayar, tidak perlu menunggu malam.'),[['Pengingat tidak muncul?','Periksa izin dan penghemat baterai HP.'],['Tanpa internet?','Mencatat dan menandai tetap bisa.']],['Notifikasi & pengingat','Mencatat dengan suara']],
   ['Mulai dari judul','Opsi judul dulu untuk pengeluaran baru, beserta catatan versi ini.','Sakelar ini berlabel pengeluaran baru diisi judul dulu, baru nominal. Di versi ini saya tidak menemukan formulir yang membaca pilihan tersebut, jadi urutannya bisa tidak berubah.','Judul dan nominal tetap bisa diisi dalam urutan apa pun dengan mengetuk kolomnya.',['Buka <b>Jelajah</b> lalu <b>Pengaturan</b>.','Cari <b>Mulai dari judul</b>.','Ketuk <b>+ Catat</b> dan periksa kolom mana yang aktif.'],hcC('Beli kopi Rp 18.000: ketuk kolom judul, tulis “kopi”, lalu isi nominal.'),[['Sakelar aktif tapi tidak berubah?','Itu sesuai temuan di atas. Laporkan ke <a href="https://www.threads.com/@chawallet.app" target="_blank" rel="noopener noreferrer" style="color:inherit">Threads @chawallet.app</a> beserta info versi.'],['Berpengaruh ke data?','Tidak, transaksi lama dan baru tetap tersimpan di HP seperti biasa.']],['Mencatat pengeluaran','Bagaimana cara melapor bug dengan lengkap?']],
@@ -5977,12 +6062,12 @@ window.cwFetch = function (url, opts, ms) {
   var HC_REN = { 'Struk salah terbaca': 'Kenapa hasil scan struk salah?', 'Suara tidak terbaca': 'Kenapa suara tidak terdeteksi?', 'Lupa kunci aplikasi': 'Lupa PIN atau biometrik bermasalah?', 'Aplikasi terasa lambat': 'Kenapa aplikasi terasa lambat?', 'Notifikasi tidak muncul': 'Kenapa notifikasi tidak muncul?', 'Saldo tidak cocok': 'Kenapa saldo tidak cocok?', 'Menulis tiket yang cepat dipahami': 'Bagaimana cara melapor bug dengan lengkap?' };
   var HC_CATS = [
     ['mulai', 'sparkles', 'Kenalan dulu', 'Mulai dari sini kalau kamu baru memasang ChaWallet. Kenali Beranda, tab bar, Jelajah, profil, dan Bunglon, pahami istilahnya, lalu pelajari cara mencari data.', 'Persiapan hari pertama|Apa itu ChaWallet dan cara kerjanya|Mengenal Beranda|Menjelajah menu|Tab bar dan navigasi dasar|Mengubah profil|Tanya Bunglon|Istilah dalam ChaWallet|Mencari transaksi dan jawaban|Catatan: tempat ide dan pengingat|Yang Baru'],
-    ['catat', 'note', 'Mencatat transaksi', 'Semua cara mencatat uang keluar, masuk, dan pindah. Termasuk suara, scan struk, biaya admin, foto bukti, pending, refund, serta memperbaiki catatan yang salah.', 'Mencatat pengeluaran|Mencatat pemasukan|Transfer antar dompet|Mencatat biaya admin dan potongan|Mencatat dengan suara|Scan struk|Mengedit atau menggandakan|Menghapus dan mengembalikan transaksi|Transaksi pending & refund|Foto struk sebagai bukti|Mengatur tanggal dan jam transaksi|Memilih kategori yang tepat|Mengisi jumlah transaksi dengan benar|Kebiasaan mencatat harian|Impor Cepat|Mulai dari judul|Pengingat tanpa kategori|Bahasa suara'],
+    ['catat', 'note', 'Mencatat transaksi', 'Semua cara mencatat uang keluar, masuk, dan pindah. Termasuk suara, scan struk, biaya admin, foto bukti, pending, refund, serta memperbaiki catatan yang salah.', 'Template Favorit dan Ketik Cepat|Mencatat pengeluaran|Mencatat pemasukan|Transfer antar dompet|Mencatat biaya admin dan potongan|Mencatat dengan suara|Scan struk|Mengedit atau menggandakan|Menghapus dan mengembalikan transaksi|Transaksi pending & refund|Foto struk sebagai bukti|Mengatur tanggal dan jam transaksi|Memilih kategori yang tepat|Mengisi jumlah transaksi dengan benar|Kebiasaan mencatat harian|Impor Cepat|Mulai dari judul|Pengingat tanpa kategori|Bahasa suara'],
     ['dompet', 'cash', 'Dompet, mata uang & saldo', 'Buat dompet untuk tiap tempat uangmu, rapikan kartunya, dan samakan saldo dengan yang asli. Kategori serta subkategori juga diatur di topik ini.', 'Menambah dompet|Mengubah atau menghapus kartu|Menyamakan saldo|Dompet tunai dan e-wallet|Mengelola kategori|Mengelompokkan kategori dan subkategori|Tampilkan nilai dalam vs Mata uang pembukuan|Tampilkan sen Rupiah|Rute Transfer Termurah'],
-    ['laporan', 'chart', 'Anggaran & laporan', 'Pasang batas belanja, baca ke mana uang pergi, pilih periode yang tepat, dan pahami grafik kategori. Ditutup dengan rutinitas akhir bulan yang ringan.', 'Mengatur anggaran|Membaca laporan|Memilih periode laporan|Membaca grafik kategori|Uang Bebas Hari Ini|Rutinitas akhir bulan|Kantong Jajan|Grafik tren saldo|Bertahan Hidup (Runway)|Radar Bocor Halus|Simulator Kalau Nanti|Skor Kesehatan Keuangan'],
+    ['laporan', 'chart', 'Anggaran & laporan', 'Pasang batas belanja, baca ke mana uang pergi, pilih periode yang tepat, dan pahami grafik kategori. Ditutup dengan rutinitas akhir bulan yang ringan.', 'Ringkasan Mingguan|Membuat Kartu Shareable|Mengatur anggaran|Membaca laporan|Memilih periode laporan|Membaca grafik kategori|Uang Bebas Hari Ini|Rutinitas akhir bulan|Kantong Jajan|Grafik tren saldo|Bertahan Hidup (Runway)|Radar Bocor Halus|Simulator Kalau Nanti|Skor Kesehatan Keuangan'],
     ['rencana', 'target', 'Target, hutang & patungan', 'Menabung untuk tujuan, mencatat hutang dan piutang, menjaga cicilan serta transaksi rutin, dan membagi tagihan bersama teman.', 'Membuat target tabungan|Mencatat hutang piutang|Mencatat piutang yang belum dibayar|Cicilan dan tagihan rutin|Transaksi rutin dan pengingat|Patungan|Langganan dan tagihan|Tahan Dulu|Strategi Lunas Hutang'],
     ['aset', 'gem', 'Aset & perawatan motor', 'Catat aset dan hasilnya, perbarui nilainya, lalu rawat motor: kilometer, jadwal servis, BBM, serta dokumen dan pajak kendaraan.', 'Menambah aset|Memperbarui nilai aset|Mencatat hasil dari aset|Menjual aset|Mendaftarkan kendaraan|Memperbarui kilometer motor|Jadwal servis|Log BBM|Dokumen dan pajak kendaraan'],
-    ['streak', 'flame', 'Streak & Bunglon', 'Kebiasaan mencatat harian, hitungan hari, evolusi Bunglon, pencapaian, dan Aura. Semuanya gratis, dihitung di HP, tanpa pelindung streak berbayar.', 'Cara kerja streak, level, dan lencana Bunglon|Membuka layar Streak dan Bunglon|Yang dihitung dan tidak dihitung streak|Kenapa streak putus dan cara membangunnya lagi|Daftar level, evolusi, dan lencana Bunglon|Tips streak cepat setiap hari|Aura, Lemari, dan bagikan streak'],
+    ['streak', 'flame', 'Streak & Bunglon', 'Kebiasaan mencatat harian, hitungan hari, evolusi Bunglon, pencapaian, dan Aura. Semuanya gratis, dihitung di HP, dengan Streak Freeze gratis.', 'Streak Freeze, evolusi, dan Mode tenang|Cara kerja streak, level, dan lencana Bunglon|Membuka layar Streak dan Bunglon|Yang dihitung dan tidak dihitung streak|Kenapa streak putus dan cara membangunnya lagi|Daftar level, evolusi, dan lencana Bunglon|Tips streak cepat setiap hari|Aura, Lemari, dan bagikan streak'],
     ['tampilan', 'sliders', 'Tampilan, bahasa & pengingat', 'Atur mode, warna, latar, font, navbar, dan animasi. Pilih halaman awal, layar sambutan, dan bahasa, lalu pasang pengingat harian.', 'Ganti tema dan latar|Bahasa dan mata uang|Notifikasi & pengingat|Buka aplikasi di|Sambutan saat buka app'],
     ['data', 'json', 'Data, cadangan & keamanan', 'Datamu tersimpan di HP. Pelajari cadangan JSON, pemulihan, pindah HP, ekspor laporan, Kunci Aplikasi, dan privasi tanpa server.', 'Cadangkan data|Rutin membuat cadangan|Pulihkan cadangan|Pindah ke HP baru|Ekspor laporan|Cara kerja kunci aplikasi|Data apa saja yang tersimpan|Menjaga data tetap pribadi|Mengisi data contoh dan menghapusnya'],
     ['masalah', 'wrench', 'Atasi masalah', 'Jawaban untuk kendala nyata: saldo selisih, transaksi dobel, scan atau suara meleset, lupa PIN, notifikasi hilang, aplikasi lambat, dan cara melapor.', 'Saldo tidak cocok|Transaksi tercatat dua kali|Salah nominal atau dompet|Struk salah terbaca|Suara tidak terbaca|Lupa kunci aplikasi|Notifikasi tidak muncul|Aplikasi terasa lambat|Angka laporan terlihat aneh|Menulis tiket yang cepat dipahami|Streak tidak nambah atau tiba-tiba reset, kenapa?|Perintah suara sering salah tangkap, bagaimana mengatasinya?|Nilai mata uang tampil beda, kenapa?|Sudah ganti Bahasa, kenapa sebagian teks masih berbahasa Indonesia?']
@@ -5991,10 +6076,14 @@ window.cwFetch = function (url, opts, ms) {
     var by = {};
     HELP.forEach(function (c) { c[3].forEach(function (a) { by[a[0]] = a; }); });
     by['Menulis tiket yang cepat dipahami'] = ['', 'Siapkan info versi, langkah kejadian, dan tangkapan layar.', ['Ketuk <b>Salin info versi</b> di bawah halaman ini', 'Tulis apa yang kamu lakukan, apa yang terjadi, dan apa yang seharusnya terjadi', 'Ambil tangkapan layar dan tutupi nomor rekening', 'Ketuk <b>Lapor ke @chawallet.app</b> lalu kirim lewat <a href="https://www.threads.com/@chawallet.app" target="_blank" rel="noopener noreferrer" style="color:inherit">Threads @chawallet.app</a>'], 'Kirim satu masalah per pesan agar mudah dilacak.'];
-    by['Uang Bebas Hari Ini'] = ['Uang Bebas Hari Ini', 'Perkiraan jatah harian setelah tagihan bulan ini disisihkan.', ['Rumusnya: saldo dompet dihitung dikurangi tagihan, cicilan, dan langganan belum lunas sampai akhir bulan, lalu dibagi sisa hari (termasuk hari ini)', 'Ketuk kartu di Beranda untuk melihat rincian dan memilih dompet', 'Angka merah berarti dananya kurang', 'Tidak dihitung: pemasukan yang belum masuk, paylater, hutang piutang, target tabungan, tagihan yang dijeda, dan tagihan yang sudah lewat jatuh tempo'], 'Ini perkiraan, bukan jaminan. Catat saldo dan tagihan dengan lengkap.'];
+    by['Uang Bebas Hari Ini'] = ['Uang Bebas Hari Ini', 'Perkiraan jatah harian setelah tagihan bulan ini disisihkan.', ['Rumusnya: saldo dompet dihitung dikurangi tagihan, cicilan, dan langganan belum lunas sampai akhir siklus, lalu dibagi sisa hari (termasuk hari ini)', 'Gajian bukan tanggal 1? Atur <b>Siklus mulai</b> di rincian kartu', 'Ketuk kartu di Beranda untuk melihat rincian dan memilih dompet', 'Angka merah berarti dananya kurang', 'Tidak dihitung: pemasukan yang belum masuk, paylater, hutang piutang, target tabungan, tagihan yang dijeda, dan tagihan yang sudah lewat jatuh tempo'], 'Ini perkiraan, bukan jaminan. Catat saldo dan tagihan dengan lengkap.'];
     by['Impor Cepat'] = ['Impor Cepat', 'Catat banyak transaksi dari teks notifikasi atau CSV mutasi.', ['Buka <b>Impor Cepat</b> dari layar Catat atau Data & Cadangan', 'Tempel teks atau pilih berkas CSV, lalu pilih dompet', 'Cek tanggal, arah, nominal, dan kategori tiap item', 'Periksa label Diduga dobel, lalu simpan'], 'Diproses 100% di HP, tanpa dikirim ke mana pun. Tebakan bisa salah, jadi wajib cek tinjauan sebelum menyimpan. Biaya admin terpisah dan transfer antar dompet sendiri perlu dicek manual.'];
     by['Tahan Dulu'] = ['Tahan Dulu', 'Ruang tunggu sebelum belanja impulsif.', [], '', '<p>Tahan Dulu memberi jeda antara ingin dan beli. Semuanya berjalan offline, dan hitungan waktu tetap jalan walau aplikasi ditutup.</p><h3>Menambah barang</h3><ol><li>Buka <b>Jelajah</b>, lalu <b>Alat Lainnya</b>, lalu <b>Tahan Dulu</b>.</li><li>Ketuk <b>+ Barang</b>, isi nama dan harga. Alasan dan Target boleh dikosongkan.</li><li>Pilih jeda <b>24 jam</b>, <b>72 jam</b>, atau <b>7 hari</b>, lalu <b>Simpan</b>.</li></ol><h3>Selama menunggu</h3><p>Kamu bisa <b>Edit</b>, <b>Perpanjang 24 jam</b>, atau <b>Hapus</b>.</p><h3>Saat waktunya dicek</h3>' + hcT('Tombol|Hasilnya;Batal Beli|Masuk Selesai dan menambah Uang Berhasil Diselametin;Tetap Beli|Form pengeluaran terbuka terisi, saldo baru berubah setelah disimpan;Tunda 24 Jam|Menunggu sehari lagi') + '<p class="hp-tip">💡 Contoh: sepatu Rp 450.000 ditahan 72 jam. Kalau batal, kamu boleh menyetor ke Target.</p><h3>Pertanyaan yang sering muncul</h3><p><b>Apakah total diselametin otomatis memindahkan uang?</b><br>Tidak. Itu catatan keputusanmu. Setor ke Target adalah langkah terpisah.</p>'];
     by['Bertahan Hidup (Runway)'] = ['Bertahan Hidup (Runway)', 'Berapa lama saldomu cukup jika pemasukan berhenti.', [], '', '<p>Runway adalah Saldo Likuid dibagi pengeluaran harian rata-rata. Satu bulan dihitung 30 hari.</p><h3>Langkah</h3><ol><li>Buka <b>Laporan</b>, lalu ketuk kartu <b>Bertahan Hidup</b>.</li><li>Pilih <b>Gaya Hidup Sekarang</b> atau <b>Mode Hemat</b> (kategori esensial atau target bulanan).</li><li>Pilih rentang 30, 60, atau 90 hari, lalu centang dompet yang dihitung.</li></ol><p>Ingin tampil di Beranda? Nyalakan <b>Runway di Beranda</b> di Pengaturan.</p><h3>Yang dihitung vs Tidak dihitung</h3>' + hcT('Dihitung|Tidak dihitung;Saldo dompet yang dicentang|Dompet yang tidak dicentang dan mata uang asing;Semua pengeluaran dan biaya admin transfer|Nominal transfer antar dompet;Transaksi pending|Transaksi bertanda Nunggu refund;Riwayat yang tercatat|Pemasukan di masa depan') + '<p class="hp-tip">💡 Riwayat lebih pendek dari rentang dibagi sesuai umur catatan. Di bawah 14 hari diberi label Estimasi awal.</p>'];
+    by['Template Favorit dan Ketik Cepat'] = ['Template Favorit dan Ketik Cepat', 'Catat sekali ketuk atau banyak baris sekaligus.', [], '', '<p>Buka <b>Catat transaksi</b>. Ketuk chip template untuk langsung menyimpan, lalu <b>Urungkan</b> dalam 5 detik bila salah. Atur daftarnya lewat <b>+ Template</b>.</p><p>Di <b>Ketik Cepat</b>, tulis misalnya <b>makan 15rb parkir 2rb</b>, ketuk <b>Pratinjau</b>, periksa, lalu <b>Simpan Semua</b>. Semua diproses di HP.</p>'];
+    by['Streak Freeze, evolusi, dan Mode tenang'] = ['Streak Freeze, evolusi, dan Mode tenang', 'Lindungi streak dan lihat tahap Bunglon.', [], '', '<p>Kamu dapat <b>2 Streak Freeze</b> per bulan, diisi ulang tiap tanggal 1. Bila terlewat 1–2 hari dan kuota cukup, hari itu dibekukan: streak tidak putus, tetapi hari beku tidak menambah hitungan. Bolong lebih banyak dari sisa kuota berarti streak kembali ke 0. Sakelarnya ada di halaman Streak.</p><p>Tahap: Menetas (1–6), Pemula (7–13), Konsisten (14–29), Disiplin (30–59), Veteran (60–99), Legenda (100+).</p><p><b>Mode tenang</b> di Pengaturan menyembunyikan streak di Beranda; hitungan tetap berjalan.</p>'];
+    by['Membuat Kartu Shareable'] = ['Membuat Kartu Shareable', 'Bagikan ringkasan sebagai gambar PNG.', [], '', '<p>Buka <b>Laporan</b>, <b>Tahan Dulu</b>, atau <b>Streak</b>, lalu ketuk <b>Buat Kartu Shareable</b>. Pilih jenis dan rasio. <b>Sensor Nominal</b> aktif sejak awal. Ketuk <b>Download PNG</b> atau <b>Bagikan</b>. Gambar dibuat di HP tanpa internet.</p>'];
+    by['Ringkasan Mingguan'] = ['Ringkasan Mingguan', 'Bandingkan belanja minggu lalu.', [], '', '<p>Kartu di Beranda membandingkan pengeluaran Senin–Minggu lalu dengan minggu sebelumnya, beserta kategori yang naik paling besar. Ketuk ✕ untuk menutup sampai minggu depan, atau matikan di <b>Pengaturan</b>.</p>'];
     by['Radar Bocor Halus'] = ['Radar Bocor Halus', 'Kenali waktu boros dan pengeluaran receh.', [], '', '<p>Radar membaca pengeluaran yang tercatat di HP. Transfer tidak dihitung sebagai belanja.</p><ol><li>Buka <b>Jelajah</b>, <b>Alat Lainnya</b>, <b>Radar Bocor Halus</b>.</li><li>Atur batas receh (awal Rp 25.000).</li><li>Isi patokan pembanding, lalu <b>Simpan</b>.</li></ol>' + hcT('Bagian|Cara hitung;Hari rawan|90 hari terakhir;Jam rawan|Minimal 10 transaksi berjam, jam 00.00 dan 12.00 diabaikan;Bocor halus|Receh dan biaya admin bulan kalender ini;Estimasi setahun|Bulan ini dikali 12') + '<p>Catatan bertanggal mundur bisa memakai jam saat diketik, jadi periksa jamnya.</p>'];
     by['Rute Transfer Termurah'] = ['Rute Transfer Termurah', 'Bandingkan biaya langsung dan lewat satu dompet transit.', [], '', '<p>Tarif diisi olehmu. Contoh bawaan bukan data resmi bank.</p><ol><li>Buka halaman <b>Biaya Admin</b>, lalu tambah rute.</li><li>Di <b>+ Catat</b>, pilih <b>Transfer</b> serta dompet asal dan tujuan.</li><li>Ketuk <b>Isi biaya admin</b> bila setuju dengan sarannya.</li></ol><p class="hp-tip">💡 Rute transit dicatat sebagai satu transfer. Kalau ingin saldo transit tercatat, buat dua transfer.</p>'];
     by['Simulator Kalau Nanti'] = ['Simulator Kalau Nanti', 'Coba rencana keuangan tanpa mengubah data asli.', [], '', '<p>Simulator hanya membaca datamu. Dompet, transaksi, hutang, target, dan anggaran tidak berubah.</p><h3>Langkah</h3><ol><li>Buka <b>Laporan</b>, lalu <b>Simulator Kalau Nanti</b>.</li><li>Isi cicilan dan tenor, persen hemat, belanja besar, atau tambahan pemasukan.</li><li>Bandingkan <b>Saat Ini</b> dan <b>Simulasi</b>. Ketuk <b>Reset Skenario</b> untuk mengulang.</li></ol>' + hcT('Hasil|Anggapan;Runway|Pemasukan berhenti, memakai pengaturan Runway;Arus kas|Rata-rata rentang Runway, dijadikan 30 hari;Proyeksi|Saldo likuid ditambah arus kas, tanpa bunga;Target|Semua surplus ditabung') + '<p class="hp-tip">💡 Contoh: cicilan Rp 800.000 selama 12 bulan. Coba gabungkan dengan hemat 20% untuk melihat apakah runway kembali.</p>'];
@@ -6523,6 +6612,7 @@ window.cwFetch = function (url, opts, ms) {
           jlRow('info', 'Bahasa', CWT.lang, 'A.jlPage(\'lang\')') +
           jlRow('bell', 'Bahasa suara', CWT.voice, 'A.jlPage(\'voice\')') +
           sw('tag', 'Mulai dari judul', 'Pengeluaran baru: isi judul dulu, baru nominal', CWT.title === '1', 'CWT.tog(\'title\')') +
+          sw('flame', 'Mode tenang', 'Sembunyikan streak di Beranda', !!(window.__cwStk && __cwStk.calmOn()), '__cwStk.calm();A.jlPage(\'settings\')') +
           sw('tag', 'Pengingat tanpa kategori', 'Muncul di Beranda', CWT.uncat === '1', 'CWT.tog(\'uncat\')') +
           jlRow('cash', 'Tampilkan nilai dalam', CWT.cur, 'A.jlPage(\'cur\')') +
           jlRow('cash', 'Mata uang pembukuan', CWT.base, 'A.jlPage(\'base\')') +
@@ -6531,6 +6621,7 @@ window.cwFetch = function (url, opts, ms) {
           sw('clock', 'Runway di Beranda', 'Kartu Bertahan Hidup', !!S.settings.runHome, 'A.runHome()') +
           sw('json', 'Grafik tren saldo', 'Tampil di halaman Dompet', !S.settings.walChartHide, 'A.jlTog(\'wal\')')) +
         box('Keuangan', jlRow('tag', 'Kelola Kategori', 'Kategori induk & subkategori', 'A.cats()') +
+          sw('chart', 'Ringkasan Mingguan', 'Kartu di Beranda', !S.weekOff, 'A.weekToggle()') +
           sw('cash', 'Tampilkan Uang Bebas Hari Ini', 'Kartu di Beranda', stsOn(), 'A.stsToggle()')) +
         box('Keamanan & notifikasi', jlRow('bell', 'Notifikasi & Pengingat', 'Atur pengingat harian', 'A.notifSettings()') +
           jlRow('lock', 'Kunci Aplikasi', lockOn ? 'Aktif' : 'Nonaktif', 'A.lockSettings()')) +
@@ -6905,7 +6996,7 @@ window.cwFetch = function (url, opts, ms) {
 
   function calcFuelStats(m) {
     var fl = (m.fuelLogs || []).slice().sort(function (a, b) { return String(a.date).localeCompare(String(b.date)) || (a.km || 0) - (b.km || 0); });
-    var totCost = 0, month = 0, dist = 0, lit = 0, cost = 0, anchor = null, pl = 0, pc = 0, prev = 0, ym = todayKey().slice(0, 7);
+    var totCost = 0, month = 0, dist = 0, lit = 0, cost = 0, best = 0, anchor = null, pl = 0, pc = 0, prev = 0, ym = todayKey().slice(0, 7);
     fl.forEach(function (f) {
       var c = Number(f.cost) || 0, l = Number(f.liters) || 0, km = Number(f.km) || 0;
       totCost += c;
@@ -6913,11 +7004,175 @@ window.cwFetch = function (url, opts, ms) {
       if (!(km > 0) || !(l > 0) || km <= prev) { anchor = null; if (km > 0) prev = km; return; }
       prev = km; pl += l; pc += c;
       if (f.full === false) return;
-      if (anchor !== null) { dist += km - anchor; lit += pl; cost += pc; }
+      if (anchor !== null) { if (pl > 0) best = Math.max(best, (km - anchor) / pl); dist += km - anchor; lit += pl; cost += pc; }
       anchor = km; pl = 0; pc = 0;
     });
-    return { count: fl.length, totCost: totCost, month: month, avgKmL: lit > 0 ? dist / lit : 0, costPerKm: dist > 0 && cost > 0 ? cost / dist : 0 };
+    return { bestKmL: best, count: fl.length, totCost: totCost, month: month, avgKmL: lit > 0 ? dist / lit : 0, costPerKm: dist > 0 && cost > 0 ? cost / dist : 0 };
   }
+  /* ===== Onboarding preset ===== */
+  var OB = {
+    pelajar: { n: 'Pelajar / Mahasiswa', w: [['Tunai', 'tunai'], ['E-Wallet', 'ewallet']], out: ['Kuliah/Buku'], 'in': ['Uang Saku'] },
+    pekerja: { n: 'Pekerja / Gajian', w: [['Tunai', 'tunai'], ['Bank Utama', 'bank'], ['E-Wallet', 'ewallet']], out: ['Keluarga'], 'in': [] },
+    usaha: { n: 'Usaha / Freelance', w: [['Tunai', 'tunai'], ['Rekening Operasional', 'bank'], ['E-Wallet', 'ewallet']], out: ['Belanja Bahan/Modal', 'Operasional'], 'in': [] },
+    kosong: { n: 'Mulai dari kosong', w: [['Tunai', 'tunai']], out: [], 'in': [] }
+  };
+  function obMark() { S.onboardingDone = true; try { localStorage.setItem('cw_onboardingDone', 'true'); } catch (e) {} save(); }
+  function obHasData() {
+    return ['txs', 'debts', 'recurring', 'goals', 'assets', 'notes', 'splits', 'holds', 'favTpl'].some(function (k) { return (S[k] || []).length; }) ||
+      S.wallets.some(function (w) { return Number(w.o) || ['Tunai', 'SeaBank', 'blu by BCA', 'DANA'].indexOf(w.n) < 0; }) || !!(S.profile && S.profile.name);
+  }
+  function obCheck() {
+    var f = false; try { f = localStorage.getItem('cw_onboardingDone') === 'true'; } catch (e) {}
+    if (S.onboardingDone || f) { if (!S.onboardingDone || !f) obMark(); return; }
+    if (obHasData()) return obMark();
+    var vis = function (id) { var e = document.getElementById(id); return !!(e && e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden'); };
+    if (vis('splash') || vis('cw-lock') || !$('#bg').classList.contains('hidden')) return setTimeout(obCheck, 700);
+    obStep1();
+  }
+  function obStep1() {
+    openSheet('<div class="sh-h"><b>Pilih profilmu</b><button type="button" class="pill" data-skip>Lewati</button></div>' +
+      Object.keys(OB).map(function (k) { return '<button type="button" class="btn ghost ob-b" data-ob="' + k + '">' + OB[k].n + '</button>'; }).join(''));
+    $('#sheet').querySelector('[data-skip]').onclick = function () { obMark(); closeSheet(); };
+    Array.prototype.forEach.call($('#sheet').querySelectorAll('[data-ob]'), function (b) { b.onclick = function () { obStep2(b.getAttribute('data-ob')); }; });
+  }
+  function obStep2(key) {
+    var pr = OB[key];
+    openSheet('<div class="sh-h"><b>Saldo awal (opsional)</b><button type="button" class="pill" data-skip>Lewati</button></div>' +
+      pr.w.map(function (w, i) { return '<label>' + w[0] + '</label><input class="amt" data-bal="' + i + '" inputmode="numeric" placeholder="Rp 0">'; }).join('') +
+      '<div class="btnrow"><button type="button" class="btn" data-go>Mulai Pakai</button></div>');
+    var sh = $('#sheet'), inputs = sh.querySelectorAll('[data-bal]'), vals = [];
+    Array.prototype.forEach.call(inputs, function (el, i) { bindAmt(el, function (v) { vals[i] = v; }); });
+    sh.querySelector('[data-skip]').onclick = function () { obMark(); closeSheet(); };
+    sh.querySelector('[data-go]').onclick = function () {
+      if (obHasData()) { obMark(); return closeSheet(); }
+      var tpl = S.wallets[0];
+      S.wallets = pr.w.map(function (w, i) {
+        var same = S.wallets.filter(function (x) { return x.n === w[0]; })[0];
+        var x = JSON.parse(JSON.stringify(same || tpl));
+        if (!same) { x.id = uid(); x.n = x.cardLabel = w[0]; x.kind = w[1]; x.logoId = ''; x.c = w[1] === 'bank' ? '#2f2f2f' : '#1f6f5c'; }
+        x.o = Number(vals[i]) || 0;
+        return x;
+      });
+      ['out', 'in'].forEach(function (t) {
+        pr[t].forEach(function (name) {
+          var low = name.toLowerCase();
+          var has = S.cats[t].some(function (c) { return c.n.toLowerCase() === low || (c.subs || []).some(function (b) { return b.n.toLowerCase() === low; }); });
+          if (!has) S.cats[t].unshift({ id: 'ob_' + uid(), n: name, i: t === 'in' ? 'ic:cash' : 'ic:pin', subs: [{ id: 'ob_' + uid(), n: 'Umum', i: 'ic:pin' }] });
+        });
+      });
+      V.wsel = S.wallets[0].id; obMark(); closeSheet(); render();
+    };
+  }
+  setTimeout(obCheck, 1500);
+
+  /* ===== Kartu Shareable (canvas lokal) ===== */
+  var KC = { kind: 'recap', ratio: 'story', censor: true, bbm: false };
+  function kcMoney(n) { return KC.censor || balHidden() ? 'Rp ••••••' : rp(n); }
+  function kcSafe(t) { return KC.censor || balHidden() ? String(t).replace(/(rp\.?\s*)?\d[\d.,]*\s*(rb|ribu|jt|juta|k)?/gi, '••') : String(t); }
+  function kcFit(g, text, x, y, maxW, size, color, weight) {
+    g.fillStyle = color; g.font = (weight || 800) + ' ' + size + 'px system-ui,sans-serif';
+    while (size > 24 && String(text).split(' ').some(function (w) { return g.measureText(w).width > maxW; })) { size -= 4; g.font = (weight || 800) + ' ' + size + 'px system-ui,sans-serif'; }
+    var line = '';
+    String(text).split(' ').forEach(function (w) {
+      var t = line ? line + ' ' + w : w;
+      if (line && g.measureText(t).width > maxW) { g.fillText(line, x, y); y += size * 1.2; line = w; } else line = t;
+    });
+    g.fillText(line, x, y);
+    return y + size * 1.2;
+  }
+  function kcDraw() {
+    var cv = document.getElementById('kc-cv'); if (!cv) return;
+    var story = KC.ratio === 'story', W = 1080, H = story ? 1920 : 1080, acc = (window.CWT && CWT.accent) || '#C6F432';
+    cv.width = W; cv.height = H;
+    var g = cv.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, H), x = 80, mw = W - 160, y = story ? 220 : 110;
+    gr.addColorStop(0, '#0D0D0D'); gr.addColorStop(1, '#181818'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+    g.fillStyle = acc; g.fillRect(x, y - 60, 90, 10);
+    var now = new Date(), ym = todayKey().slice(0, 7);
+    if (KC.kind === 'recap') {
+      var out = 0, inc = 0, cats = {};
+      S.txs.forEach(function (t) {
+        if (String(t.d).slice(0, 7) !== ym) return;
+        var a = Number(t.a) || 0;
+        if (t.t === 'in') inc += a;
+        if (t.t === 'out') { out += a; var n = t.c ? catInfo('out', t.c).n : 'Tanpa kategori'; cats[n] = (cats[n] || 0) + a; }
+      });
+      y = kcFit(g, 'Wrapped ' + now.toLocaleDateString('id-ID', { month: 'long', year: 'numeric' }), x, y + 30, mw, 64, '#fff');
+      y = kcFit(g, 'Pengeluaran', x, y + 20, mw, 34, '#aaa', 500);
+      y = kcFit(g, kcMoney(out), x, y + 25, mw, 82, acc);
+      y = kcFit(g, 'Pemasukan ' + kcMoney(inc), x, y, mw, 36, '#ddd', 500) + (story ? 80 : 20);
+      var top = Object.keys(cats).sort(function (a, b) { return cats[b] - cats[a]; }).slice(0, 3);
+      if (!top.length) kcFit(g, 'Belum ada pengeluaran bulan ini', x, y + 30, mw, 40, '#aaa', 500);
+      top.forEach(function (n) {
+        var pct = out ? cats[n] / out : 0;
+        y = kcFit(g, kcSafe(n), x, y, mw, 38, '#fff', 700);
+        g.fillStyle = '#262626'; g.fillRect(x, y - 22, mw, 22); g.fillStyle = acc; g.fillRect(x, y - 22, mw * pct, 22);
+        y = kcFit(g, Math.round(pct * 100) + '%' + (KC.censor || balHidden() ? '' : '  ' + rp(cats[n])), x, y + 38, mw, 30, '#bbb', 500) + (story ? 60 : 12);
+      });
+    } else if (KC.kind === 'tahan') {
+      var saved = thnAll().filter(function (h) { return h.status === 'saved'; }), sum = saved.reduce(function (a, h) { return a + (Number(h.price) || 0); }, 0);
+      y += story ? 220 : 90;
+      y = kcFit(g, 'Uang terselamatkan lewat Tahan Dulu', x, y, mw, 60, '#fff');
+      y = kcFit(g, kcMoney(sum), x, y + 90, mw, 110, acc);
+      y = kcFit(g, String(saved.length), x, y + 130, mw, 190, '#fff');
+      kcFit(g, 'barang batal dibeli', x, y - 30, mw, 46, '#bbb', 500);
+    } else {
+      var stk = window.__cwStk, cur = stk ? stk.streak() : 0;
+      y = kcFit(g, 'Streak Bunglon', x, y + 30, mw, 64, '#fff');
+      y = kcFit(g, cur + ' hari', x, y + 60, mw, story ? 180 : 130, acc);
+      y = kcFit(g, 'Tahap ' + (stk ? stk.stage() : 'Menetas') + ' · Rekor ' + (stk ? stk.best() : 0) + ' hari', x, y - 20, mw, 36, '#ddd', 500);
+      var spr = KC.img, h = story ? 640 : 380;
+      if (spr && spr.complete && spr.naturalWidth) { var w = h * spr.naturalWidth / spr.naturalHeight; g.drawImage(spr, (W - w) / 2, y + 10, w, h); y += h + 80; }
+      if (KC.bbm) {
+        var best = (S.motos || []).reduce(function (a, m) { return Math.max(a, calcFuelStats(m).bestKmL); }, 0);
+        kcFit(g, best ? 'Rekor irit BBM ' + best.toFixed(1).replace('.', ',') + ' km/L' : 'Rekor irit BBM belum ada data', x, y, mw, 42, acc, 700);
+      }
+    }
+    g.textAlign = 'center';
+    kcFit(g, 'ChaWallet · @chawallet.app · 100% Offline', W / 2, H - (story ? 110 : 45), mw, 28, '#888', 500);
+    g.textAlign = 'left';
+  }
+  function kcDownload(blob, name) {
+    if (window.ChaNative && ChaNative.isNative && ChaNative.isNative()) {
+      ChaNative.saveFile(blob, name, 'image/png').then(function (r) { if (!r || r === 'error') toast('Gagal menyimpan gambar di perangkat ini'); });
+      return;
+    }
+    var a = document.createElement('a'), u = URL.createObjectURL(blob);
+    a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(u); }, 4000);
+    toast('PNG diunduh');
+  }
+  function kcOut(share) {
+    var cv = document.getElementById('kc-cv'), name = 'chawallet-' + KC.kind + '-' + KC.ratio + '.png';
+    cv.toBlob(function (blob) {
+      if (!blob) return toast('Gagal membuat gambar');
+      if (!share) return kcDownload(blob, name);
+      var file = null; try { file = new File([blob], name, { type: 'image/png' }); } catch (e) {}
+      if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+        navigator.share({ files: [file] }).catch(function (e) { if (!e || e.name !== 'AbortError') { kcDownload(blob, name); toast('Gagal berbagi, gambar diunduh'); } });
+      } else if (window.ChaNative && ChaNative.isNative && ChaNative.isNative()) kcDownload(blob, name);
+      else { kcDownload(blob, name); toast('Perangkat tidak mendukung Bagikan, PNG diunduh'); }
+    }, 'image/png');
+  }
+  function kcOpen(kind) {
+    if (kind) KC.kind = kind;
+    var forced = balHidden();
+    function chips(key, list) { return '<div class="kc-row">' + list.map(function (o) { return '<button type="button" class="chip' + (KC[key] === o[0] ? ' on' : '') + '" data-k="' + key + '" data-v="' + o[0] + '">' + o[1] + '</button>'; }).join('') + '</div>'; }
+    openSheet('<div class="sh-h"><b>Buat Kartu Shareable</b><button class="x" onclick="A.close()">✕</button></div>' +
+      chips('kind', [['recap', 'Wrapped'], ['tahan', 'Tahan Dulu'], ['streak', 'Streak']]) + chips('ratio', [['story', 'Story / Threads (9:16)'], ['square', 'Persegi (1:1)']]) +
+      '<label class="kc-chk"><input type="checkbox" data-c="censor"' + (KC.censor || forced ? ' checked' : '') + (forced ? ' disabled' : '') + '> Sensor Nominal</label>' +
+      (KC.kind === 'streak' ? '<label class="kc-chk"><input type="checkbox" data-c="bbm"' + (KC.bbm ? ' checked' : '') + '> Sertakan rekor irit BBM</label>' : '') +
+      '<canvas id="kc-cv"></canvas><div class="btnrow"><button type="button" class="btn ghost" data-dl>Download PNG</button><button type="button" class="btn" data-sh>Bagikan</button></div>');
+    var sh = $('#sheet');
+    Array.prototype.forEach.call(sh.querySelectorAll('[data-k]'), function (b) { b.onclick = function () { KC[b.getAttribute('data-k')] = b.getAttribute('data-v'); kcOpen(); }; });
+    Array.prototype.forEach.call(sh.querySelectorAll('[data-c]'), function (c) { c.onchange = function () { KC[c.getAttribute('data-c')] = c.checked; kcDraw(); }; });
+    sh.querySelector('[data-dl]').onclick = function () { kcOut(false); };
+    sh.querySelector('[data-sh]').onclick = function () { kcOut(true); };
+    KC.img = null;
+    if (KC.kind === 'streak' && window.__cwStk) { KC.img = new Image(); KC.img.onload = kcDraw; KC.img.src = __cwStk.sprite(); }
+    kcDraw();
+  }
+  window.__cwCard = { open: kcOpen };
+
   /* ================= TAHAN DULU: ruang tunggu anti-impulsif ================= */
   var THN_DAY = 86400000;
   function thnAll() { return Array.isArray(S.holds) ? S.holds : []; }
@@ -6964,6 +7219,7 @@ window.cwFetch = function (url, opts, ms) {
     var nW = all.filter(function (x) { return x.status === 'wait'; }).length;
     return '<div class="top"><div style="display:flex;align-items:center;gap:10px"><button class="icon-btn" onclick="A.closeSub()">←</button><h1>Tahan Dulu</h1></div><button class="pill lime" onclick="A.thnForm()">+ Barang</button></div>' +
       '<div class="card" style="display:flex;align-items:center;gap:14px">' + thnGlass(65, 92) + '<div style="min-width:0"><small style="margin:0">Uang Berhasil Diselametin</small><b style="display:block;font-size:28px">' + thnRp(saved) + '</b><small style="margin:0">' + (saved > 0 ? 'Dompetmu bilang makasih.' : 'Pengen itu wajar. Kasih waktu dulu.') + '</small></div></div>' +
+      '<button type="button" class="btn ghost kc-go" onclick="__cwCard.open(\'tahan\')">Buat Kartu Shareable</button>' +
       '<div style="display:flex;gap:8px;margin-bottom:12px"><button class="chip ' + (done ? '' : 'on') + '" onclick="A.thnTab(\'wait\')">Menunggu ' + nW + '</button><button class="chip ' + (done ? 'on' : '') + '" onclick="A.thnTab(\'done\')">Selesai ' + (all.length - nW) + '</button></div>' +
       (cards || '<div class="empty">' + thnGlass(30, 120) + '<br>' + (done ? 'Belum ada keputusan.' : 'Lagi pengen beli sesuatu? Ketuk + Barang, tunggu dulu, baru putuskan.') + '</div>');
   }
@@ -8521,6 +8777,180 @@ window.cwFetch = function (url, opts, ms) {
     }, 120);
   }
 
+  /* ===== Template Favorit 1-Tap & Ketik Cepat (lokal) ===== */
+  function txRec(o) {
+    return { id: uid(), t: o.t, a: o.a, fee: 0, adm: 0, alias: '', st: '', stn: '', desc: o.desc || '', c: o.c || null, sub: o.sub || null, w: o.w, to: null, d: nowLocal(), n: o.n || '', proof: '' };
+  }
+  function txDone() { try { if (window.ChaNative) ChaNative.haptic('success'); } catch (e) {} save(); closeSheet(); render(); }
+  // Atomik: pemasukan dulu; bila satu pengeluaran melebihi saldo, semua dibatalkan.
+  function txBatch(list) {
+    var before = S.txs.length, sorted = list.slice().sort(function (a, b) { return (a.t === 'in' ? 0 : 1) - (b.t === 'in' ? 0 : 1); });
+    for (var i = 0; i < sorted.length; i++) {
+      var r = sorted[i], w = walletById(r.w);
+      if (!w) { S.txs.length = before; toast('Pilih dompet dulu'); return false; }
+      if (r.t === 'out' && !w.allowNegative && r.a > availableForDeduction(r.w, null)) { S.txs.length = before; toast('Saldo ' + wName(r.w) + ' tidak cukup!'); return false; }
+      S.txs.push(r);
+    }
+    txDone(); return true;
+  }
+  function qkMoney(n) { return balHidden() ? '••••' : rp(n); }
+  function qkNum(v, suf) {
+    v = String(v);
+    v = /^\d{1,3}(\.\d{3})+(,\d+)?$/.test(v) ? v.replace(/\./g, '').replace(',', '.') : v.replace(',', '.');
+    var n = Number(v), m = /^(rb|ribu|k)$/i.test(suf || '') ? 1e3 : /^(jt|juta)$/i.test(suf || '') ? 1e6 : 1;
+    n = Math.round(n * m * 100) / 100;
+    return isFinite(n) && n > 0 && n < 1e13 ? n : 0;
+  }
+  function qkCat(type, text) {
+    var words = String(text).toLowerCase().split(/[^a-z0-9]+/).filter(function (x) { return x.length > 2; }), best = { c: '', sub: '' }, score = 0;
+    function test(name, c, sub) {
+      String(name).toLowerCase().split(/[^a-z0-9]+/).forEach(function (p) {
+        if (p.length < 3 || p === 'dan' || p === 'lainnya') return;
+        words.forEach(function (x) {
+          var k = x === p ? p.length + 100 : (x.length >= 4 && p.indexOf(x) === 0 ? x.length : 0);
+          if (k > score) { score = k; best = { c: c, sub: sub }; }
+        });
+      });
+    }
+    (S.cats[type] || []).forEach(function (c) { test(c.n, c.id, ''); (c.subs || []).forEach(function (b) { test(b.n, c.id, b.id); }); });
+    return best;
+  }
+  function qkParse(raw) {
+    var rows = [];
+    String(raw).replace(/(\D),/g, '$1\n').replace(/,(?!\d)/g, '\n').split(/[\n;]+/).forEach(function (line) {
+      line = line.trim(); if (!line) return;
+      var re = /(rp\.?\s*)?(\d{1,3}(?:\.\d{3})+(?:,\d+)?|\d+(?:[.,]\d+)?)\s*(ribu|rb|juta|jt|k)?(?![a-z0-9])/gi, m, all = [];
+      while ((m = re.exec(line))) {
+        if (m.index && /[a-z0-9.,\-]/i.test(line.charAt(m.index - 1))) continue;
+        all.push({ i: m.index, e: m.index + m[0].length, a: qkNum(m[2], m[3]), strong: !!(m[1] || m[3]) });
+      }
+      var hit = all.filter(function (x) { return x.strong || x.a >= 100; });
+      if (!hit.length && all.length === 1) hit = all;
+      var lead = hit.length && !line.slice(0, hit[0].i).replace(/\+/g, '').trim();
+      (hit.length ? hit : [null]).forEach(function (h, i) {
+        var chunk = line;
+        if (h) {
+          var from = lead ? (i ? h.i : 0) : (i ? hit[i - 1].e : 0);
+          var to = lead ? (hit[i + 1] ? hit[i + 1].i : line.length) : (i === hit.length - 1 ? line.length : h.e);
+          chunk = line.slice(from, h.i) + ' ' + line.slice(h.e, to);
+        }
+        var type = /\+|\b(gaji|masuk|bonus|jual)\b/i.test(chunk) ? 'in' : 'out';
+        var desc = chunk.replace(/\+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80), cat = qkCat(type, desc);
+        rows.push({ raw: line, t: type, a: h ? h.a : 0, desc: desc, c: cat.c, sub: cat.sub, w: S.wallets[0] && S.wallets[0].id });
+      });
+    });
+    return rows;
+  }
+  function qkOpts(list, val) { return list.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (String(o[0]) === String(val) ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join(''); }
+  function qkSelects(r) {
+    var cats = [['', 'Pilih kategori']];
+    (S.cats[r.t] || []).forEach(function (c) { cats.push([c.id + '|', c.n]); (c.subs || []).forEach(function (b) { cats.push([c.id + '|' + b.id, c.n + ' › ' + b.n]); }); });
+    return '<div class="qk-2"><select data-f="t" aria-label="Tipe">' + qkOpts([['out', 'Pengeluaran'], ['in', 'Pemasukan']], r.t) + '</select><select data-f="w" aria-label="Dompet">' + qkOpts(S.wallets.map(function (w) { return [w.id, w.n]; }), r.w) + '</select></div>' +
+      '<select data-f="c" aria-label="Kategori">' + qkOpts(cats, r.c ? r.c + '|' + (r.sub || '') : '') + '</select>';
+  }
+  function qkSet(r, key, val) {
+    if (key === 'c') { var p = val.split('|'); r.c = p[0]; r.sub = p[1] || ''; }
+    else if (key === 'a') { var m = String(val).trim().match(/^(?:rp\.?\s*)?([\d.,]+)\s*(ribu|rb|juta|jt|k)?$/i); r.a = m ? qkNum(m[1], m[2]) : 0; }
+    else { r[key] = val; if (key === 't') { r.c = ''; r.sub = ''; } }
+  }
+  function qkTabs(quick) { return '<div class="qk-tabs"><button type="button" data-qk="form" class="chip' + (quick ? '' : ' on') + '">Form</button><button type="button" data-qk="quick" class="chip' + (quick ? ' on' : '') + '">Ketik Cepat</button></div>'; }
+  function favBar() {
+    return qkTabs(false) + '<div class="qk-row">' + (S.favTpl || []).map(function (f) {
+      return '<button type="button" class="chip" data-fav="' + esc(f.id) + '">' + esc(f.name) + ' <small>' + (f.t === 'in' ? '+' : '') + qkMoney(f.a) + '</small></button>';
+    }).join('') + '<button type="button" class="chip" data-favman>+ Template</button></div>';
+  }
+  function favBind() {
+    var sh = $('#sheet');
+    var q = sh.querySelector('[data-qk="quick"]'); if (!q) return;
+    q.onclick = function () { qkOpen('', null); };
+    sh.querySelector('[data-favman]').onclick = function () { favManage(); };
+    Array.prototype.forEach.call(sh.querySelectorAll('[data-fav]'), function (b) { b.onclick = function () { favUse(b.getAttribute('data-fav')); }; });
+  }
+  function favUse(id) {
+    var f = (S.favTpl || []).filter(function (x) { return x.id === id; })[0]; if (!f) return;
+    var cat = (S.cats[f.t] || []).filter(function (c) { return c.id === f.c; })[0];
+    if (!walletById(f.w) || !cat) { favManage(f.id); return toast('Perbarui dompet atau kategori template'); }
+    var rec = txRec({ t: f.t, a: f.a, desc: f.name, c: f.c, sub: f.sub, w: f.w, n: f.n });
+    if (txBatch([rec])) favUndo(rec, f.name);
+  }
+  function favUndo(rec, name) {
+    var el = document.getElementById('fav-undo');
+    if (!el) { el = document.createElement('div'); el.id = 'fav-undo'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
+    el.innerHTML = '<span>' + esc(name) + ' ' + qkMoney(rec.a) + ' tersimpan</span><button type="button">Urungkan</button>';
+    el.hidden = false; clearTimeout(favUndo._t); favUndo._t = setTimeout(function () { el.hidden = true; }, 5000);
+    el.querySelector('button').onclick = function () {
+      el.hidden = true; clearTimeout(favUndo._t);
+      S.txs = S.txs.filter(function (x) { return x.id !== rec.id; });
+      save(); render(); toast('Transaksi diurungkan');
+    };
+  }
+  function favManage(editId) {
+    var list = S.favTpl || (S.favTpl = []), old = list.filter(function (x) { return x.id === editId; })[0];
+    var r = old ? JSON.parse(JSON.stringify(old)) : { id: uid(), name: '', t: 'out', a: 0, w: S.wallets[0] && S.wallets[0].id, c: '', sub: '', n: '' };
+    openSheet('<div class="sh-h"><b>Kelola Template Favorit</b><button class="x" data-back aria-label="Kembali">✕</button></div>' +
+      list.map(function (f) { return '<div class="qk-item"><span>' + esc(f.name) + ' · ' + qkMoney(f.a) + '</span><button type="button" class="chip" data-ed="' + esc(f.id) + '">Ubah</button><button type="button" class="chip" data-rm="' + esc(f.id) + '">Hapus</button></div>'; }).join('') +
+      (list.length ? '' : '<button type="button" class="btn ghost" data-seed>Isi 4 contoh awal</button>') +
+      '<label>' + (old ? 'Ubah template' : 'Template baru') + '</label><div class="qk-box"><input data-f="name" maxlength="16" placeholder="Nama pendek, mis. Kopi" value="' + esc(r.name) + '">' +
+      '<input data-f="a" class="qk-amt" inputmode="decimal" placeholder="Nominal (Rp)" value="' + (r.a ? r.a.toLocaleString('id-ID') : '') + '">' +
+      '<div data-sel>' + qkSelects(r) + '</div><input data-f="n" maxlength="300" placeholder="Catatan (opsional)" value="' + esc(r.n) + '"></div>' +
+      '<div class="btnrow"><button type="button" class="btn" data-ok>Simpan Template</button></div>');
+    var sh = $('#sheet');
+    function each(sel, fn) { Array.prototype.forEach.call(sh.querySelectorAll(sel), fn); }
+    function bind() { each('.qk-box [data-f]', function (el) { el.oninput = el.onchange = function () { var k = el.getAttribute('data-f'); qkSet(r, k, el.value); if (k === 't') { sh.querySelector('[data-sel]').innerHTML = qkSelects(r); bind(); } }; }); }
+    bind();
+    sh.querySelector('[data-back]').onclick = function () { openAdd(); };
+    each('[data-ed]', function (b) { b.onclick = function () { favManage(b.getAttribute('data-ed')); }; });
+    each('[data-rm]', function (b) { b.onclick = function () { S.favTpl = S.favTpl.filter(function (x) { return x.id !== b.getAttribute('data-rm'); }); save(); favManage(); }; });
+    if (!list.length) sh.querySelector('[data-seed]').onclick = function () {
+      [['Makan', 15000, 'makan'], ['Kopi', 18000, 'kopi minum makan'], ['Bensin', 30000, 'bensin transport'], ['Parkir', 2000, 'parkir transport']].forEach(function (x) {
+        var c = qkCat('out', x[2]);
+        S.favTpl.push({ id: uid(), name: x[0], t: 'out', a: x[1], w: S.wallets[0] && S.wallets[0].id, c: c.c || (S.cats.out[0] || {}).id || '', sub: c.sub, n: '' });
+      });
+      save(); favManage();
+    };
+    sh.querySelector('[data-ok]').onclick = function () {
+      r.name = r.name.trim();
+      if (!r.name || !(r.a > 0) || !r.w || !r.c) return toast('Isi nama, nominal, dompet, dan kategori');
+      if (old) S.favTpl = S.favTpl.map(function (x) { return x.id === r.id ? r : x; }); else S.favTpl.push(r);
+      save(); favManage();
+    };
+  }
+  function qkOpen(text, rows) {
+    var ok = rows ? rows.filter(function (r) { return !r.bad; }) : [];
+    openSheet('<div class="sh-h"><b>Catat transaksi</b><button class="x" data-close aria-label="Tutup">✕</button></div>' + qkTabs(true) +
+      '<div class="qk-box"><textarea id="qk-text" rows="4" placeholder="makan 15rb parkir 2rb es teh 5rb">' + esc(text) + '</textarea></div>' +
+      '<div class="btnrow"><button type="button" class="btn ghost" data-read>Pratinjau</button></div>' +
+      (rows || []).map(function (r, i) {
+        return '<div class="qk-box qk-card" data-i="' + i + '"><small class="qk-warn">' + (r.a > 0 ? '' : 'Gagal dibaca: isi nominal atau hapus baris') + '</small><small>' + esc(r.raw) + '</small>' +
+          '<input data-f="desc" maxlength="80" aria-label="Deskripsi" value="' + esc(r.desc) + '"><input data-f="a" class="qk-amt" inputmode="decimal" aria-label="Nominal" placeholder="Nominal" value="' + (r.a > 0 ? r.a.toLocaleString('id-ID') : '') + '">' +
+          qkSelects(r) + '<button type="button" class="chip" data-del-row>Hapus baris</button></div>';
+      }).join('') +
+      (rows && rows.length ? '<div class="btnrow"><button type="button" class="btn" data-all>Simpan Semua (' + rows.length + ')</button></div>' : ''));
+    var sh = $('#sheet'), ta = $('#qk-text');
+    function each(sel, fn) { Array.prototype.forEach.call(sh.querySelectorAll(sel), fn); }
+    ta.oninput = function () { text = ta.value; };
+    sh.querySelector('[data-close]').onclick = closeSheet;
+    sh.querySelector('[data-qk="form"]').onclick = function () { openAdd(); };
+    sh.querySelector('[data-read]').onclick = function () { var p = qkParse(ta.value); if (!p.length) return toast('Ketik transaksi dulu'); qkOpen(ta.value, p); };
+    each('.qk-card', function (card) {
+      var i = +card.getAttribute('data-i'), r = rows[i];
+      Array.prototype.forEach.call(card.querySelectorAll('[data-f]'), function (el) {
+        el[el.tagName === 'SELECT' ? 'onchange' : 'oninput'] = function () {
+          var k = el.getAttribute('data-f'); qkSet(r, k, el.value);
+          if (k === 't') qkOpen(text, rows);
+          if (k === 'a') card.querySelector('.qk-warn').textContent = r.a > 0 ? '' : 'Gagal dibaca: isi nominal atau hapus baris';
+        };
+      });
+      card.querySelector('[data-del-row]').onclick = function () { rows.splice(i, 1); qkOpen(text, rows); };
+    });
+    var all = sh.querySelector('[data-all]');
+    if (all) all.onclick = function () {
+      for (var i = 0; i < rows.length; i++) if (!(rows[i].a > 0) || !rows[i].c) return toast('Baris ' + (i + 1) + ': ' + (rows[i].c ? 'isi nominal' : 'Pilih kategori'));
+      var n = rows.length;
+      if (txBatch(rows.map(txRec))) toast(n + ' transaksi tersimpan');
+    };
+  }
+
   function openAdd(id, pre) {
     var ex = id ? S.txs.filter(function (x) { return x.id === id; })[0] : null;
     var defaultW = S.wallets[0] ? S.wallets[0].id : null;
@@ -8653,6 +9083,7 @@ window.cwFetch = function (url, opts, ms) {
 
       openSheet(
         '<div class="sh-h"><b>' + (ex ? 'Detail & Edit Transaksi' : 'Catat transaksi') + '</b><button class="x" data-close>✕</button></div>' +
+        (ex || pre ? '' : favBar()) +
         (ex ? '' : '<div class="imp"><button type="button" class="imp-btn ghost" onclick="A.impOpen()">Impor Cepat</button></div>') +
         metaInfo +
         '<div class="seg">' + seg + '</div>' +
@@ -8675,6 +9106,7 @@ window.cwFetch = function (url, opts, ms) {
       );
 
       var sh = $('#sheet');
+      favBind();
       bindAmt($('#fa'), function (v) { f.a = v; updateInlineError(); });
       if ($('#ffee')) bindAmt($('#ffee'), function (v) { f.fee = v; updateInlineError(); });
       if (f.t === 'tf') trfBanner(f, updateInlineError);
@@ -12817,7 +13249,7 @@ window.cwFetch = function (url, opts, ms) {
     jlClose: function () { jlClose(); },
     jlSub: jlSub,
     jlPage: jlPageOpen,
-    helpCopy: helpCopy, helpClear: helpClear, helpVote: helpVote, helpSearch: helpSearch, helpSend: helpSend, stsOpen: stsOpen, stsWallet: stsWallet, stsToggle: stsToggle, impOpen: impOpen, impFile: impFile, impReadText: impReadText, impReadCsv: impReadCsv, impSet: impSet, impMap: impMap, impBack: impBack, impSave: impSave, bkPlain: bkPlain, bkEncForm: bkEncForm, bkEncrypt: bkEncrypt, bkEye: bkEye, bkUnlock: bkUnlock, bkAsk: bkAsk, bkBack: bkCompare, bkReplace: bkReplace, bkMerge: bkMerge,
+    helpCopy: helpCopy, helpClear: helpClear, helpVote: helpVote, helpSearch: helpSearch, helpSend: helpSend, stsOpen: stsOpen, stsWallet: stsWallet, stsPayday: stsPayday, weekHide: function () { S.weekHide = weekData().key; save(); render(); }, weekToggle: function () { S.weekOff = !S.weekOff; S.weekHide = ''; save(); render(); jlPageDraw(); }, stsToggle: stsToggle, impOpen: impOpen, impFile: impFile, impReadText: impReadText, impReadCsv: impReadCsv, impSet: impSet, impMap: impMap, impBack: impBack, impSave: impSave, bkPlain: bkPlain, bkEncForm: bkEncForm, bkEncrypt: bkEncrypt, bkEye: bkEye, bkUnlock: bkUnlock, bkAsk: bkAsk, bkBack: bkCompare, bkReplace: bkReplace, bkMerge: bkMerge,
     jlPageClose: jlPageClose,
     jlAbout: jlAboutOpen,
     jlAboutClose: jlAboutClose,
@@ -13036,6 +13468,7 @@ window.cwFetch = function (url, opts, ms) {
       });
     },
     wipeNow: function () {
+      try { localStorage.removeItem('cw_onboardingDone'); } catch (e) {}
       S = fresh();
       V.wsel = S.wallets[0] ? S.wallets[0].id : null;
       V.sub = null;
@@ -14930,6 +15363,31 @@ window.cwFetch = function (url, opts, ms) {
 
   function p2(n) { return (n < 10 ? '0' : '') + n; }
   function key(d) { return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()); }
+  var STG = [[1, 'Menetas', 'egg'], [7, 'Pemula', 'baby'], [14, 'Konsisten', 'active'], [30, 'Disiplin', 'evo'], [60, 'Veteran', 'legend'], [100, 'Legenda', 'legend']];
+  var ban = '';
+  function idx(n) { var r = 0; STG.forEach(function (g, i) { if (n >= g[0]) r = i; }); return r; }
+  function fz() {
+    var S = C.getS(), z = S.stk;
+    if (!z || typeof z !== 'object') z = S.stk = {};
+    if (!Array.isArray(z.frozen)) z.frozen = [];
+    return z;
+  }
+  function quota(z, today) { return z.um === key(today).slice(0, 7) ? Math.max(0, 2 - (Number(z.un) || 0)) : 2; }
+  // Jembatani 1–2 hari bolong (sampai kemarin) bila kuota cukup.
+  function freeze(set, today) {
+    var z = fz(), fr = {}, gap = [], d = new Date(today);
+    z.frozen.forEach(function (k) { fr[k] = 1; });
+    if (z.auto === false) return fr;
+    d.setDate(d.getDate() - 1);
+    while (!set[key(d)] && !fr[key(d)] && gap.length < 3) { gap.push(key(d)); d.setDate(d.getDate() - 1); }
+    var left = quota(z, today);
+    if (!gap.length || gap.length > left || !(set[key(d)] || fr[key(d)])) return fr;
+    gap.forEach(function (k) { z.frozen.push(k); fr[k] = 1; });
+    z.um = key(today).slice(0, 7); z.un = 2 - left + gap.length;
+    z.msg = 'Streak diselamatkan oleh Streak Freeze (sisa ' + (left - gap.length) + '/2 bulan ini)';
+    C.save();
+    return fr;
+  }
   function calc() {
     var S = C.getS(), set = {};
     (S.txs || []).forEach(function (t) { if (t && typeof t.d === 'string' && t.d.length >= 10) set[t.d.slice(0, 10)] = 1; });
@@ -14938,14 +15396,19 @@ window.cwFetch = function (url, opts, ms) {
     var today = new Date(); today.setHours(12, 0, 0, 0);
     var d = new Date(today), cur = 0, doneToday = !!set[key(today)];
     if (!doneToday) d.setDate(d.getDate() - 1);
-    while (set[key(d)]) { cur++; d.setDate(d.getDate() - 1); }
+    var fr = freeze(set, today);
+    while (set[key(d)] || fr[key(d)]) { if (set[key(d)]) cur++; d.setDate(d.getDate() - 1); }
     var days = Object.keys(set).sort(), best = 0, run = 0, prev = null;
     days.forEach(function (k) {
       var dt = new Date(k + 'T12:00:00');
-      if (prev && Math.round((dt - prev) / 86400000) === 1) run++; else run = 1;
+      var link = !!prev, x = prev && new Date(prev);
+      while (link) { x.setDate(x.getDate() + 1); if (key(x) >= k) break; if (!fr[key(x)]) link = false; }
+      if (link) run++; else run = 1;
       if (run > best) best = run; prev = dt;
     });
-    return { set: set, tx: tx, cur: cur, best: Math.max(best, cur), doneToday: doneToday, nsToday: !!st.ns[key(today)] && !tx[key(today)], total: days.length, today: today };
+    var z = fz();
+    if (z.top === undefined && days.length) { z.top = idx(Math.max(best, cur)); C.save(); }
+    return { fr: fr, set: set, tx: tx, cur: cur, best: Math.max(best, cur), doneToday: doneToday, nsToday: !!st.ns[key(today)] && !tx[key(today)], total: days.length, today: today };
   }
   /* ---------- rapor keuangan ---------- */
   function rapor() {
@@ -15098,11 +15561,11 @@ window.cwFetch = function (url, opts, ms) {
     for (i = 0; i < off; i++) cells += '<div></div>';
     for (i = 1; i <= dim; i++) {
       var k = calM.y + '-' + p2(calM.m + 1) + '-' + p2(i);
-      var cl = s.tx[k] ? 'y' : (s.set[k] ? 'n' : '');
+      var cl = s.tx[k] ? 'y' : (s.set[k] ? 'n' : (s.fr[k] ? 'z' : ''));
       cells += '<div><i class="' + cl + (k === tk ? ' t' : '') + (k > tk ? ' f' : '') + '">' + i + '</i></div>';
     }
     return '<div class="sk-cal"><div class="sk-cal-h"><button type="button" onclick="__cwStk.mon(-1)">‹</button><span>' + BLN[calM.m] + ' ' + calM.y + '</span><button type="button" onclick="__cwStk.mon(1)">›</button></div><div class="sk-grid">' + cells + '</div>' +
-      '<small style="display:block;margin-top:10px;white-space:normal;color:var(--muted)"><b style="color:var(--lime)">●</b> ada catatan &nbsp; <b style="color:var(--lime)">○</b> tanpa belanja</small></div>';
+      '<small style="display:block;margin-top:10px;white-space:normal;color:var(--muted)"><b style="color:var(--lime)">●</b> ada catatan &nbsp; <b style="color:var(--lime)">○</b> tanpa belanja &nbsp; <b style="color:var(--accent)">❄</b> dibekukan (garis putus)</small></div>';
   }
   function pathHtml(s) {
     var nx = 0;
@@ -15112,11 +15575,22 @@ window.cwFetch = function (url, opts, ms) {
       return '<div class="' + (on ? 'on' : 'off') + (c[0] === nx ? ' nx' : '') + '"><div class="c">' + img(c[1], 44, '') + '</div><b>' + c[0] + ' hari</b><small>' + C.esc(c[2]) + '</small></div>';
     }).join('') + '</div>';
   }
-  function stageName(s) {
-    if (!s.total) return 'Menetas';
-    var k = stageOf(s.cur);
-    return k === 'legend' ? 'Bunglon Legend' : k === 'evo' ? 'Bunglon Evolusi' : k === 'active' ? 'Bunglon Aktif' : 'Bayi Bunglon';
+  function stageName(s) { return STG[idx(s.cur)][1]; }
+  function evoHtml(s) {
+    var z = fz(), t = s.today, nm = new Date(t.getFullYear(), t.getMonth() + 1, 1), i = idx(s.cur), g = STG[i], n = STG[i + 1];
+    var base = i ? g[0] : 0, pct = n ? Math.round((s.cur - base) / (n[0] - base) * 100) : 100;
+    return '<div class="sk-box"><div class="row"><b>❄ Streak Freeze ' + quota(z, t) + '/2</b><small>Reset 1 ' + BLN[nm.getMonth()] + ' ' + nm.getFullYear() + '</small></div>' +
+      '<label class="sk-chk"><input type="checkbox" onchange="__cwStk.auto(this.checked)"' + (z.auto === false ? '' : ' checked') + '> Pakai Streak Freeze otomatis saat terlewat</label></div>' +
+      '<div class="sk-box"><b>Evolusi: ' + g[1] + '</b><div class="sk-prog"><i style="width:' + pct + '%"></i></div><small>' + (n ? (n[0] - s.cur) + ' hari lagi menuju ' + n[1] : 'Tahap tertinggi') + '</small>' +
+      '<div class="sk-stg">' + STG.map(function (x, j) {
+        var open = j <= idx(s.best);
+        return '<div class="' + (open ? '' : 'lock') + (j === 5 ? ' leg' : '') + '">' + img(x[2], 44, '') + '<b>' + x[1] + '</b><small>' + (j ? x[0] + (j === 5 ? '+' : '–' + (STG[j + 1][0] - 1)) : '1–6') + ' hari</small><small>' + (open ? 'Terbuka' : 'Terkunci') + '</small></div>';
+      }).join('') + '</div></div>';
   }
+  function stageSheet(i) {
+    C.openSheet('<div class="sk-cel"><h2>Tahap baru: ' + STG[i][1] + '</h2><div>' + img(STG[i][2], 150, 'sk-m', true) + '</div><div class="btnrow"><button type="button" class="btn" onclick="A.close()">Lanjut</button></div></div>');
+  }
+  function shown(id) { var e = document.getElementById(id); return !!(e && e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden'); }
   function nextInfo(s) {
     var i;
     for (i = 0; i < CP.length; i++) if (CP[i][0] > s.cur) return CP[i][2] + ', ' + (CP[i][0] - s.cur) + ' hari lagi';
@@ -15151,8 +15625,10 @@ window.cwFetch = function (url, opts, ms) {
       '</div><div style="flex:1;min-width:0;font-size:13.5px;font-weight:600">' + (s.doneToday ? (s.nsToday ? 'Hari ini ditandai tanpa belanja.' : 'Hari ini kamu sudah mencatat keuangan!') : 'Hari ini belum mencatat. Catat transaksi, atau tandai jika memang tidak belanja.') + '</div>' +
       (s.doneToday ? '' : '<div style="display:flex;flex-direction:column;gap:6px"><button type="button" class="pill lime" onclick="A.close();setTimeout(function(){A.add()},250)">+ Catat</button><button type="button" class="pill" onclick="__cwStk.noSpend()">Tanpa belanja</button></div>') + '</div>' +
       rapCard +
+      evoHtml(s) +
       '<div class="row" style="margin-top:16px"><div class="sec-lbl" style="margin:0">Jalur streak · ' + cnt + '/' + CP.length + '</div><button type="button" class="pill" onclick="__cwStk.closet()">Lemari</button></div>' + pathHtml(s) +
       '<div class="sec-lbl" style="margin-top:12px">Kalender aktivitas</div>' + calHtml(s) +
+      '<button type="button" class="btn ghost kc-go" onclick="__cwCard.open(\'streak\')">Buat Kartu Shareable</button>' +
       '<div class="sk-share"><button type="button" class="btn full" onclick="__cwStk.share()">Bagikan streak</button></div>';
   }
   function rerender() {
@@ -15385,6 +15861,17 @@ window.cwFetch = function (url, opts, ms) {
   var obs = null, view = null;
   function maybeCelebrate() {
     var s = calc(), bg = document.getElementById('bg');
+    var z = fz();
+    if (z.calm) return;
+    if (idx(s.cur) > (z.top || 0)) {
+      setTimeout(function () {
+        var b3 = document.getElementById('bg'), i = idx(calc().cur);
+        if (shown('splash') || shown('cw-lock') || (b3 && !b3.classList.contains('hidden')) || i <= (fz().top || 0)) return;
+        fz().top = i; st.seen[s.cur + ':' + key(s.today)] = 1; persist(); C.save(); stageSheet(i);
+      }, 700);
+      return;
+    }
+    if (shown('splash') || shown('cw-lock')) return;
     if (!s.doneToday || s.cur < 2 || !isMs(s.cur)) return;
     var k = s.cur + ':' + key(s.today);
     if (st.seen[k]) return;
@@ -15434,6 +15921,12 @@ window.cwFetch = function (url, opts, ms) {
           if (!mini.querySelector('.sk-mt')) { var mt = document.createElement('span'); mt.className = 'sk-mt'; mt.innerHTML = 'Tanya<br>Bunglon'; mini.appendChild(mt); }
         }
       }
+      var z = fz(), home = view.querySelector('.sk-home');
+      document.body.classList.toggle('sk-calm', !!z.calm);
+      if (z.msg && home) { ban = z.calm ? '' : z.msg; delete z.msg; C.save(); }
+      if (ban && home && !view.querySelector('.sk-ban')) {
+        home.insertAdjacentHTML('beforebegin', '<div class="sk-ban" role="status"><span>' + C.esc(ban) + '</span><button type="button" aria-label="Tutup" onclick="__cwStk.hideBan()">✕</button></div>');
+      }
       if (anyDone) maybeCelebrate();
     } catch (e) {}
     if (obs && view) obs.observe(view, { childList: true });
@@ -15456,6 +15949,13 @@ window.cwFetch = function (url, opts, ms) {
       rerender();
     },
     celebrate: celebrate,
+    best: function () { return calc().best; },
+    stage: function () { return stageName(calc()); },
+    sprite: function () { return SPR[STG[idx(calc().cur)][2]].u; },
+    auto: function (v) { fz().auto = !!v; C.save(); rerender(); C.render(); },
+    calm: function () { var z = fz(); z.calm = !z.calm; C.save(); document.body.classList.toggle('sk-calm', z.calm); C.render(); },
+    calmOn: function () { return !!fz().calm; },
+    hideBan: function () { ban = ''; var e = document.querySelector('.sk-ban'); if (e) e.remove(); },
     share: openShare,
     rapor: raporSheet,
     act: petAct,

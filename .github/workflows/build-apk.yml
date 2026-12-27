@@ -26,7 +26,7 @@ concurrency:
 
 env:
   # Naikkan VERSION_NAME tiap rilis. versionCode = VERSION_CODE_BASE + nomor run (selalu naik).
-  VERSION_NAME: "1.2.0"
+  VERSION_NAME: "1.2.3"
   VERSION_CODE_BASE: "100"
   # "true" = tambahkan READ_MEDIA_IMAGES / READ_EXTERNAL_STORAGE / WRITE_EXTERNAL_STORAGE (sesuai permintaan).
   # Catatan: picker foto & backup via share sheet SUDAH jalan tanpa izin ini. Untuk Google Play

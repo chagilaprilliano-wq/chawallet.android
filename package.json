@@ -1,6 +1,6 @@
 {
   "name": "chawallet",
-  "version": "1.2.0",
+  "version": "1.2.3",
   "private": true,
   "description": "ChaWallet - catatan keuangan offline-first (Capacitor 7 + Android)",
   "engines": {

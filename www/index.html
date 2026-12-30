@@ -1076,6 +1076,12 @@ T.paint()})();
     .hub-tile:active, .btn:active, .item:active, .tx:active, .chip:active, .pill:active, .icon-btn:active, .prof-card:active, .card.tap:active, #nav button:active { transform: none; }
     .hub-tile, .btn, .item, .tx, .chip, .pill, .icon-btn, .prof-card, #nav button { transition: none !important; }
   }
+  /* Intro brand Tavuni (cold start) */
+  #tv-intro { position: fixed; inset: 0; z-index: 2147483000; background: #000; display: grid; place-items: center; opacity: 1; transition: opacity .4s ease-out; }
+  #tv-intro.out { opacity: 0; pointer-events: none; }
+  #tv-intro img { width: min(44vw, 180px); height: auto; opacity: 0; transform: translate3d(0, 6px, 0); animation: tviIn .55s cubic-bezier(0.22, 1, 0.36, 1) .15s forwards; }
+  @keyframes tviIn { to { opacity: 1; transform: translate3d(0, 0, 0); } }
+  @media (prefers-reduced-motion: reduce) { #tv-intro img { animation: none; opacity: 1; transform: none; } #tv-intro { transition: none; } }
 </style>
 
 <style id="cw-uniform-header-v72">
@@ -1584,6 +1590,9 @@ body.sk-calm .sk-home,body.sk-calm .sk-hp{display:none!important}
 </style>
 </head>
 <body>
+<div id="tv-intro" aria-hidden="true"><img src="assets/tavuni-logo.webp" alt="Tavuni" width="640" height="140" decoding="async"></div>
+<script>(function(){var e=document.getElementById("tv-intro");if(!e)return;setTimeout(function(){e.classList.add("out");setTimeout(function(){if(e.parentNode)e.parentNode.removeChild(e)},450)},1700)})();</script>
+
 <script>CWT.paint()</script>
 <div id="device-frame">
   <div id="app">

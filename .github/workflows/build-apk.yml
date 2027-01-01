@@ -845,3 +845,17 @@ jobs:
             --latest
           echo "- Release: https://github.com/${{ github.repository }}/releases/tag/${TAG}" >> "$GITHUB_STEP_SUMMARY"
           echo "- Link tetap: https://github.com/${{ github.repository }}/releases/latest/download/ChaWallet-release.apk" >> "$GITHUB_STEP_SUMMARY"
+
+      # Repo sumber bisa dibuat Private: APK disalin ke repo unduhan publik. Aktif bila secret DOWNLOAD_TOKEN diisi.
+      - name: Salin APK ke rilis repo unduhan publik
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ secrets.DOWNLOAD_TOKEN }}
+        run: |
+          set -e
+          if [ -z "$GH_TOKEN" ]; then echo "::notice::DOWNLOAD_TOKEN belum diisi, langkah ini dilewati."; exit 0; fi
+          gh release create "v${VERSION_NAME}-build${{ github.run_number }}" release-out/ChaWallet.apk \
+            --repo "${{ github.repository_owner }}/chawallet-dowload" \
+            --title "ChaWallet ${VERSION_NAME} (build #${{ github.run_number }})" \
+            --notes "APK ChaWallet ${VERSION_NAME}. SHA-256 sertifikat: ${SIGN_FPR}." \
+            --latest

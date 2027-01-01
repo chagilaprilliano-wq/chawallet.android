@@ -763,9 +763,10 @@ jobs:
           done
           unzip -p "$APK" assets/public/index.html | grep -q 'cw-bridge.js' || { echo "::error::index.html di APK tidak memuat cw-bridge.js"; exit 1; }
           echo "index.html di APK: $(unzip -p "$APK" assets/public/index.html | wc -c) byte"
-          NC=$(unzip -l "$APK" | grep -c 'assets/public/assets/cards/.*\.webp' || true)
-          echo "Foto kartu WebP di APK: $NC"
-          [ "$NC" -ge 90 ] || { echo "::error::foto kartu tidak lengkap di APK (ditemukan $NC, minimal 90)"; exit 1; }
+          NA=$(unzip -l "$APK" | grep -c 'assets/public/assets/avatars/.*\.webp' || true)
+          echo "Avatar WebP di APK: $NA"
+          [ "$NA" -ge 13 ] || { echo "::error::avatar tidak lengkap di APK (ditemukan $NA, minimal 13)"; exit 1; }
+          unzip -l "$APK" | grep -q 'assets/public/assets/tavuni-logo.webp' || { echo "::error::logo Tavuni tidak ada di APK"; exit 1; }
           echo "== Plugin native di APK =="; unzip -p "$APK" assets/capacitor.plugins.json
 
           echo "== Plugin izin native di dex =="

@@ -3,17 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#0d0d0d">
-<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#ffffff">
+<meta name="color-scheme" content="light">
 <title>Kebijakan Privasi / Privacy Policy - ChaWallet</title>
 <style>
-  :root { --bg:#0d0d0d; --card:#161616; --line:#2c2c2c; --text:#f3f3f3; --muted:#9a9a9a; --lime:#c6f432; }
+  :root { --bg:#ffffff; --card:#f6f7f4; --line:#dfe3da; --text:#161a12; --muted:#5f6657; --lime:#3f6212; }
   * { box-sizing: border-box; }
   html, body { margin: 0; background: var(--bg); color: var(--text); font-family: Inter, system-ui, -apple-system, Roboto, "Segoe UI", sans-serif; line-height: 1.65; }
   .wrap { max-width: 760px; margin: 0 auto; padding: 28px 18px 60px; }
   h1 { font-size: 26px; margin: 0 0 4px; color: var(--lime); }
   h2 { font-size: 18px; margin: 28px 0 8px; }
-  p, li { color: #dcdcdc; font-size: 15px; }
+  p, li { color: #2b3024; font-size: 15px; }
   ul { padding-left: 20px; }
   .muted { color: var(--muted); font-size: 13px; }
   .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 4px 18px 18px; margin-top: 18px; }
@@ -27,7 +27,7 @@
 <body>
 <div class="wrap">
   <h1>ChaWallet</h1>
-  <div class="muted">Kebijakan Privasi / Privacy Policy &middot; Terakhir diperbarui / Last updated: 22 Desember 2026 (22 December 2026)</div>
+  <div class="muted">Kebijakan Privasi / Privacy Policy &middot; Terakhir diperbarui / Last updated: 1 Januari 2027 (1 January 2027)</div>
   <div class="lang"><a href="#id">Bahasa Indonesia</a><a href="#en">English</a></div>
 
   <section id="id" class="card">
@@ -35,49 +35,60 @@
     <p>ChaWallet adalah aplikasi pencatat keuangan pribadi yang <b>mengutamakan data lokal</b>. Data keuanganmu disimpan di perangkatmu sendiri. Kami tidak punya server akun, tidak meminta kamu mendaftar, <b>tidak menampilkan iklan</b>, dan <b>tidak menjual data pengguna</b>.</p>
 
     <h2>1. Data yang disimpan di perangkatmu</h2>
-    <p>Transaksi, dompet, kategori, anggaran, target tabungan, catatan, aset, catatan motor, foto bukti, dan pengaturan disimpan secara lokal di penyimpanan aplikasi (localStorage dan IndexedDB). Data ini tidak dikirim ke server kami. Jika kamu menghapus aplikasi atau data aplikasi, data lokal ikut terhapus kecuali kamu sudah membuat cadangan.</p>
+    <p>Transaksi, dompet, kategori, anggaran, target tabungan, hutang piutang, aset, catatan, catatan motor, foto bukti, dan pengaturan disimpan secara lokal di penyimpanan aplikasi (localStorage dan IndexedDB). Data ini tidak dikirim ke server kami. Fitur seperti streak, Skor Kesehatan Keuangan, Bertahan Hidup, Radar Bocor Halus, Ruang Tunggu, dan ringkasan tahunan (Wrapped) dihitung di perangkatmu dari data yang sama. Jika kamu menghapus aplikasi atau data aplikasi, data lokal ikut terhapus kecuali kamu sudah membuat cadangan.</p>
+    <p>Cadangan otomatis Android (Google Cloud Backup dan <i>adb backup</i>) dimatikan untuk ChaWallet. Data hanya berpindah lewat file cadangan yang kamu buat sendiri.</p>
+    <p><b>Fitur lokal lainnya:</b> Template Favorit, Ketik Cepat (teks yang kamu ketik diuraikan menjadi transaksi langsung di HP, tanpa internet), Ringkasan Mingguan, Streak Freeze, Mode tenang, dan pengaturan tanggal gajian dihitung dan disimpan hanya di perangkatmu. Data ini ikut dalam file cadangan yang kamu buat.</p>
+    <p><b>Kartu Shareable (PNG):</b> gambar kartu untuk Laporan, Tahan Dulu, atau Streak dibuat di HP tanpa internet. Gambar baru keluar dari aplikasi hanya saat kamu menekan tombol bagikan, lewat menu bagikan Android ke tujuan yang kamu pilih. Periksa isinya sebelum membagikan.</p>
 
     <p><b>Detail kartu (opsional):</b> jika kamu mengisi nomor kartu, nomor rekening, masa berlaku, atau CVV pada fitur kartu, data itu disimpan hanya di penyimpanan lokal perangkatmu (tidak dienkripsi oleh aplikasi, tidak disinkronkan, dan tidak dikirim ke server mana pun). Data ini tidak ikut dalam file cadangan JSON. Isi hanya bila kamu nyaman menyimpannya di HP ini; kami menyarankan memakai kunci layar. Menghapus kartu atau aplikasi menghapus data tersebut.</p>
 
-    <h2>2. Cadangan dan ekspor</h2>
-    <p>Fitur ekspor (JSON, CSV, Excel, PDF) membuat file di perangkatmu lalu membuka menu bagikan Android. Kamu sendiri yang memilih tujuan file tersebut (misalnya Drive, WhatsApp, atau folder HP). Kami tidak menerima file itu.</p>
+    <h2>2. Kunci aplikasi</h2>
+    <p>Kamu dapat mengunci ChaWallet dengan PIN dan, bila HP mendukung, biometrik (sidik jari atau wajah). PIN disimpan sebagai <i>hash</i> di perangkatmu, bukan sebagai teks asli, dan tidak pernah dikirim ke mana pun. Biometrik dikelola sepenuhnya oleh sistem Android; ChaWallet tidak menerima atau menyimpan data sidik jari atau wajahmu. Kode pemulihan juga hanya disimpan di perangkat. Bila PIN dan kode pemulihan sama-sama hilang, kami tidak dapat memulihkannya.</p>
 
-    <h2>3. Notifikasi</h2>
+    <h2>3. Cadangan, ekspor, dan impor</h2>
+    <p>Fitur ekspor (JSON, CSV, Excel, PDF) membuat file di perangkatmu lalu membuka menu bagikan Android. Kamu sendiri yang memilih tujuan file tersebut (misalnya Drive, WhatsApp, atau folder HP). Kami tidak menerima file itu.</p>
+    <ul>
+      <li><b>Cadangan JSON biasa tidak terenkripsi.</b> Simpan dan bagikan hanya ke tempat yang kamu percaya.</li>
+      <li><b>Cadangan terenkripsi (opsional):</b> file dienkripsi di perangkatmu dengan AES-GCM memakai kunci yang diturunkan dari passwordmu. Password tidak disimpan dan tidak bisa dipulihkan; bila lupa, file tidak dapat dibuka.</li>
+      <li><b>Impor:</b> file cadangan dan teks yang kamu tempel pada Impor Cepat diproses di perangkatmu. Impor hanya file cadangan yang kamu buat sendiri atau dari sumber yang kamu percaya.</li>
+    </ul>
+
+    <h2>4. Notifikasi</h2>
     <ul>
       <li><b>Pengingat lokal:</b> dijadwalkan di perangkatmu (pagi, siang, malam, peringatan streak, backup mingguan, serta pengingat buatanmu sendiri) untuk mengingatkan mencatat pengeluaran dan menjaga streak. Tidak membutuhkan internet dan tidak mengirim data apa pun.</li>
       <li><b>Notifikasi online (opsional):</b> aplikasi dapat menerima pengumuman melalui Firebase Cloud Messaging (Google). Untuk itu aplikasi membuat <i>token perangkat</i> acak yang dipakai khusus untuk mengirim notifikasi. Token tidak berisi data keuanganmu. Kamu dapat mematikan notifikasi kapan saja lewat Pengaturan HP.</li>
     </ul>
 
-    <h2>4. Akses internet (opsional)</h2>
+    <h2>5. Akses internet (opsional)</h2>
     <p>Internet hanya dipakai untuk fitur tambahan. Aplikasi tetap berfungsi penuh tanpa internet.</p>
     <ul>
-      <li><b>Harga dan kurs live:</b> aplikasi meminta data publik (misalnya kurs mata uang, harga kripto, dan harga saham) dari layanan pihak ketiga seperti open.er-api.com, CoinGecko, dan Yahoo Finance, kadang melalui perantara publik seperti api.allorigins.win atau corsproxy.io. Permintaan hanya berisi simbol aset yang kamu lihat, bukan data keuanganmu.</li>
-      <li><b>Asisten Bunglon (AI), hanya jika kamu mengaktifkannya:</b> kamu memasukkan API key milikmu sendiri (Google Gemini atau Anthropic). Pesan yang kamu ketik dan ringkasan konteks yang dibutuhkan untuk menjawab dikirim langsung dari perangkatmu ke penyedia tersebut dan tunduk pada kebijakan privasi mereka. Jangan aktifkan fitur ini bila kamu tidak ingin data itu dikirim.</li>
+      <li><b>Scan struk:</b> teks struk dibaca langsung di HP (ML Kit, tanpa internet). Foto struk tidak dikirim ke server kami.</li>
     </ul>
 
-    <h2>5. Izin yang digunakan</h2>
+    <h2>6. Izin yang digunakan</h2>
     <ul>
-      <li>Internet dan status jaringan: fitur harga live dan notifikasi online.</li>
+      <li>Internet dan status jaringan: notifikasi online.</li>
       <li>Notifikasi (Android 13+): menampilkan pengingat dan pengumuman.</li>
       <li>Getar: umpan balik haptik dan notifikasi.</li>
-      <li>Mulai ulang perangkat: memulihkan jadwal pengingat setelah HP restart.</li>
-      <li>Mikrofon: hanya untuk input suara dan mengobrol dengan Bunglon, saat kamu menekan tombol suara.</li>
+      <li>Mulai ulang perangkat dan menjaga perangkat tetap aktif: memulihkan dan menjalankan jadwal pengingat tepat waktu.</li>
+      <li>Biometrik: hanya untuk membuka kunci aplikasi, bila kamu mengaktifkannya.</li>
+      <li>Mikrofon: hanya untuk input suara, saat kamu menekan tombol suara.</li>
       <li>Kamera: hanya untuk memotret kartu atau struk, saat kamu memilihnya.</li>
-      <li>Foto dan media: untuk memilih gambar kartu atau bukti dari galeri.</li>
+      <li>Foto dan media: gambar dipilih lewat pemilih foto Android (Android 13+ tanpa izin galeri lama) untuk kartu atau bukti.</li>
     </ul>
-    <p>Aplikasi <b>tidak</b> meminta akses lokasi, kontak, atau SMS. Izin mikrofon, kamera, dan foto diminta hanya saat fitur terkait dipakai, dan hasilnya diproses di perangkatmu kecuali kamu mengaktifkan asisten AI (lihat bagian 4).</p>
+    <p>Aplikasi <b>tidak</b> meminta akses lokasi, kontak, atau SMS. Izin mikrofon, kamera, dan foto diminta hanya saat fitur terkait dipakai, dan hasilnya diproses di perangkatmu. Pengecualian: input suara dan pembacaan suara memakai layanan bawaan HP atau browser (misalnya dari Google), yang sesuai pengaturannya bisa memproses audio atau teks di server penyedia layanan tersebut.</p>
 
-    <h2>6. Anak-anak</h2>
+    <h2>7. Anak-anak</h2>
     <p>ChaWallet tidak ditujukan untuk anak di bawah 13 tahun dan tidak dengan sengaja mengumpulkan data dari mereka.</p>
 
-    <h2>7. Keamanan</h2>
-    <p>Data berada di penyimpanan privat aplikasi di perangkatmu. Kami menyarankan kamu mengunci layar HP dan rutin membuat cadangan JSON. Tidak ada metode penyimpanan yang 100% bebas risiko.</p>
+    <h2>8. Keamanan</h2>
+    <p>Data berada di penyimpanan privat aplikasi di perangkatmu. Kami menyarankan kamu mengunci layar HP, mengaktifkan kunci aplikasi, dan rutin membuat cadangan. Tidak ada metode penyimpanan yang 100% bebas risiko. Unduh ChaWallet hanya dari halaman resmi.</p>
 
-    <h2>8. Perubahan kebijakan</h2>
+    <h2>9. Perubahan kebijakan</h2>
     <p>Jika kebijakan ini berubah, versi terbaru akan dipublikasikan di halaman ini dengan tanggal pembaruan yang baru.</p>
 
-    <h2>9. Kontak</h2>
-    <p>Pertanyaan tentang privasi: hubungi pengembang melalui Instagram <a href="https://instagram.com/chagilliano">@chagilliano</a>.</p>
+    <h2>10. Kontak</h2>
+    <p>Pertanyaan tentang privasi: hubungi kami lewat Threads <a href="https://www.threads.com/@chawallet.app">@chawallet.app</a>.</p>
   </section>
 
   <hr>
@@ -87,49 +98,60 @@
     <p>ChaWallet is a personal finance tracker that is <b>local-first</b>. Your financial data stays on your own device. We run no account server, require no sign-up, show <b>no ads</b>, and <b>never sell user data</b>.</p>
 
     <h2>1. Data stored on your device</h2>
-    <p>Transactions, wallets, categories, budgets, savings goals, notes, assets, vehicle logs, proof photos, and settings are stored locally in the app's storage (localStorage and IndexedDB). This data is not sent to our servers. Uninstalling the app or clearing its data removes it unless you made a backup.</p>
+    <p>Transactions, wallets, categories, budgets, savings goals, debts and receivables, assets, notes, vehicle logs, proof photos, and settings are stored locally in the app's storage (localStorage and IndexedDB). This data is not sent to our servers. Features such as streaks, the Financial Health Score, Runway, Small Leak Radar, the Waiting Room, and the yearly Wrapped summary are calculated on your device from that same data. Uninstalling the app or clearing its data removes it unless you made a backup.</p>
+    <p>Android automatic backup (Google Cloud Backup and <i>adb backup</i>) is turned off for ChaWallet. Data only moves through backup files that you create yourself.</p>
+    <p><b>Other local features:</b> Favorite Templates, Quick Type (text you type is parsed into transactions on your phone, offline), Weekly Summary, Streak Freeze, Calm mode, and the payday setting are calculated and stored only on your device. This data is included in the backup files you create.</p>
+    <p><b>Shareable cards (PNG):</b> card images for Reports, Hold Off, or Streak are generated on your phone without internet. An image leaves the app only when you tap share, through the Android share menu to the destination you choose. Check the content before sharing.</p>
 
     <p><b>Card details (optional):</b> if you enter a card number, account number, expiry date, or CVV in the card feature, it is stored only in your device's local storage (not encrypted by the app, not synced, and never sent to any server). It is not included in the JSON backup file. Enter it only if you are comfortable keeping it on this phone; we recommend a screen lock. Deleting the card or the app removes this data.</p>
 
-    <h2>2. Backup and export</h2>
-    <p>Export features (JSON, CSV, Excel, PDF) create a file on your device and open the Android share sheet. You choose where the file goes (for example Drive, WhatsApp, or a phone folder). We do not receive these files.</p>
+    <h2>2. App lock</h2>
+    <p>You can lock ChaWallet with a PIN and, if your phone supports it, biometrics (fingerprint or face). The PIN is stored as a <i>hash</i> on your device, not as plain text, and is never sent anywhere. Biometrics are handled entirely by the Android system; ChaWallet does not receive or store your fingerprint or face data. The recovery code is also stored only on your device. If you lose both your PIN and recovery code, we cannot recover them.</p>
 
-    <h2>3. Notifications</h2>
+    <h2>3. Backup, export, and import</h2>
+    <p>Export features (JSON, CSV, Excel, PDF) create a file on your device and open the Android share sheet. You choose where the file goes (for example Drive, WhatsApp, or a phone folder). We do not receive these files.</p>
+    <ul>
+      <li><b>A regular JSON backup is not encrypted.</b> Keep and share it only with places you trust.</li>
+      <li><b>Encrypted backup (optional):</b> the file is encrypted on your device with AES-GCM using a key derived from your password. The password is not stored and cannot be recovered; if you forget it, the file cannot be opened.</li>
+      <li><b>Import:</b> backup files and text you paste into Quick Import are processed on your device. Only import backup files that you made yourself or that come from a source you trust.</li>
+    </ul>
+
+    <h2>4. Notifications</h2>
     <ul>
       <li><b>Local reminders:</b> scheduled on your device (morning, afternoon, evening, streak warning, weekly backup, and reminders you create yourself) to remind you to log expenses and keep your streak. They need no internet and send no data.</li>
       <li><b>Online notifications (optional):</b> the app can receive announcements through Firebase Cloud Messaging (Google). For this, the app generates a random <i>device token</i> used only to deliver notifications. The token contains none of your financial data. You can turn notifications off anytime in your phone settings.</li>
     </ul>
 
-    <h2>4. Internet access (optional)</h2>
+    <h2>5. Internet access (optional)</h2>
     <p>The internet is used only for extra features. The app works fully offline.</p>
     <ul>
-      <li><b>Live prices and rates:</b> the app requests public data (currency rates, crypto prices, stock prices) from third-party services such as open.er-api.com, CoinGecko, and Yahoo Finance, sometimes through public relays such as api.allorigins.win or corsproxy.io. Requests contain only the asset symbols you view, not your financial data.</li>
-      <li><b>Bunglon assistant (AI), only if you enable it:</b> you enter your own API key (Google Gemini or Anthropic). The messages you type and the context summary needed to answer are sent directly from your device to that provider and are governed by its privacy policy. Do not enable this feature if you do not want that data sent.</li>
+      <li><b>Receipt scan:</b> receipt text is read on your phone (ML Kit, no internet). Receipt photos are not sent to our servers.</li>
     </ul>
 
-    <h2>5. Permissions used</h2>
+    <h2>6. Permissions used</h2>
     <ul>
-      <li>Internet and network state: live prices and online notifications.</li>
+      <li>Internet and network state: online notifications.</li>
       <li>Notifications (Android 13+): showing reminders and announcements.</li>
       <li>Vibration: haptic feedback and notifications.</li>
-      <li>Boot completed: restoring reminder schedules after a phone restart.</li>
-      <li>Microphone: only for voice input and chatting with Bunglon, when you press the voice button.</li>
+      <li>Boot completed and keep awake: restoring and running reminder schedules on time.</li>
+      <li>Biometrics: only to unlock the app, if you turn it on.</li>
+      <li>Microphone: only for voice input, when you press the voice button.</li>
       <li>Camera: only to photograph a card or receipt, when you choose to.</li>
-      <li>Photos and media: to pick card or proof images from your gallery.</li>
+      <li>Photos and media: images are picked through the Android photo picker (Android 13+ without the old gallery permission) for cards or proof.</li>
     </ul>
-    <p>The app does <b>not</b> request location, contacts, or SMS access. Microphone, camera, and photo permissions are requested only when the related feature is used, and the results are processed on your device unless you enable the AI assistant (see section 4).</p>
+    <p>The app does <b>not</b> request location, contacts, or SMS access. Microphone, camera, and photo permissions are requested only when the related feature is used, and results are processed on your device. Exception: voice input and read-aloud use your phone's or browser's built-in services (for example Google's), which, depending on their settings, may process audio or text on that provider's servers.</p>
 
-    <h2>6. Children</h2>
+    <h2>7. Children</h2>
     <p>ChaWallet is not directed to children under 13 and does not knowingly collect data from them.</p>
 
-    <h2>7. Security</h2>
-    <p>Data lives in the app's private storage on your device. We recommend using a screen lock and making regular JSON backups. No storage method is completely risk-free.</p>
+    <h2>8. Security</h2>
+    <p>Data lives in the app's private storage on your device. We recommend locking your phone screen, turning on the app lock, and making regular backups. No storage method is 100% risk-free. Download ChaWallet only from the official page.</p>
 
-    <h2>8. Changes to this policy</h2>
+    <h2>9. Changes to this policy</h2>
     <p>If this policy changes, the updated version will be published on this page with a new date.</p>
 
-    <h2>9. Contact</h2>
-    <p>Privacy questions: contact the developer on Instagram <a href="https://instagram.com/chagilliano">@chagilliano</a>.</p>
+    <h2>10. Contact</h2>
+    <p>Privacy questions: contact us on Threads <a href="https://www.threads.com/@chawallet.app">@chawallet.app</a>.</p>
   </section>
 </div>
 </body>

@@ -2617,14 +2617,19 @@ window.cwSafeImg = function (v) {
   if (v.indexOf('..') < 0 && v.charAt(0) !== '/' && /^[A-Za-z0-9_\-\/.]{1,160}\.(webp|png|jpe?g|gif|svg)$/.test(v)) return v;
   return '';
 };
+/* Data dari berkas impor tidak dipercaya: ID tidak boleh bisa keluar dari atribut HTML/onclick, teks tidak boleh jadi tag. */
+window.cwCleanId = function (v) { return String(v).replace(/[<>"'`&\\\r\n\u2028\u2029]/g, '_'); };
 window.cwSanitize = function (o, depth) {
   depth = depth || 0;
   if (!o || typeof o !== 'object' || depth > 12) return o;
   if (Array.isArray(o)) { for (var i = 0; i < o.length; i++) cwSanitize(o[i], depth + 1); return o; }
   for (var k in o) {
     if (!Object.prototype.hasOwnProperty.call(o, k)) continue;
-    var v = o[k];
+    var v = o[k], ck = cwCleanId(k);
+    if (ck !== k) { delete o[k]; o[ck] = v; k = ck; }
     if (typeof v === 'string') {
+      if (/^(id|w|to|c|sub|color|tpl|kind)$|Id$/.test(k)) v = o[k] = cwCleanId(v);
+      else v = o[k] = v.replace(/</g, '\u2039').replace(/>/g, '\u203a');
       if (k === 'img' || k === 'logoImg' || k === 'avatarImg' || k === 'customImg' || k === 'iconImg' || k === 'proof') o[k] = cwSafeImg(v);
       else if (k === 'logoId' || k === 'avatarPic') { if (!/^[\w\-]{0,60}$/.test(v)) o[k] = ''; }
     } else if (v && typeof v === 'object') cwSanitize(v, depth + 1);
@@ -4650,6 +4655,7 @@ window.cwFetch = function (url, opts, ms) {
       var cat = (S.cats[x.t] || []).filter(function (c) { return c.id === x.c; })[0];
       S.txs.push({ id: uid(), t: x.t, a: x.a, fee: 0, adm: 0, alias: '', st: '', stn: '', desc: x.desc, c: x.c, sub: cat && cat.subs && cat.subs[0] ? cat.subs[0].id : '', w: w.id, to: null, d: x.d + time, n: '', proof: '' });
     });
+    cwSanitize(S);
     imp = null;
     try { if (window.ChaNative) ChaNative.haptic('success'); } catch (e) {}
     save(); closeSheet(); render(); toast(t.n + ' transaksi tersimpan di ' + w.n);
@@ -10593,6 +10599,7 @@ window.cwFetch = function (url, opts, ms) {
       var fr = new FileReader();
       fr.onload = function () {
         var res = importTransactionsCsv(String(fr.result || ''));
+        cwSanitize(S);
         if (res.added > 0) { save(); closeSheet(); render(); toast(res.added + ' transaksi diimpor dari CSV'); }
         else toast('Tidak ada baris transaksi valid ditemukan di CSV');
       };

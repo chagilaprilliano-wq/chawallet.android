@@ -420,8 +420,8 @@ jobs:
           echo "$GOOGLE_SERVICES_JSON_BASE64" | base64 -d > android/app/google-services.json
           python3 -c "import json;json.load(open('android/app/google-services.json'))" \
             || { echo "::error::GOOGLE_SERVICES_JSON_BASE64 bukan JSON valid"; exit 1; }
-          grep -q '"com.tavuni.sisaartos"' android/app/google-services.json \
-            || echo "::warning::package_name di google-services.json bukan com.tavuni.sisaartos, FCM tidak akan jalan."
+          grep -q '"com.chagil.sisaartos"' android/app/google-services.json \
+            || echo "::warning::package_name di google-services.json bukan com.chagil.sisaartos, FCM tidak akan jalan."
 
       - name: Info FCM belum dikonfigurasi
         if: env.HAS_GOOGLE_SERVICES != 'true'
@@ -438,8 +438,8 @@ jobs:
       - name: Pasang plugin izin native (CwPermissions) + MainActivity
         run: |
           set -e
-          D=android/app/src/main/java/com/tavuni/sisaartos
-          test -d "$D" || { echo "::error::Folder $D tidak ada. Pastikan appId = com.tavuni.sisaartos"; exit 1; }
+          D=android/app/src/main/java/com/chagil/sisaartos
+          test -d "$D" || { echo "::error::Folder $D tidak ada. Pastikan appId = com.chagil.sisaartos"; exit 1; }
           test -f native-src/CwPermissionsPlugin.java || { echo "::error::native-src/CwPermissionsPlugin.java tidak ada"; exit 1; }
           cp native-src/CwPermissionsPlugin.java "$D/CwPermissionsPlugin.java"
           test -f native-src/CwScanPlugin.java || { echo "::error::native-src/CwScanPlugin.java tidak ada"; exit 1; }
@@ -461,8 +461,8 @@ jobs:
           grep -q 'cw-bridge.js' "$PUB/index.html" || { echo "::error::index.html di assets tidak memuat cw-bridge.js"; exit 1; }
           grep -q 'cw-speech-shim.js' "$PUB/index.html" || { echo "::error::cw-speech-shim.js tidak disuntik ke index.html"; exit 1; }
           echo "== capacitor.config.json (assets) =="; cat "$A/capacitor.config.json"
-          grep -q '"appId": *"com.tavuni.sisaartos"' "$A/capacitor.config.json" \
-            || { echo "::error::appId di capacitor.config.json bukan com.tavuni.sisaartos"; exit 1; }
+          grep -q '"appId": *"com.chagil.sisaartos"' "$A/capacitor.config.json" \
+            || { echo "::error::appId di capacitor.config.json bukan com.chagil.sisaartos"; exit 1; }
           echo "== capacitor.plugins.json =="; cat "$A/capacitor.plugins.json"
           for p in "@capacitor/app" "@capacitor/local-notifications" "@capacitor/push-notifications" "@capacitor/haptics" \
                    "@capacitor/filesystem" "@capacitor/share" "@capacitor/network" "@capacitor/status-bar" "@capacitor/splash-screen" \
@@ -786,8 +786,8 @@ jobs:
 
           echo "== Package & versi =="
           "$BT/aapt2" dump badging "$APK" | grep -E "^package:|^sdkVersion|^targetSdkVersion"
-          "$BT/aapt2" dump badging "$APK" | grep -q "^package: name='com.tavuni.sisaartos'" \
-            || { echo "::error::applicationId bukan com.tavuni.sisaartos (akan bentrok dengan instalasi lama)"; exit 1; }
+          "$BT/aapt2" dump badging "$APK" | grep -q "^package: name='com.chagil.sisaartos'" \
+            || { echo "::error::applicationId bukan com.chagil.sisaartos (akan bentrok dengan instalasi lama)"; exit 1; }
 
           echo "== Syarat Play: target API 36 & 16 KB =="
           "$BT/aapt2" dump badging "$APK" | grep -q "^targetSdkVersion:'36'" \

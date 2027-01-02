@@ -1,6 +1,6 @@
 # Sisa Artos Android: Panduan Setup (bisa dikerjakan dari HP)
 
-Repo: `<akun-github>/sisa-artos` · App ID: `com.tavuni.sisaartos` · Build: 100% GitHub Actions
+Repo: `<akun-github>/sisa-artos` · App ID: `com.chagil.sisaartos` · Build: 100% GitHub Actions
 
 ## 0. Struktur repo
 
@@ -75,7 +75,7 @@ Workflow otomatis menjalankan `@capacitor/assets` jika folder `resources/` beris
 ## 4. Firebase (notifikasi online, gratis Spark Plan)
 
 1. Buka <https://console.firebase.google.com> > **Add project** (Spark, tanpa billing).
-2. **Add app > Android**. Package name harus persis `com.tavuni.sisaartos`.
+2. **Add app > Android**. Package name harus persis `com.chagil.sisaartos`.
 3. Unduh `google-services.json`.
 4. Ubah ke Base64 (Termux: `base64 -w0 google-services.json`) lalu buat secret `GOOGLE_SERVICES_JSON_BASE64`.
 5. Jalankan workflow lagi. Di log harus ada baris `window.CW_BUILD={fcm:true,...}`.

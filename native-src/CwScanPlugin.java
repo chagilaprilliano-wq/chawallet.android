@@ -1,4 +1,4 @@
-package com.tavuni.sisaartos;
+package com.chagil.sisaartos;
 
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;

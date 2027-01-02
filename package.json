@@ -1,8 +1,8 @@
 {
-  "name": "chawallet",
-  "version": "1.3.0",
+  "name": "sisa-artos",
+  "version": "1.0.0",
   "private": true,
-  "description": "ChaWallet - catatan keuangan offline-first (Capacitor 7 + Android)",
+  "description": "Sisa Artos - catatan keuangan offline-first (Capacitor 7 + Android)",
   "engines": {
     "node": ">=20"
   },
@@ -24,5 +24,6 @@
   },
   "devDependencies": {
     "@capacitor/cli": "^7.0.0"
-  }
+  },
+  "author": "Tavuni"
 }

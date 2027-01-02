@@ -1,4 +1,4 @@
-package com.chagil.chawallet;
+package com.tavuni.sisaartos;
 
 import android.os.Bundle;
 

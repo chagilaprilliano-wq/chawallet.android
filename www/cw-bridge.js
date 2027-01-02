@@ -1,4 +1,4 @@
-/* ChaWallet: daftarkan plugin native Capacitor tanpa bundler.
+/* Sisa Artos: daftarkan plugin native Capacitor tanpa bundler.
    Masalah: native-bridge.js bawaan Capacitor hanya memasang window.Capacitor.PluginHeaders (daftar plugin native),
    TIDAK mengisi window.Capacitor.Plugins. Isinya baru ada jika runtime @capacitor/core dimuat lewat bundler.
    Aplikasi ini HTML polos, jadi Capacitor.Plugins.LocalNotifications dst. selalu undefined dan semua fitur native

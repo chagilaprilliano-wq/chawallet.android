@@ -1,4 +1,4 @@
-package com.chagil.chawallet;
+package com.tavuni.sisaartos;
 
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;

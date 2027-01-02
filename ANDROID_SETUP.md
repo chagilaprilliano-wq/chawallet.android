@@ -1,6 +1,6 @@
-# ChaWallet Android: Panduan Setup (bisa dikerjakan dari HP)
+# Sisa Artos Android: Panduan Setup (bisa dikerjakan dari HP)
 
-Repo: `chagilaprilliano-wq/chawallet.app` · App ID: `com.chagil.chawallet` · Build: 100% GitHub Actions
+Repo: `<akun-github>/sisa-artos` · App ID: `com.tavuni.sisaartos` · Build: 100% GitHub Actions
 
 ## 0. Struktur repo
 
@@ -10,7 +10,7 @@ capacitor.config.json
 privacy-policy.html
 ANDROID_SETUP.md
 .github/workflows/build-apk.yml
-www/index.html            <- aplikasi ChaWallet
+www/index.html            <- aplikasi Sisa Artos
 resources/                <- ikon & splash resmi (lihat bagian 3)
 ```
 
@@ -19,9 +19,9 @@ Folder `android/` **tidak perlu** di-upload. Workflow membuatnya otomatis setiap
 ## 1. Build pertama (tanpa secret apa pun)
 
 1. Upload semua file di atas ke repo (branch `main`).
-2. Buka tab **Actions** > **Build ChaWallet (APK + AAB)** > **Run workflow**.
-3. Tunggu selesai (sekitar 6-12 menit). Buka run-nya, turun ke **Artifacts**, unduh `ChaWallet-build-N`.
-4. Tanpa keystore, hasilnya `ChaWallet-DEBUG-BELUM-SIGNED.apk`. File ini **hanya untuk tes di HP sendiri**, jangan diupload ke toko aplikasi.
+2. Buka tab **Actions** > **Build Sisa Artos (APK + AAB)** > **Run workflow**.
+3. Tunggu selesai (sekitar 6-12 menit). Buka run-nya, turun ke **Artifacts**, unduh `SisaArtos-build-N`.
+4. Tanpa keystore, hasilnya `SisaArtos-DEBUG-BELUM-SIGNED.apk`. File ini **hanya untuk tes di HP sendiri**, jangan diupload ke toko aplikasi.
 
 Naikkan versi di `build-apk.yml` (`VERSION_NAME`) setiap rilis. `versionCode` naik otomatis.
 
@@ -33,32 +33,32 @@ Dari HP, pakai **Termux** (install dari F-Droid):
 
 ```bash
 pkg update && pkg install openjdk-21 -y
-keytool -genkeypair -v -keystore chawallet.jks -alias chawallet \
+keytool -genkeypair -v -keystore Sisa Artos.jks -alias Sisa Artos \
   -keyalg RSA -keysize 2048 -validity 10000
 ```
 
 Isi password dan data diri saat diminta. Lalu ubah ke Base64 (satu baris):
 
 ```bash
-base64 -w0 chawallet.jks
+base64 -w0 Sisa Artos.jks
 ```
 
 Salin hasilnya. Di GitHub: **Settings > Secrets and variables > Actions > New repository secret**, buat 4 secret:
 
 | Nama | Isi |
 |---|---|
-| `KEYSTORE_BASE64` | hasil `base64 -w0 chawallet.jks` |
+| `KEYSTORE_BASE64` | hasil `base64 -w0 Sisa Artos.jks` |
 | `KEYSTORE_PASSWORD` | password keystore |
-| `KEY_ALIAS` | `chawallet` |
+| `KEY_ALIAS` | `Sisa Artos` |
 | `KEY_PASSWORD` | password key (boleh sama dengan password keystore) |
 
-Backup `chawallet.jks` ke tempat aman (Drive pribadi, bukan repo). **Jangan pernah commit** file `.jks`.
+Backup `Sisa Artos.jks` ke tempat aman (Drive pribadi, bukan repo). **Jangan pernah commit** file `.jks`.
 
 Setelah 4 secret terisi, build berikutnya menghasilkan:
-- `ChaWallet-v1.2.0.apk` (signed) untuk Uptodown dan APKPure
-- `ChaWallet-v1.2.0.aab` (signed) untuk Google Play
+- `SisaArtos-v1.2.0.apk` (signed) untuk Uptodown dan APKPure
+- `SisaArtos-v1.2.0.aab` (signed) untuk Google Play
 
-Kalau halaman download kamu memakai nama file lain (misalnya `chawallet-v1.2.0-1.apk`), ganti nama file hasil unduhan sebelum diupload ke repo web.
+Kalau halaman download kamu memakai nama file lain (misalnya `sisa-artos-v1.2.0-1.apk`), ganti nama file hasil unduhan sebelum diupload ke repo web.
 
 ## 3. Ikon dan splash resmi (wajib)
 
@@ -75,7 +75,7 @@ Workflow otomatis menjalankan `@capacitor/assets` jika folder `resources/` beris
 ## 4. Firebase (notifikasi online, gratis Spark Plan)
 
 1. Buka <https://console.firebase.google.com> > **Add project** (Spark, tanpa billing).
-2. **Add app > Android**. Package name harus persis `com.chagil.chawallet`.
+2. **Add app > Android**. Package name harus persis `com.tavuni.sisaartos`.
 3. Unduh `google-services.json`.
 4. Ubah ke Base64 (Termux: `base64 -w0 google-services.json`) lalu buat secret `GOOGLE_SERVICES_JSON_BASE64`.
 5. Jalankan workflow lagi. Di log harus ada baris `window.CW_BUILD={fcm:true,...}`.
@@ -84,7 +84,7 @@ Tes kirim notifikasi online:
 1. Install APK baru, buka **Pengaturan > Notifikasi & Pengingat**, izinkan notifikasi, tekan **Aktifkan Notifikasi Online** bila tombolnya muncul.
 2. Tekan **Salin Token FCM**.
 3. Di Firebase Console: **Messaging > Create your first campaign > Firebase Notification messages > Send test message**, tempel token, kirim.
-4. Opsional: di *Additional options* isi Android Notification Channel = `chawallet_updates`. Kalau dikosongkan, channel default `chawallet_updates` tetap dipakai lewat metadata manifest.
+4. Opsional: di *Additional options* isi Android Notification Channel = `sisaartos_updates`. Kalau dikosongkan, channel default `sisaartos_updates` tetap dipakai lewat metadata manifest.
 5. Agar notifikasi membuka halaman tertentu, tambahkan custom data `route` = `home`, `wallets`, atau `streak`.
 
 Tanpa `google-services.json`, build tetap sukses dan aplikasi tidak memanggil FCM sama sekali. Statusnya tampil "Belum dikonfigurasi".
@@ -102,7 +102,7 @@ Jadwal pengingat: hari ini (jika belum ada catatan) jam utama dan +2 jam, lalu b
 
 1. Repo **Settings > Pages > Build and deployment**: Source = *Deploy from a branch*, Branch = `main`, folder `/ (root)`.
 2. Setelah aktif, URL kebijakan privasi:
-   `https://chagilaprilliano-wq.github.io/chawallet.app/privacy-policy.html`
+   `https://<akun-github>.github.io/sisa-artos/privacy-policy.html`
 3. Pakai URL itu di Play Console, Uptodown, dan APKPure.
 
 ## 7. Checklist sebelum submit
@@ -115,14 +115,14 @@ Jadwal pengingat: hari ini (jika belum ada catatan) jam utama dan +2 jam, lalu b
 - [ ] Deskripsi menonjolkan fitur native: pengingat streak lokal, notifikasi online, backup lewat share sheet Android, mode offline, haptic
 
 **Uptodown dan APKPure**
-- [ ] Upload `ChaWallet-vX.apk` yang signed
+- [ ] Upload `SisaArtos-vX.apk` yang signed
 - [ ] Tulis di catatan ke admin bahwa aplikasi kini dibangun dengan Capacitor dan memakai plugin native (notifikasi lokal dan FCM, filesystem, share, haptics, status bar, network)
 - [ ] Cantumkan URL kebijakan privasi
 
 **Google Play**
 - [ ] Akun Play Console developer aktif (biaya pendaftaran sekali bayar, verifikasi identitas)
 - [ ] Cek syarat uji tertutup terbaru untuk akun personal baru (jumlah penguji dan lama pengujian) langsung di Play Console, karena aturannya bisa berubah
-- [ ] Upload `ChaWallet-vX.aab` signed (aktifkan Play App Signing)
+- [ ] Upload `SisaArtos-vX.aab` signed (aktifkan Play App Signing)
 - [ ] URL kebijakan privasi (bagian 6)
 - [ ] Isi formulir **Data safety** (data keuangan disimpan lokal; token FCM opsional; tanpa iklan)
 - [ ] Isi deklarasi **fitur keuangan** untuk aplikasi kategori Finance

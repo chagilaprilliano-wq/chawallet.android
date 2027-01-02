@@ -1,6 +1,6 @@
 {
-  "appId": "com.chagil.chawallet",
-  "appName": "ChaWallet",
+  "appId": "com.tavuni.sisaartos",
+  "appName": "Sisa Artos",
   "webDir": "www",
   "backgroundColor": "#0d0d0d",
   "server": {
@@ -9,13 +9,14 @@
   "android": {
     "backgroundColor": "#0d0d0d",
     "allowMixedContent": false,
+    "adjustMarginsForEdgeToEdge": "auto",
     "webContentsDebuggingEnabled": false
   },
   "plugins": {
     "SplashScreen": {
       "launchShowDuration": 600,
       "launchAutoHide": true,
-      "backgroundColor": "#0d0d0d",
+      "backgroundColor": "#141812",
       "androidSplashResourceName": "splash",
       "androidScaleType": "CENTER_CROP",
       "showSpinner": false
@@ -26,11 +27,15 @@
       "overlaysWebView": false
     },
     "LocalNotifications": {
-      "smallIcon": "ic_stat_chawallet",
+      "smallIcon": "ic_stat_sisaartos",
       "iconColor": "#c6f432"
     },
     "PushNotifications": {
-      "presentationOptions": ["badge", "sound", "alert"]
+      "presentationOptions": [
+        "badge",
+        "sound",
+        "alert"
+      ]
     }
   }
 }

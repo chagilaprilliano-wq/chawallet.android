@@ -1,4 +1,4 @@
-name: Build ChaWallet (APK + AAB)
+name: Build Sisa Artos (APK + AAB)
 
 on:
   workflow_dispatch:
@@ -26,8 +26,8 @@ concurrency:
 
 env:
   # Naikkan VERSION_NAME tiap rilis. versionCode = VERSION_CODE_BASE + nomor run (selalu naik).
-  VERSION_NAME: "1.3.0"
-  VERSION_CODE_BASE: "100"
+  VERSION_NAME: "1.0.0"
+  VERSION_CODE_BASE: "0"
   # "true" = tambahkan READ_MEDIA_IMAGES / READ_EXTERNAL_STORAGE / WRITE_EXTERNAL_STORAGE (sesuai permintaan).
   # Catatan: picker foto & backup via share sheet SUDAH jalan tanpa izin ini. Untuk Google Play
   # izin media bisa memicu formulir deklarasi; set "false" bila submit ke Play Store.
@@ -65,14 +65,14 @@ jobs:
         run: |
           set -euo pipefail
           PASS="$(openssl rand -hex 16)"; echo "::add-mask::$PASS"
-          ALIAS="chawallet-release"
+          ALIAS="sisa-artos-release"
           mkdir -p out dist
-          keytool -genkeypair -storetype PKCS12 -keystore out/chawallet-release.keystore \
+          keytool -genkeypair -storetype PKCS12 -keystore out/sisa-artos-release.keystore \
             -alias "$ALIAS" -keyalg RSA -keysize 4096 -validity 36500 \
             -storepass "$PASS" -keypass "$PASS" \
-            -dname "CN=ChaWallet, OU=Mobile, O=ChaWallet, L=Jakarta, C=ID" >/dev/null 2>&1
-          B64="$(base64 -w0 out/chawallet-release.keystore)"; echo "::add-mask::$B64"
-          FPR="$(keytool -list -v -keystore out/chawallet-release.keystore -storepass "$PASS" -alias "$ALIAS" 2>/dev/null | grep -i 'SHA256:' | head -1 | sed 's/.*SHA256: *//')"
+            -dname "CN=Tavuni, OU=Mobile, O=Tavuni, L=Jakarta, C=ID" >/dev/null 2>&1
+          B64="$(base64 -w0 out/sisa-artos-release.keystore)"; echo "::add-mask::$B64"
+          FPR="$(keytool -list -v -keystore out/sisa-artos-release.keystore -storepass "$PASS" -alias "$ALIAS" 2>/dev/null | grep -i 'SHA256:' | head -1 | sed 's/.*SHA256: *//')"
           {
             echo "KEYSTORE_PASSWORD=$PASS"
             echo "KEY_ALIAS=$ALIAS"
@@ -100,7 +100,7 @@ jobs:
           set -euo pipefail
           command -v 7z >/dev/null || sudo apt-get install -y p7zip-full >/dev/null
           cd out
-          7z a -tzip -mem=AES256 -p"$BK_PASS" ../dist/chawallet-keystore-backup.zip chawallet-release.keystore SECRETS.txt >/dev/null
+          7z a -tzip -mem=AES256 -p"$BK_PASS" ../dist/sisa-artos-keystore-backup.zip sisa-artos-release.keystore SECRETS.txt >/dev/null
           cd ..
           rm -rf out "$RUNNER_TEMP/ks.b64" "$RUNNER_TEMP/ks.pass"
           ls -l dist
@@ -109,7 +109,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: keystore-backup-ENKRIPSI
-          path: dist/chawallet-keystore-backup.zip
+          path: dist/sisa-artos-keystore-backup.zip
           retention-days: 1
           if-no-files-found: error
 
@@ -404,20 +404,13 @@ jobs:
             npx cap add android
           fi
 
-      - name: Ikon & splash dari folder resources/ (jika ada)
+      - name: Pasang ikon & splash dari native-res/
         run: |
-          if compgen -G "resources/*.png" > /dev/null; then
-            npx --yes @capacitor/assets@3 generate --android \
-              --assetPath resources \
-              --iconBackgroundColor '#0d0d0d' --iconBackgroundColorDark '#0d0d0d' \
-              --splashBackgroundColor '#0d0d0d' --splashBackgroundColorDark '#0d0d0d' \
-              || echo "::warning::Generate ikon/splash gagal, ikon default Capacitor akan dipakai."
-          else
-            echo "::warning::Folder resources/ kosong. Ikon default Capacitor dipakai (JANGAN upload ke toko aplikasi seperti ini)."
-          fi
-          if compgen -G "resources/splash*.png" > /dev/null; then
-            echo "HAS_CUSTOM_SPLASH=true" >> "$GITHUB_ENV"
-          fi
+          set -e
+          RES=android/app/src/main/res
+          rm -f $RES/drawable*/splash.png $RES/drawable-v24/ic_launcher_foreground.xml $RES/mipmap-*/ic_launcher_foreground.png
+          cp -r native-res/. $RES/
+          echo "HAS_CUSTOM_SPLASH=true" >> "$GITHUB_ENV"
 
       - name: Pasang google-services.json (jika secret tersedia)
         if: env.HAS_GOOGLE_SERVICES == 'true'
@@ -427,8 +420,8 @@ jobs:
           echo "$GOOGLE_SERVICES_JSON_BASE64" | base64 -d > android/app/google-services.json
           python3 -c "import json;json.load(open('android/app/google-services.json'))" \
             || { echo "::error::GOOGLE_SERVICES_JSON_BASE64 bukan JSON valid"; exit 1; }
-          grep -q '"com.chagil.chawallet"' android/app/google-services.json \
-            || echo "::warning::package_name di google-services.json bukan com.chagil.chawallet, FCM tidak akan jalan."
+          grep -q '"com.tavuni.sisaartos"' android/app/google-services.json \
+            || echo "::warning::package_name di google-services.json bukan com.tavuni.sisaartos, FCM tidak akan jalan."
 
       - name: Info FCM belum dikonfigurasi
         if: env.HAS_GOOGLE_SERVICES != 'true'
@@ -445,8 +438,8 @@ jobs:
       - name: Pasang plugin izin native (CwPermissions) + MainActivity
         run: |
           set -e
-          D=android/app/src/main/java/com/chagil/chawallet
-          test -d "$D" || { echo "::error::Folder $D tidak ada. Pastikan appId = com.chagil.chawallet"; exit 1; }
+          D=android/app/src/main/java/com/tavuni/sisaartos
+          test -d "$D" || { echo "::error::Folder $D tidak ada. Pastikan appId = com.tavuni.sisaartos"; exit 1; }
           test -f native-src/CwPermissionsPlugin.java || { echo "::error::native-src/CwPermissionsPlugin.java tidak ada"; exit 1; }
           cp native-src/CwPermissionsPlugin.java "$D/CwPermissionsPlugin.java"
           test -f native-src/CwScanPlugin.java || { echo "::error::native-src/CwScanPlugin.java tidak ada"; exit 1; }
@@ -468,8 +461,8 @@ jobs:
           grep -q 'cw-bridge.js' "$PUB/index.html" || { echo "::error::index.html di assets tidak memuat cw-bridge.js"; exit 1; }
           grep -q 'cw-speech-shim.js' "$PUB/index.html" || { echo "::error::cw-speech-shim.js tidak disuntik ke index.html"; exit 1; }
           echo "== capacitor.config.json (assets) =="; cat "$A/capacitor.config.json"
-          grep -q '"appId": *"com.chagil.chawallet"' "$A/capacitor.config.json" \
-            || { echo "::error::appId di capacitor.config.json bukan com.chagil.chawallet"; exit 1; }
+          grep -q '"appId": *"com.tavuni.sisaartos"' "$A/capacitor.config.json" \
+            || { echo "::error::appId di capacitor.config.json bukan com.tavuni.sisaartos"; exit 1; }
           echo "== capacitor.plugins.json =="; cat "$A/capacitor.plugins.json"
           for p in "@capacitor/app" "@capacitor/local-notifications" "@capacitor/push-notifications" "@capacitor/haptics" \
                    "@capacitor/filesystem" "@capacitor/share" "@capacitor/network" "@capacitor/status-bar" "@capacitor/splash-screen" \
@@ -487,11 +480,11 @@ jobs:
           else
             echo "::warning::File cw_large_*.png tidak ada di root repo. Notifikasi tampil tanpa gambar Bunglon."
           fi
-          if [ -f ic_stat_chawallet.png ]; then
-            cp ic_stat_chawallet.png android/app/src/main/res/drawable-nodpi/ic_stat_chawallet.png
-            echo "Ikon kecil notifikasi (logo ChaWallet) terpasang."
+          if [ -f ic_stat_sisaartos.png ]; then
+            cp ic_stat_sisaartos.png android/app/src/main/res/drawable-nodpi/ic_stat_sisaartos.png
+            echo "Ikon kecil notifikasi (logo Sisa Artos) terpasang."
           else
-            echo "::warning::ic_stat_chawallet.png tidak ada di root repo. Ikon kecil notifikasi pakai ikon dompet bawaan."
+            echo "::warning::ic_stat_sisaartos.png tidak ada di root repo. Ikon kecil notifikasi pakai ikon dompet bawaan."
           fi
 
       - name: Patch proyek Android (izin, tema gelap, Firebase kondisional, versi)
@@ -513,14 +506,14 @@ jobs:
               p.write_text(t, encoding="utf-8")
 
           # 1) Warna
-          write(RES / "values/chawallet_colors.xml",
+          write(RES / "values/sisaartos_colors.xml",
           '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n'
-          '    <color name="chawallet_bg">' + BG + '</color>\n'
-          '    <color name="chawallet_notif_color">' + ACCENT + '</color>\n'
+          '    <color name="sisaartos_bg">' + BG + '</color>\n'
+          '    <color name="sisaartos_notif_color">' + ACCENT + '</color>\n'
           '</resources>\n')
 
           # 2) Ikon kecil notifikasi (putih transparan, wajib untuk status bar Android)
-          if not (RES / "drawable-nodpi/ic_stat_chawallet.png").exists(): write(RES / "drawable/ic_stat_chawallet.xml",
+          if not (RES / "drawable-nodpi/ic_stat_sisaartos.png").exists(): write(RES / "drawable/ic_stat_sisaartos.xml",
           '<?xml version="1.0" encoding="utf-8"?>\n'
           '<vector xmlns:android="http://schemas.android.com/apk/res/android"\n'
           '    android:width="24dp" android:height="24dp"\n'
@@ -532,7 +525,7 @@ jobs:
           # 3) AndroidManifest: izin + metadata FCM (idempotent)
           mf = APP / "src/main/AndroidManifest.xml"
           t = read(mf)
-          # Keamanan: data aplikasi tidak ikut cadangan otomatis Android / adb backup (backup lewat menu ChaWallet tetap jalan)
+          # Keamanan: data aplikasi tidak ikut cadangan otomatis Android / adb backup (backup lewat menu Sisa Artos tetap jalan)
           if 'android:allowBackup=' in t:
               t = re.sub(r'android:allowBackup="[^"]*"', 'android:allowBackup="false"', t)
           else:
@@ -579,9 +572,9 @@ jobs:
           if add:
               t = t.replace("</manifest>", add + "</manifest>", 1)
           meta = [
-              ("com.google.firebase.messaging.default_notification_channel_id", "android:value", "chawallet_updates"),
-              ("com.google.firebase.messaging.default_notification_icon", "android:resource", "@drawable/ic_stat_chawallet"),
-              ("com.google.firebase.messaging.default_notification_color", "android:resource", "@color/chawallet_notif_color"),
+              ("com.google.firebase.messaging.default_notification_channel_id", "android:value", "sisaartos_updates"),
+              ("com.google.firebase.messaging.default_notification_icon", "android:resource", "@drawable/ic_stat_sisaartos"),
+              ("com.google.firebase.messaging.default_notification_color", "android:resource", "@color/sisaartos_notif_color"),
           ]
           for name, attr, val in meta:
               if name not in t:
@@ -606,16 +599,16 @@ jobs:
               return s[:m.end(2)] + new + s[m.end(2):] if new else s
 
           dark = [
-              ("android:windowBackground", "@color/chawallet_bg"),
-              ("android:statusBarColor", "@color/chawallet_bg"),
-              ("android:navigationBarColor", "@color/chawallet_bg"),
+              ("android:windowBackground", "@color/sisaartos_bg"),
+              ("android:statusBarColor", "@color/sisaartos_bg"),
+              ("android:navigationBarColor", "@color/sisaartos_bg"),
           ]
           s = add_items(s, "AppTheme", dark)
           s = add_items(s, "AppTheme.NoActionBar", dark)
           if "Theme.SplashScreen" in s:
               s = add_items(s, "AppTheme.NoActionBarLaunch", [
-                  ("windowSplashScreenBackground", "@color/chawallet_bg"),
-                  ("android:windowBackground", "@color/chawallet_bg"),
+                  ("windowSplashScreenBackground", "@color/sisaartos_bg"),
+                  ("android:windowBackground", "@color/sisaartos_bg"),
               ])
           write(st, s)
 
@@ -626,7 +619,7 @@ jobs:
               write(RES / "drawable/splash.xml",
               '<?xml version="1.0" encoding="utf-8"?>\n'
               '<layer-list xmlns:android="http://schemas.android.com/apk/res/android">\n'
-              '    <item><shape android:shape="rectangle"><solid android:color="@color/chawallet_bg"/></shape></item>\n'
+              '    <item><shape android:shape="rectangle"><solid android:color="@color/sisaartos_bg"/></shape></item>\n'
               '</layer-list>\n')
 
           # 6) Gradle: classpath Firebase + plugin KONDISIONAL (hanya jika google-services.json ada)
@@ -664,6 +657,16 @@ jobs:
                     "    }\n"
                     "}\n")
 
+          # 6d) Target Android 16 (API 36), syarat Google Play
+          vg = ROOT / "variables.gradle"
+          v = read(vg)
+          for k in ("compileSdkVersion", "targetSdkVersion"):
+              v, n = re.subn(r"%s\s*=\s*\d+" % k, "%s = 36" % k, v)
+              assert n == 1, k + " tidak ditemukan"
+          write(vg, v)
+          gp = ROOT / "gradle.properties"
+          write(gp, read(gp) + "\nandroid.suppressUnsupportedCompileSdk=36\n")
+
           # 7) Versi
           vn = os.environ["VERSION_NAME"]
           vc = int(os.environ["VERSION_CODE_BASE"]) + int(os.environ["GITHUB_RUN_NUMBER"])
@@ -689,7 +692,7 @@ jobs:
           [ -n "${S_KEY_ALIAS:-}" ]     || fail "Secret KEY_ALIAS kosong."
           [ -n "${S_KEY_PASS:-}" ]      || fail "Secret KEY_PASSWORD kosong."
           echo "::add-mask::${S_KS_PASS}"; echo "::add-mask::${S_KEY_PASS}"
-          KS="$RUNNER_TEMP/chawallet-sign.keystore"
+          KS="$RUNNER_TEMP/sisa-artos-sign.keystore"
           printf '%s' "$KEYSTORE_BASE64" | tr -d ' \r\n' | base64 -d > "$KS" 2>/dev/null && [ -s "$KS" ] \
             || fail "KEYSTORE_BASE64 bukan base64 yang valid."
           keytool -list -keystore "$KS" -storepass "$S_KS_PASS" -alias "$S_KEY_ALIAS" >/dev/null 2>&1 \
@@ -731,18 +734,18 @@ jobs:
           export KSP="$SIGN_KS_PASS" KEYP="$SIGN_KEY_PASS"
           "$BT/apksigner" sign --ks "$SIGN_KS" --ks-key-alias "$SIGN_ALIAS" \
             --ks-pass env:KSP --key-pass env:KEYP \
-            --out "dist/ChaWallet-v${VERSION_NAME}.apk" "$RUNNER_TEMP/aligned.apk"
-          "$BT/apksigner" verify --verbose --print-certs "dist/ChaWallet-v${VERSION_NAME}.apk" | head -8
-          cp "dist/ChaWallet-v${VERSION_NAME}.apk" dist/ChaWallet-release.apk
+            --out "dist/SisaArtos-v${VERSION_NAME}.apk" "$RUNNER_TEMP/aligned.apk"
+          "$BT/apksigner" verify --verbose --print-certs "dist/SisaArtos-v${VERSION_NAME}.apk" | head -8
+          cp "dist/SisaArtos-v${VERSION_NAME}.apk" dist/SisaArtos-release.apk
 
           if [ "$SIGNING_MODE" = "secrets" ]; then
             AAB="android/app/build/outputs/bundle/release/app-release.aab"
             test -f "$AAB" || { echo "::error::AAB release tidak ditemukan"; exit 1; }
-            cp "$AAB" "dist/ChaWallet-v${VERSION_NAME}.aab"
+            cp "$AAB" "dist/SisaArtos-v${VERSION_NAME}.aab"
             jarsigner -keystore "$SIGN_KS" -storepass:env KSP -keypass:env KEYP \
               -sigalg SHA256withRSA -digestalg SHA-256 \
-              "dist/ChaWallet-v${VERSION_NAME}.aab" "$SIGN_ALIAS"
-            jarsigner -verify "dist/ChaWallet-v${VERSION_NAME}.aab" | head -n 3
+              "dist/SisaArtos-v${VERSION_NAME}.aab" "$SIGN_ALIAS"
+            jarsigner -verify "dist/SisaArtos-v${VERSION_NAME}.aab" | head -n 3
           else
             echo "AAB dilewati: hanya dibuat bila keystore asli dari secrets valid (untuk Play Store)."
           fi
@@ -751,7 +754,7 @@ jobs:
       - name: Audit APK hasil build (isi, izin, package)
         run: |
           set -e
-          APK="dist/ChaWallet-v${VERSION_NAME}.apk"
+          APK="dist/SisaArtos-v${VERSION_NAME}.apk"
           test -n "$APK" || { echo "::error::APK tidak ditemukan di dist/"; exit 1; }
           BT="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
           echo "APK: $APK  ukuran: $(du -h "$APK" | cut -f1)"
@@ -783,8 +786,20 @@ jobs:
 
           echo "== Package & versi =="
           "$BT/aapt2" dump badging "$APK" | grep -E "^package:|^sdkVersion|^targetSdkVersion"
-          "$BT/aapt2" dump badging "$APK" | grep -q "^package: name='com.chagil.chawallet'" \
-            || { echo "::error::applicationId bukan com.chagil.chawallet (akan bentrok dengan instalasi lama)"; exit 1; }
+          "$BT/aapt2" dump badging "$APK" | grep -q "^package: name='com.tavuni.sisaartos'" \
+            || { echo "::error::applicationId bukan com.tavuni.sisaartos (akan bentrok dengan instalasi lama)"; exit 1; }
+
+          echo "== Syarat Play: target API 36 & 16 KB =="
+          "$BT/aapt2" dump badging "$APK" | grep -q "^targetSdkVersion:'36'" \
+            || { echo "::error::targetSdkVersion bukan 36"; exit 1; }
+          "$BT/zipalign" -c -P 16 4 "$APK" || { echo "::error::APK tidak selaras 16 KB"; exit 1; }
+          rm -rf so && unzip -q "$APK" 'lib/arm64-v8a/*.so' -d so
+          for f in so/lib/arm64-v8a/*.so; do
+            for a in $(readelf -lW "$f" | awk '$1=="LOAD"{print $NF}'); do
+              [ $((a)) -ge 16384 ] || { echo "::error::$f belum mendukung 16 KB (align $a)"; exit 1; }
+            done
+          done
+          rm -rf so
 
           echo "== Izin di APK =="
           PERMS="$("$BT/aapt2" dump permissions "$APK")"
@@ -799,14 +814,14 @@ jobs:
           fi
 
           echo "== Gambar notifikasi di APK =="
-          "$BT/aapt2" dump resources "$APK" | grep -E "cw_large_|ic_stat_chawallet" | head -20 \
-            || echo "::warning::cw_large_* / ic_stat_chawallet tidak terlihat di resource APK"
+          "$BT/aapt2" dump resources "$APK" | grep -E "cw_large_|ic_stat_sisaartos" | head -20 \
+            || echo "::warning::cw_large_* / ic_stat_sisaartos tidak terlihat di resource APK"
           echo "AUDIT OK"
 
       - name: Ringkasan
         run: |
           {
-            echo "## ChaWallet build #${{ github.run_number }}"
+            echo "## Sisa Artos build #${{ github.run_number }}"
             echo "- Versi: ${VERSION_NAME}"
             echo "- Signing: ${SIGNING_MODE} (wajib secrets)"
             echo "- SHA-256 sertifikat: ${SIGN_FPR}"
@@ -819,33 +834,34 @@ jobs:
       - name: Upload hasil build (tanpa APK ganda)
         uses: actions/upload-artifact@v4
         with:
-          name: ChaWallet-build-${{ github.run_number }}
+          name: SisaArtos-v1.0.0-build-${{ github.run_number }}
           # Hanya satu APK; AAB ikut hanya jika ada (mode secrets).
           path: |
-            dist/ChaWallet-release.apk
+            dist/SisaArtos-release.apk
             dist/*.aab
           if-no-files-found: error
           retention-days: 30
 
-      - name: Terbitkan GitHub Release (ChaWallet.apk + salinan nama lama)
+      - name: Terbitkan GitHub Release (Sisa Artos.apk + salinan nama lama)
         if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -e
-          TAG="v${VERSION_NAME}-build${{ github.run_number }}"
+          TAG="v${VERSION_NAME}"
+          if gh release view "$TAG" >/dev/null 2>&1; then TAG="v${VERSION_NAME}-build${{ github.run_number }}"; fi
           # Salin ke folder bersih supaya hanya satu file yang terunggah.
           mkdir -p release-out
-          cp dist/ChaWallet-release.apk release-out/ChaWallet-release.apk
-          # Nama yang dipakai tombol unduh web; ChaWallet-release.apk dipertahankan untuk link lama.
-          cp dist/ChaWallet-release.apk release-out/ChaWallet.apk
-          gh release create "$TAG" release-out/ChaWallet.apk release-out/ChaWallet-release.apk \
+          cp "dist/SisaArtos-v${VERSION_NAME}.apk" release-out/
+          cp dist/SisaArtos-release.apk release-out/SisaArtos.apk
+          cp dist/*.aab release-out/
+          gh release create "$TAG" release-out/* \
             --target "${{ github.sha }}" \
-            --title "ChaWallet ${VERSION_NAME} (build #${{ github.run_number }})" \
-            --notes "APK ChaWallet ${VERSION_NAME}, build #${{ github.run_number }}, commit ${GITHUB_SHA::7}. Signing: ${SIGNING_MODE}. SHA-256 sertifikat: ${SIGN_FPR}. Update langsung menimpa build #21 ke atas; versi sebelum #21 wajib backup JSON, uninstall, lalu pasang baru." \
+            --title "Sisa Artos ${VERSION_NAME} (build #${{ github.run_number }})" \
+            --notes "APK Sisa Artos ${VERSION_NAME}, build #${{ github.run_number }}, commit ${GITHUB_SHA::7}. Signing: ${SIGNING_MODE}. SHA-256 sertifikat: ${SIGN_FPR}. Update langsung menimpa build #21 ke atas; versi sebelum #21 wajib backup JSON, uninstall, lalu pasang baru." \
             --latest
           echo "- Release: https://github.com/${{ github.repository }}/releases/tag/${TAG}" >> "$GITHUB_STEP_SUMMARY"
-          echo "- Link tetap: https://github.com/${{ github.repository }}/releases/latest/download/ChaWallet-release.apk" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Link tetap: https://github.com/${{ github.repository }}/releases/latest/download/SisaArtos.apk" >> "$GITHUB_STEP_SUMMARY"
 
       # Repo sumber bisa dibuat Private: APK disalin ke repo unduhan publik. Aktif bila secret DOWNLOAD_TOKEN diisi.
       - name: Salin APK ke rilis repo unduhan publik
@@ -855,8 +871,8 @@ jobs:
         run: |
           set -e
           if [ -z "$GH_TOKEN" ]; then echo "::notice::DOWNLOAD_TOKEN belum diisi, langkah ini dilewati."; exit 0; fi
-          gh release create "v${VERSION_NAME}-build${{ github.run_number }}" release-out/ChaWallet.apk \
-            --repo "${{ github.repository_owner }}/chawallet-dowload" \
-            --title "ChaWallet ${VERSION_NAME} (build #${{ github.run_number }})" \
-            --notes "APK ChaWallet ${VERSION_NAME}. SHA-256 sertifikat: ${SIGN_FPR}." \
+          gh release create "v${VERSION_NAME}-build${{ github.run_number }}" release-out/SisaArtos.apk \
+            --repo "${{ github.repository_owner }}/sisa-artos-download" \
+            --title "Sisa Artos ${VERSION_NAME} (build #${{ github.run_number }})" \
+            --notes "APK Sisa Artos ${VERSION_NAME}. SHA-256 sertifikat: ${SIGN_FPR}." \
             --latest

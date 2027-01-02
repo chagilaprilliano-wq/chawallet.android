@@ -1,4 +1,4 @@
-/* ChaWallet - Scan Struk: OCR native ML Kit lewat plugin CwScan + parser struk.
+/* Sisa Artos - Scan Struk: OCR native ML Kit lewat plugin CwScan + parser struk.
    Tidak ada upload ke server mana pun. */
 (function (W) {
   'use strict';

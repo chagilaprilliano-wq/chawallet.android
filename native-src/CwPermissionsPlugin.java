@@ -1,4 +1,4 @@
-package com.chagil.chawallet;
+package com.tavuni.sisaartos;
 
 import android.Manifest;
 import android.app.Activity;
@@ -23,7 +23,7 @@ import com.getcapacitor.annotation.Permission;
 import com.getcapacitor.annotation.PermissionCallback;
 
 /**
- * Izin runtime ChaWallet: mikrofon, kamera, foto, notifikasi + buka Setelan aplikasi.
+ * Izin runtime Sisa Artos: mikrofon, kamera, foto, notifikasi + buka Setelan aplikasi.
  * Nama yang dipakai dari JS: "mic", "camera", "photos", "notif".
  * Status: "granted" | "prompt" (belum pernah diminta / masih boleh diminta) | "denied" (ditolak, perlu Setelan).
  */
